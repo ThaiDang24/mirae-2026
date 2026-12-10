@@ -164,8 +164,8 @@
   </div>
 </div>
 
-<script src="config.js?v=9"></script>
-<script src="sparkle.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="sparkle.js?v=10"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -193,9 +193,18 @@
   function savedVote(){ try { return JSON.parse(localStorage.getItem('vote_done') || 'null'); } catch(e){ return null; } }
   function saveVote(v){ try { localStorage.setItem('vote_done', JSON.stringify(v)); } catch(e){} }
 
-  async function getJSON(params){
-    const r = await fetch(API + '?' + new URLSearchParams(params), {method:'GET'});
-    return r.json();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Tự thử lại khi mạng/hệ thống nghẽn (giãn cách tăng dần + ngẫu nhiên để không dồn cùng lúc)
+  async function getJSON(params, tries){
+    tries = tries || 6;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const r = await fetch(API + '?' + new URLSearchParams(params), {method:'GET'});
+        const j = await r.json(); if (j && j.ok !== false) return j; if (j && j.code !== 'BUSY') return j;
+      } catch(e) {}
+      await sleep(Math.min(8000, 700 * Math.pow(1.8, i)) + Math.random() * 1200);
+    }
+    throw new Error('network');
   }
   async function postJSON(body){
     const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
@@ -282,7 +291,18 @@
     if (name.length < 2) { $('err').textContent = 'Vui lòng nhập họ tên.'; return; }
     const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Đang gửi…'; $('err').textContent = '';
     try {
-      const res = await postJSON({action:'vote', sbd:selected, msv, name, device:DEVICE, ua:navigator.userAgent});
+      let res = null;
+      for (let i = 0; i < 8; i++) {
+        try {
+          res = await postJSON({action:'vote', sbd:selected, msv, name, device:DEVICE, ua:navigator.userAgent});
+          if (res && res.code === 'BUSY') res = null;
+          else if (res && i > 0 && (res.code === 'DUP_DEVICE' || res.code === 'DUP_ID')) res = {ok:true, sbd:selected}; // lần trước đã ghi nhận
+        } catch(e) { res = null; }
+        if (res) break;
+        btn.textContent = 'Hệ thống đang đông, đang thử lại (' + (i + 1) + ')…';
+        await sleep(Math.min(9000, 900 * Math.pow(1.7, i)) + Math.random() * 1500);
+      }
+      if (!res) throw new Error('network');
       if (res.ok) { saveVote({sbd:res.sbd, round:info.round}); closeSheet(); showDone(res.sbd, false); if (window.sparkleBurst) { sparkleBurst(innerWidth/2, innerHeight/3, 120); setTimeout(()=>sparkleBurst(innerWidth*0.25, innerHeight/2, 60), 350); setTimeout(()=>sparkleBurst(innerWidth*0.75, innerHeight/2, 60), 650); } return; }
       if (res.code === 'DUP_DEVICE') { closeSheet(); showMsg('🔒','Thiết bị này đã bình chọn', res.error); return; }
       if (res.code === 'CLOSED') { closeSheet(); setStatus(res.error.indexOf('đóng')>-1?'DONG':'CHUA_MO'); showMsg('⏳', res.error, 'Vui lòng chờ BTC mở cổng rồi tải lại trang.'); return; }
@@ -345,9 +365,8 @@
 
   async function init(){
     if (!API || API.indexOf('http') !== 0) { setStatus(''); showMsg('⚙️','Chưa cấu hình','Hãy dán URL Apps Script vào file config.js.'); return; }
-    const chkP = getJSON({action:'check', device:DEVICE}).catch(() => ({}));
     try {
-      info = await getJSON({action:'info'});
+      info = await getJSON({action:'info', device:DEVICE}, 8);
       if (!info.ok) throw new Error(info.error);
     } catch(e) { showMsg('📶','Không tải được dữ liệu','Kiểm tra kết nối mạng rồi tải lại trang.'); return; }
     if (info.event) $('event').textContent = info.event;
@@ -357,7 +376,7 @@
     const local = savedVote();
     if (local && local.sbd && String(local.round) === String(info.round)) { showDone(local.sbd, true); return; }
     try {
-      const chk = await chkP;
+      const chk = info.voted || {};
       if (chk.voted) { saveVote({sbd:chk.sbd, round:info.round}); showDone(chk.sbd, true); return; }
     } catch(e){}
 
@@ -366,12 +385,14 @@
     if (info.status !== 'MO') {
       $('goBtn').disabled = true; $('goBtn').textContent = 'Cổng bình chọn chưa mở – xem trước thí sinh';
       // tự kiểm tra lại mỗi 5 giây, mở là bấm được ngay
-      const t = setInterval(async () => {
-        try { const i = await getJSON({action:'info'}); setStatus(i.status); info.status = i.status;
-          if (i.status === 'MO') { clearInterval(t); $('goBtn').disabled = !selected; $('goBtn').textContent = selected ? 'Bình chọn cho SBD ' + selected : 'Chọn 1 thí sinh để bình chọn'; }
-          if (i.status === 'DONG') { clearInterval(t); showMsg('🌙','Cổng bình chọn đã đóng',''); }
+      const poll = async () => {
+        try { const i = await getJSON({action:'info'}, 2); setStatus(i.status); info.status = i.status;
+          if (i.status === 'MO') { stop = true; $('goBtn').disabled = !selected; $('goBtn').textContent = selected ? 'Bình chọn cho SBD ' + selected : 'Chọn 1 thí sinh để bình chọn'; }
+          if (i.status === 'DONG') { stop = true; showMsg('🌙','Cổng bình chọn đã đóng',''); }
         } catch(e){}
-      }, 5000);
+        if (!stop) setTimeout(poll, 7000 + Math.random() * 6000);
+      };
+      let stop = false; setTimeout(poll, 4000 + Math.random() * 6000);
     }
     const origClick = $('goBtn').onclick;
     $('goBtn').onclick = () => { if (info.status === 'MO') origClick(); };
