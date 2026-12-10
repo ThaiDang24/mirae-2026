@@ -13,11 +13,11 @@
     W = innerWidth; H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(110, (W * H) / 9000));
+    const n = Math.round(Math.min(60, (W * H) / 16000));
     stars = Array.from({length: n}, () => mk(true));
   }
   function mk(any){
-    const big = Math.random() < 0.18;
+    const big = Math.random() < 0.1;
     return {
       x: Math.random() * W, y: any ? Math.random() * H : H + 10,
       r: big ? 3 + Math.random() * 4 : 0.6 + Math.random() * 1.6,

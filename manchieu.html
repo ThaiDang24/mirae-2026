@@ -107,8 +107,8 @@
 </div>
 <div class="err" id="err"></div>
 
-<script src="config.js?v=8"></script>
-<script src="sparkle.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="sparkle.js?v=9"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -158,7 +158,7 @@
 
   function placeStars(src){
     const box = document.body; if (!box) return;
-    [['3%','22%','5.5vh',3.0,-12],['27%','8%','4vh',2.4,8],['29%','46%','6.5vh',3.6,18],['2%','70%','4.5vh',2.2,0],['33%','90%','3.2vh',2.8,30],['60%','2%','3.6vh',3.3,-20],['96%','18%','4.4vh',2.9,12],['95%','88%','5vh',3.4,-8]].forEach(([l,t,w,d,r]) => {
+    [['27%','10%','4.5vh',3.0,-12],['3%','68%','4vh',3.4,18],['96%','88%','4.2vh',2.8,-8]].forEach(([l,t,w,d,r]) => {
       const im = new Image(); im.src = src; im.alt = ''; im.className = 'deco deco-star';
       im.style.cssText += 'left:'+l+';top:'+t+';width:'+w+';--d:'+d+'s;--f:'+(d*1.9).toFixed(1)+'s;--r:'+r+'deg;animation-delay:-'+(Math.random()*3).toFixed(2)+'s,-'+(Math.random()*5).toFixed(2)+'s' + ';position:fixed';
       box.appendChild(im); requestAnimationFrame(() => im.classList.add('on'));
