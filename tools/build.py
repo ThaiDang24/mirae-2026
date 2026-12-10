@@ -17,8 +17,19 @@ for k, v in imgs.items():
     data = urllib.request.urlopen(req, timeout=60).read()
     open(f'assets/img/{k}.png', 'wb').write(data); print(k, len(data))
 lines = json.load(open('tools/lines.json', encoding='utf-8'))
+import time
+async def one(k, t):
+    for attempt in range(6):
+        for voice in ['vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural']:
+            try:
+                await edge_tts.Communicate(t, voice, rate='+5%').save(f'assets/voice/{k}.mp3')
+                print('edge', voice, k); return True
+            except Exception as e:
+                print('edge fail', k, voice, e); await asyncio.sleep(3)
+    return False
 async def main():
     for k, t in lines.items():
-        await edge_tts.Communicate(t, 'vi-VN-HoaiMyNeural', rate='+4%', pitch='+2Hz').save(f'assets/voice/{k}.mp3')
-        print('voice', k)
+        if not await one(k, t):
+            from gtts import gTTS
+            gTTS(t, lang='vi').save(f'assets/voice/{k}.mp3'); print('gtts', k)
 asyncio.run(main())
