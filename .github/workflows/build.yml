@@ -1,0 +1,22 @@
+name: build-video-assets
+on:
+  push:
+    branches: [video-assets]
+    paths: ['tools/**', '.github/workflows/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install edge-tts
+      - run: python tools/build.py
+      - run: |
+          git config user.name "asset-bot"
+          git config user.email "asset-bot@localhost"
+          git add assets
+          git commit -m "assets [skip ci]" || echo nothing
+          git push
