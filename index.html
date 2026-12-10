@@ -268,6 +268,7 @@
 
   async function init(){
     if (!API || API.indexOf('http') !== 0) { setStatus(''); showMsg('⚙️','Chưa cấu hình','Hãy dán URL Apps Script vào file config.js.'); return; }
+    const chkP = getJSON({action:'check', device:DEVICE}).catch(() => ({}));
     try {
       info = await getJSON({action:'info'});
       if (!info.ok) throw new Error(info.error);
@@ -280,7 +281,7 @@
     const local = savedVote();
     if (local && local.sbd) { showDone(local.sbd, true); return; }
     try {
-      const chk = await getJSON({action:'check', device:DEVICE});
+      const chk = await chkP;
       if (chk.voted) { saveVote({sbd:chk.sbd}); showDone(chk.sbd, true); return; }
     } catch(e){}
 
