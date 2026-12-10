@@ -88,7 +88,7 @@
   :root{ --cyan:#8ee8f5; }
   header{padding:4px 0 14px}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-  .logokhoa{display:block;height:46px;width:auto;margin:0}
+  .logokhoa{display:block;height:52px;width:auto;margin:0}
   header img.logo{display:block;width:min(92%,520px);height:auto;max-width:none;margin:4px auto 2px;filter:drop-shadow(0 0 22px rgba(190,160,255,.45));animation:glow 3.2s ease-in-out infinite}
   .kicker{font-family:'Montserrat',sans-serif;font-weight:800;color:var(--cyan);letter-spacing:.22em;font-size:clamp(11px,3.2vw,15px);text-transform:uppercase;margin-top:6px;text-shadow:0 0 12px rgba(142,232,245,.45)}
   h1{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:.01em!important;font-size:clamp(22px,6.4vw,34px)!important;margin:8px 0 12px!important;
@@ -152,8 +152,8 @@
   </div>
 </div>
 
-<script src="config.js?v=4"></script>
-<script src="sparkle.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="sparkle.js?v=5"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -297,7 +297,18 @@
           const m = Math.max(p[i], p[i+1], p[i+2]);
           if (m < 22) p[i+3] = 0; else if (m < 60) p[i+3] = Math.round(p[i+3] * (m - 22) / 38);
         }
-        x.putImageData(d, 0, 0); el.src = cv.toDataURL('image/png');
+        x.putImageData(d, 0, 0);
+        // cắt sát phần có hình
+        let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+        for (let y = 0; y < cv.height; y++) for (let xx = 0; xx < cv.width; xx++) {
+          if (p[(y * cv.width + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 > x0 && y1 > y0) {
+          const pad = 2, w = x1 - x0 + 1 + pad * 2, h = y1 - y0 + 1 + pad * 2;
+          const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+          c2.getContext('2d').drawImage(cv, x0 - pad, y0 - pad, w, h, 0, 0, w, h);
+          el.src = c2.toDataURL('image/png');
+        } else el.src = cv.toDataURL('image/png');
       } catch(e) { el.src = url; }
       show();
     };
