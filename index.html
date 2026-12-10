@@ -164,8 +164,8 @@
   </div>
 </div>
 
-<script src="config.js?v=6"></script>
-<script src="sparkle.js?v=6"></script>
+<script src="config.js?v=8"></script>
+<script src="sparkle.js?v=8"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -283,7 +283,7 @@
     const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Đang gửi…'; $('err').textContent = '';
     try {
       const res = await postJSON({action:'vote', sbd:selected, msv, name, device:DEVICE, ua:navigator.userAgent});
-      if (res.ok) { saveVote({sbd:res.sbd}); closeSheet(); showDone(res.sbd, false); if (window.sparkleBurst) { sparkleBurst(innerWidth/2, innerHeight/3, 120); setTimeout(()=>sparkleBurst(innerWidth*0.25, innerHeight/2, 60), 350); setTimeout(()=>sparkleBurst(innerWidth*0.75, innerHeight/2, 60), 650); } return; }
+      if (res.ok) { saveVote({sbd:res.sbd, round:info.round}); closeSheet(); showDone(res.sbd, false); if (window.sparkleBurst) { sparkleBurst(innerWidth/2, innerHeight/3, 120); setTimeout(()=>sparkleBurst(innerWidth*0.25, innerHeight/2, 60), 350); setTimeout(()=>sparkleBurst(innerWidth*0.75, innerHeight/2, 60), 650); } return; }
       if (res.code === 'DUP_DEVICE') { closeSheet(); showMsg('🔒','Thiết bị này đã bình chọn', res.error); return; }
       if (res.code === 'CLOSED') { closeSheet(); setStatus(res.error.indexOf('đóng')>-1?'DONG':'CHUA_MO'); showMsg('⏳', res.error, 'Vui lòng chờ BTC mở cổng rồi tải lại trang.'); return; }
       $('err').textContent = res.error || 'Có lỗi xảy ra, vui lòng thử lại.';
@@ -355,10 +355,10 @@
     setStatus(info.status);
 
     const local = savedVote();
-    if (local && local.sbd) { showDone(local.sbd, true); return; }
+    if (local && local.sbd && String(local.round) === String(info.round)) { showDone(local.sbd, true); return; }
     try {
       const chk = await chkP;
-      if (chk.voted) { saveVote({sbd:chk.sbd}); showDone(chk.sbd, true); return; }
+      if (chk.voted) { saveVote({sbd:chk.sbd, round:info.round}); showDone(chk.sbd, true); return; }
     } catch(e){}
 
     if (info.status === 'DONG') { showMsg('🌙','Cổng bình chọn đã đóng','Cảm ơn bạn đã quan tâm. Kết quả sẽ được công bố trên sân khấu.'); return; }

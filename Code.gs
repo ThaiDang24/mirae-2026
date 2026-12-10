@@ -175,6 +175,7 @@ function getInfo_() {
     title: cfg.TIEU_DE || 'Bình chọn Thí sinh được yêu thích nhất',
     subtitle: cfg.PHU_DE || '',
     status: (cfg.TRANG_THAI || 'CHUA_MO').toUpperCase(),
+    round: PropertiesService.getScriptProperties().getProperty('VONG') || '1',
     candidates: getCandidates_(),
   };
 }
@@ -262,4 +263,15 @@ function vote_(body) {
     lock.releaseLock();
   }
   return { ok: true, sbd: sbd };
+}
+
+/* ---- Nút điều khiển nhanh: chọn hàm rồi bấm Chạy ---- */
+function moCong() { ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('MO'); }
+function dongCong() { ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('DONG'); }
+/** Xoá hết phiếu + mọi điện thoại được bầu lại từ đầu + đưa cổng về CHUA_MO */
+function xoaHetPhieu() {
+  const v = ss_().getSheetByName(SH_VOTES);
+  if (v.getLastRow() > 1) v.deleteRows(2, v.getLastRow() - 1);
+  PropertiesService.getScriptProperties().setProperty('VONG', String(Date.now()));
+  ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('CHUA_MO');
 }

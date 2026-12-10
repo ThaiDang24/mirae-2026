@@ -9,7 +9,6 @@ window.VOTE_CONFIG = {
   BACKGROUND: 'https://drive.google.com/thumbnail?id=1taNZcSV_xjiDlwq9ghrwlbsqqjJajvIV&sz=w2000', // Back chốt
 
   STAR: 'https://lh3.googleusercontent.com/d/1rspAu3lXGm0ZZGSkBva-r2wKz7OYca7L=w300',      // sao.png
-  PODIUM: 'https://lh3.googleusercontent.com/d/1SkUtT5hWfjsLWY5yslzPuVcaZGuwyG9z=w900',   // Neon Holographic Display Podium.png
 
   // Màn chiếu cập nhật kết quả mỗi bao nhiêu giây
   REFRESH_SECONDS: 4,

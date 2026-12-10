@@ -21,7 +21,7 @@
   @keyframes glow{50%{filter:drop-shadow(0 0 3vh rgba(255,143,200,.85))}}
   .qrbox{background:#fff;padding:2.2vh;border-radius:2.4vh;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 4vh rgba(231,184,255,.55);animation:qrg 3s ease-in-out infinite}
   @keyframes qrg{50%{box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 7vh rgba(255,143,200,.75)}}
-  #qr{width:29vh;height:29vh}
+  #qr{width:33vh;height:33vh}
   #qr img,#qr canvas{width:100%!important;height:100%!important}
   .scan{margin-top:2.2vh;font-size:2.4vh;font-weight:700}
   .url{margin-top:.8vh;font-size:1.5vh;color:var(--muted);word-break:break-all;max-width:100%}
@@ -92,7 +92,7 @@
     <img class="logo" id="logo" alt="" style="display:none">
     <div class="event" id="event">Bình chọn tại hội trường · 2026</div>
     <h1 id="title">Thí sinh được yêu thích nhất</h1>
-    <div class="qrwrap"><div class="qrbox"><div id="qr"></div></div><img class="qrpodium" id="qrpodium" alt=""></div>
+    <div class="qrwrap"><div class="qrbox"><div id="qr"></div></div></div>
     <div class="scan">Quét mã QR để bình chọn</div>
     <div class="url" id="url"></div>
     <div class="status" id="status"><span class="dot"></span><span id="statusText">Đang tải…</span></div>
@@ -107,8 +107,8 @@
 </div>
 <div class="err" id="err"></div>
 
-<script src="config.js?v=6"></script>
-<script src="sparkle.js?v=6"></script>
+<script src="config.js?v=8"></script>
+<script src="sparkle.js?v=8"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -165,7 +165,6 @@
     });
   }
   if (CFG.STAR) { const tmp = new Image(); keyBlack(CFG.STAR, tmp, () => placeStars(tmp.src)); }
-  if (CFG.PODIUM) { const pd = $('qrpodium'); keyBlack(CFG.PODIUM, pd, () => pd.classList.add('on')); }
   if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); keyBlack(CFG.LOGO_KHOA, k, () => k.style.display = ''); }
   if (CFG.LOGO) { const l = $('logo'); keyBlack(CFG.LOGO, l, () => l.style.display = ''); }
   $('fs').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); };
