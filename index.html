@@ -88,7 +88,7 @@
   :root{ --cyan:#8ee8f5; }
   header{padding:4px 0 14px}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-  .logokhoa{display:block;height:52px;width:auto;margin:0}
+  .logokhoa{display:block;height:34px;width:auto;margin:0}
   header img.logo{display:block;width:min(92%,520px);height:auto;max-width:none;margin:4px auto 2px;filter:drop-shadow(0 0 22px rgba(190,160,255,.45));animation:glow 3.2s ease-in-out infinite}
   .kicker{font-family:'Montserrat',sans-serif;font-weight:800;color:var(--cyan);letter-spacing:.22em;font-size:clamp(11px,3.2vw,15px);text-transform:uppercase;margin-top:6px;text-shadow:0 0 12px rgba(142,232,245,.45)}
   h1{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:.01em!important;font-size:clamp(22px,6.4vw,34px)!important;margin:8px 0 12px!important;
@@ -102,6 +102,18 @@
   .sbd{font-family:'Montserrat',sans-serif}
   .btn{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:800;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#c9b8ff)}
   .state h2{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important}
+
+  /* sao 3D lấp lánh + bục neon */
+  .deco{position:absolute;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s}
+  .deco.on{opacity:1}
+  .deco-star{animation:twinkle var(--d,3.2s) ease-in-out infinite,floaty var(--f,6s) ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(190,160,255,.8))}
+  @keyframes twinkle{0%,100%{transform:scale(.82) rotate(var(--r,0deg));filter:drop-shadow(0 0 6px rgba(190,160,255,.5)) brightness(.9)}50%{transform:scale(1.08) rotate(calc(var(--r,0deg) + 14deg));filter:drop-shadow(0 0 18px rgba(255,200,255,1)) brightness(1.25)}}
+  @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -8px}}
+  header{position:relative}
+  header > *:not(.deco){position:relative;z-index:1}
+  .podium{display:block;width:min(86%,340px);margin:-30px auto 0;filter:drop-shadow(0 0 24px rgba(160,140,255,.55));opacity:0;transition:opacity .8s}
+  .podium.on{opacity:1}
+  .voted-card{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -152,8 +164,8 @@
   </div>
 </div>
 
-<script src="config.js?v=5"></script>
-<script src="sparkle.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="sparkle.js?v=6"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -222,7 +234,10 @@
     const box = el('div','voted-card');
     box.appendChild(photoNode(c,'thumb'));
     const t = el('div'); t.appendChild(el('div','desc','Bạn đã bình chọn cho')); t.appendChild(el('div','name', 'SBD ' + c.sbd + ' · ' + c.name));
-    box.appendChild(t); return box;
+    box.appendChild(t);
+    const wrap = el('div'); wrap.appendChild(box);
+    if (CFG.PODIUM) { const pd = new Image(); pd.className = 'podium'; pd.alt = ''; keyBlack(CFG.PODIUM, pd, () => pd.classList.add('on')); wrap.appendChild(pd); }
+    return wrap;
   }
 
   function showDone(sbd, again){
@@ -315,6 +330,16 @@
     im.onerror = () => { el.src = url; show(); };
     im.src = url;
   }
+
+  function placeStars(src){
+    const box = document.querySelector('header'); if (!box) return;
+    [['-2%','14%','46px',3.0,-12],['88%','10%','34px',2.4,8],['92%','40%','52px',3.6,18],['-4%','52%','30px',2.2,0],['12%','78%','22px',2.8,30],['80%','76%','26px',3.3,-20],['46%','-2%','20px',2.6,10]].forEach(([l,t,w,d,r]) => {
+      const im = new Image(); im.src = src; im.alt = ''; im.className = 'deco deco-star';
+      im.style.cssText += 'left:'+l+';top:'+t+';width:'+w+';--d:'+d+'s;--f:'+(d*1.9).toFixed(1)+'s;--r:'+r+'deg;animation-delay:-'+(Math.random()*3).toFixed(2)+'s,-'+(Math.random()*5).toFixed(2)+'s';
+      box.appendChild(im); requestAnimationFrame(() => im.classList.add('on'));
+    });
+  }
+  if (CFG.STAR) { const tmp = new Image(); keyBlack(CFG.STAR, tmp, () => placeStars(tmp.src)); }
   if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); keyBlack(CFG.LOGO_KHOA, k, () => k.style.display = 'block'); }
   if (CFG.LOGO) { const l = $('logo'); keyBlack(CFG.LOGO, l, () => l.classList.remove('hidden')); }
 
