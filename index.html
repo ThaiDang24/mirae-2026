@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bình chọn Thí sinh được yêu thích</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#120a24; --bg2:#1e1238; --card:#26174a; --line:rgba(255,255,255,.09);
@@ -83,7 +83,25 @@
   .voted-card .thumb{width:60px;height:76px;border-radius:10px;overflow:hidden;background:#3a2468}
   .voted-card .thumb img{width:100%;height:100%;object-fit:cover}
   .hidden{display:none!important}
-  #logoKhoa,#logo{mix-blend-mode:screen}
+
+  /* ===== Giao diện đồng bộ với trang Bảng xếp hạng MIRAE ===== */
+  :root{ --cyan:#8ee8f5; }
+  header{padding:4px 0 14px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .logokhoa{display:block;height:46px;width:auto;margin:0}
+  header img.logo{display:block;width:min(92%,520px);height:auto;max-width:none;margin:4px auto 2px;filter:drop-shadow(0 0 22px rgba(190,160,255,.45));animation:glow 3.2s ease-in-out infinite}
+  .kicker{font-family:'Montserrat',sans-serif;font-weight:800;color:var(--cyan);letter-spacing:.22em;font-size:clamp(11px,3.2vw,15px);text-transform:uppercase;margin-top:6px;text-shadow:0 0 12px rgba(142,232,245,.45)}
+  h1{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:.01em!important;font-size:clamp(22px,6.4vw,34px)!important;margin:8px 0 12px!important;
+     background:linear-gradient(90deg,#fbe3ff 0%,#f4a6e6 35%,#fff 50%,#d9b8ff 65%,#b9c4ff 100%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important}
+  .pillnote{display:inline-block;padding:9px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(10,8,30,.45);font-size:13.5px;font-weight:600;color:#e9e4ff}
+  .status{margin-top:0!important;padding:9px 16px!important;font-size:13.5px!important;font-weight:700!important;background:rgba(10,8,30,.55)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff}
+  .status .dot{width:10px;height:10px}
+  .card{border-radius:20px;border:2px solid rgba(255,255,255,.12)}
+  .card.sel{border-color:#f3d48a;box-shadow:0 0 0 3px rgba(243,212,138,.35),0 0 30px rgba(243,212,138,.45)}
+  .card .tick{background:#f3d48a}
+  .sbd{font-family:'Montserrat',sans-serif}
+  .btn{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:800;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#c9b8ff)}
+  .state h2{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important}
 </style>
 </head>
 <body>
@@ -91,18 +109,21 @@
 <div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,10,36,.72),rgba(18,10,36,.9))"></div>
 <div class="wrap">
   <header>
-    <img id="logoKhoa" class="logokhoa" alt="Logo Khoa Cơ bản và Ngoại ngữ Kinh tế" style="display:none">
+    <div class="topbar">
+      <img id="logoKhoa" class="logokhoa" alt="Logo Học viện và Khoa" style="display:none">
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Đang tải…</span></div>
+    </div>
     <img class="logo hidden" id="logo" alt="MIRAE">
-    <div class="event" id="event"></div>
-    <h1 id="title">Bình chọn Thí sinh được yêu thích</h1>
-    <p class="sub" id="subtitle"></p>
-    <div class="status" id="status"><span class="dot"></span><span id="statusText">Đang tải…</span></div>
+    <div class="kicker">Bình chọn tại hội trường · 2026</div>
+    <h1 id="title">Thí sinh được yêu thích nhất</h1>
+    <div class="pillnote" id="subtitle">Mỗi người 1 phiếu · Chạm chọn thí sinh rồi bấm Bình chọn</div>
+    <span id="event" hidden></span>
   </header>
 
   <div id="loading" class="loader"></div>
 
   <section id="voteView" class="hidden">
-    <p class="hint">Chạm vào thí sinh bạn yêu thích, sau đó bấm <b>Bình chọn</b></p>
+    
     <div class="grid" id="grid"></div>
   </section>
 
@@ -263,8 +284,28 @@
   $('fullname').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
 
   if (CFG.BACKGROUND) { const bi = new Image(); bi.referrerPolicy='no-referrer'; bi.onload = () => { const b = $('bgimg'); b.style.backgroundImage = 'url("' + CFG.BACKGROUND.replace(/"/g,'') + '")'; b.style.opacity = 1; }; bi.src = CFG.BACKGROUND; }
-  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); if (k) { k.referrerPolicy='no-referrer'; k.src = CFG.LOGO_KHOA; k.onload = () => k.style.display = 'block'; } }
-  if (CFG.LOGO) { const l = $('logo'); l.referrerPolicy='no-referrer'; l.src = CFG.LOGO; l.onload = () => l.classList.remove('hidden'); }
+
+  // Xoá nền đen của logo (file gốc có nền đen) -> nền trong suốt
+  function keyBlack(url, el, show){
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+        const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          const m = Math.max(p[i], p[i+1], p[i+2]);
+          if (m < 22) p[i+3] = 0; else if (m < 60) p[i+3] = Math.round(p[i+3] * (m - 22) / 38);
+        }
+        x.putImageData(d, 0, 0); el.src = cv.toDataURL('image/png');
+      } catch(e) { el.src = url; }
+      show();
+    };
+    im.onerror = () => { el.src = url; show(); };
+    im.src = url;
+  }
+  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); keyBlack(CFG.LOGO_KHOA, k, () => k.style.display = 'block'); }
+  if (CFG.LOGO) { const l = $('logo'); keyBlack(CFG.LOGO, l, () => l.classList.remove('hidden')); }
 
   async function init(){
     if (!API || API.indexOf('http') !== 0) { setStatus(''); showMsg('⚙️','Chưa cấu hình','Hãy dán URL Apps Script vào file config.js.'); return; }
@@ -274,8 +315,7 @@
       if (!info.ok) throw new Error(info.error);
     } catch(e) { showMsg('📶','Không tải được dữ liệu','Kiểm tra kết nối mạng rồi tải lại trang.'); return; }
     if (info.event) $('event').textContent = info.event;
-    if (info.title) { $('title').textContent = info.title; document.title = info.title; }
-    $('subtitle').textContent = info.subtitle || '';
+    document.title = 'MIRAE 2026 – ' + (info.title || 'Bình chọn');
     setStatus(info.status);
 
     const local = savedVote();

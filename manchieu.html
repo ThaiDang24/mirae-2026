@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Màn chiếu – Bình chọn trực tiếp</title>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root{--bg:#120a24;--card:#26174a;--line:rgba(255,255,255,.09);--text:#f5f3ee;--muted:#a8a8c0;--gold:#e7b8ff;--gold2:#fbe3ff;--rose:#ff8fc8;--ok:#5fd3a0;--err:#ff7a7a}
@@ -37,7 +37,7 @@
   .total .n{font-size:6vh;font-weight:800;line-height:1;color:var(--gold2);font-variant-numeric:tabular-nums}
   .total .l{font-size:1.6vh;color:var(--muted);text-transform:uppercase;letter-spacing:.15em}
   .list{position:relative;flex:1;min-height:0}
-  .row{position:absolute;left:0;right:0;display:flex;align-items:center;gap:1.6vh;padding:0 1.4vh;background:var(--card);border:1px solid var(--line);border-radius:1.6vh;overflow:hidden;transition:top .7s cubic-bezier(.2,.8,.2,1)}
+  .row{overflow:visible!important;position:absolute;left:0;right:0;display:flex;align-items:center;gap:1.6vh;padding:0 1.4vh;background:var(--card);border:1px solid var(--line);border-radius:1.6vh;overflow:hidden;transition:top .7s cubic-bezier(.2,.8,.2,1)}
   .row .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(231,184,255,.28),rgba(255,143,200,.18));transition:width .7s ease;z-index:0}
   .row > *:not(.fill){position:relative;z-index:1}
   .rank{width:4.4vh;font-weight:800;font-size:2.4vh;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -53,19 +53,33 @@
   .err{position:fixed;bottom:1vh;right:2vw;font-size:1.4vh;color:var(--err);opacity:.8}
   .fs{z-index:5;position:fixed;bottom:1.2vh;left:1.2vw;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted);border-radius:1vh;padding:.6vh 1.2vh;font:600 1.3vh 'Be Vietnam Pro';cursor:pointer;opacity:.4}
   .fs:hover{opacity:1}
-  #logoKhoa,#logo{mix-blend-mode:screen}
+
+  :root{ --cyan:#8ee8f5; }
+  .logos{position:fixed;top:2.4vh;left:2vw;z-index:5}
+  #logoKhoa{height:7vh!important;margin:0!important;filter:none!important}
+  .logo{max-height:none!important;width:92%;margin:0 0 .6vh!important}
+  .event{font-family:'Montserrat',sans-serif;font-weight:800;color:var(--cyan)!important;letter-spacing:.3em!important;font-size:1.7vh!important;text-shadow:0 0 1.2vh rgba(142,232,245,.45)}
+  h1{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important;text-transform:uppercase;font-size:3.6vh!important;margin:1vh 0 2.2vh!important;
+     background:linear-gradient(90deg,#fbe3ff 0%,#f4a6e6 35%,#fff 50%,#d9b8ff 65%,#b9c4ff 100%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important}
+  .top h2{font-family:'Montserrat',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.02em;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#c9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .status{background:rgba(10,8,30,.55)!important;color:#fff}
+  .row{border-radius:2vh!important}
+  .row.r1{border:2px solid #f3d48a!important;box-shadow:0 0 3vh rgba(243,212,138,.35)}
+  .row.r1 .rank{color:#f3d48a!important}
+  .row .crown{position:absolute!important;left:5.2vh;top:-1.2vh;font-size:3vh;z-index:3;filter:drop-shadow(0 .3vh .6vh rgba(0,0,0,.5))}
+  .total .n{font-family:'Montserrat',sans-serif}
 </style>
 </head>
 <body>
 <div id="bgimg" style="position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .6s"></div>
 <div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,10,36,.72),rgba(18,10,36,.9))"></div>
 <button class="fs" id="fs">⛶ Toàn màn hình</button>
+<div class="logos"><img id="logoKhoa" alt="Logo Học viện và Khoa" style="display:none"></div>
 <div class="stage">
   <div class="left">
-    <img id="logoKhoa" alt="Logo Khoa" style="display:none;height:8vh;margin-bottom:1.2vh;filter:drop-shadow(0 .3vh 1vh rgba(255,255,255,.25))">
     <img class="logo" id="logo" alt="" style="display:none">
-    <div class="event" id="event"></div>
-    <h1 id="title">Bình chọn Thí sinh được yêu thích</h1>
+    <div class="event" id="event">Bình chọn tại hội trường · 2026</div>
+    <h1 id="title">Thí sinh được yêu thích nhất</h1>
     <div class="qrbox"><div id="qr"></div></div>
     <div class="scan">Quét mã QR để bình chọn</div>
     <div class="url" id="url"></div>
@@ -98,8 +112,28 @@
   } catch(e) { $('qr').textContent = 'Không tạo được mã QR – kiểm tra mạng'; }
 
   if (CFG.BACKGROUND) { const bi = new Image(); bi.referrerPolicy='no-referrer'; bi.onload = () => { const b = $('bgimg'); b.style.backgroundImage = 'url("' + CFG.BACKGROUND.replace(/"/g,'') + '")'; b.style.opacity = 1; }; bi.src = CFG.BACKGROUND; }
-  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); if (k) { k.referrerPolicy='no-referrer'; k.src = CFG.LOGO_KHOA; k.onload = () => k.style.display = ''; } }
-  if (CFG.LOGO) { const l = $('logo'); l.referrerPolicy='no-referrer'; l.src = CFG.LOGO; l.onload = () => l.style.display = ''; }
+
+  // Xoá nền đen của logo (file gốc có nền đen) -> nền trong suốt
+  function keyBlack(url, el, show){
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+        const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          const m = Math.max(p[i], p[i+1], p[i+2]);
+          if (m < 22) p[i+3] = 0; else if (m < 60) p[i+3] = Math.round(p[i+3] * (m - 22) / 38);
+        }
+        x.putImageData(d, 0, 0); el.src = cv.toDataURL('image/png');
+      } catch(e) { el.src = url; }
+      show();
+    };
+    im.onerror = () => { el.src = url; show(); };
+    im.src = url;
+  }
+  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); keyBlack(CFG.LOGO_KHOA, k, () => k.style.display = ''); }
+  if (CFG.LOGO) { const l = $('logo'); keyBlack(CFG.LOGO, l, () => l.style.display = ''); }
   $('fs').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); };
 
   const rows = {}; // sbd -> element
@@ -113,8 +147,6 @@
   }
 
   function render(data){
-    if (data.event) $('event').textContent = data.event;
-    if (data.title) $('title').textContent = data.title;
     setStatus(data.status);
     $('total').textContent = data.total;
     const list = $('list');
@@ -153,6 +185,7 @@
       }
       r.style.height = rh + 'px'; r.style.top = (i * (rh + gap)) + 'px';
       r.className = 'row' + (i === 0 && c.votes > 0 ? ' r1' : '');
+      let cr = r.querySelector('.crown'); if (i === 0 && c.votes > 0) { if (!cr) { cr = el('div','crown','👑'); r.appendChild(cr); } } else if (cr) cr.remove();
       r.querySelector('.rank').textContent = (i + 1);
       r.querySelector('.rank').style.fontSize = (fsz * 1.05) + 'px';
       const av = r.querySelector('.av'); av.style.width = (rh * 0.72) + 'px'; av.style.height = (rh * 0.8) + 'px'; av.style.fontSize = fsz + 'px';

@@ -4,8 +4,8 @@ window.VOTE_CONFIG = {
 
   // Ảnh lấy thẳng từ Drive (file phải để "Bất kỳ ai có đường liên kết").
   // Muốn dùng file đặt cùng thư mục thì đổi thành 'logo.png', 'nen.jpg'...
-  LOGO: 'https://drive.google.com/thumbnail?id=15z_z87oaRQ_HX3qOaXd5MyOaRVP7QUa2&sz=w1000',      // tên.png
-  LOGO_KHOA: 'https://drive.google.com/thumbnail?id=1UsGsnMJXeN-N3jpUhaEGk5itvgsZX-3I&sz=w400',  // Logo khoa.png
+  LOGO: 'https://lh3.googleusercontent.com/d/15z_z87oaRQ_HX3qOaXd5MyOaRVP7QUa2=w1400',      // tên.png
+  LOGO_KHOA: 'https://lh3.googleusercontent.com/d/1UsGsnMJXeN-N3jpUhaEGk5itvgsZX-3I=w500',  // Logo khoa.png
   BACKGROUND: 'https://drive.google.com/thumbnail?id=1taNZcSV_xjiDlwq9ghrwlbsqqjJajvIV&sz=w2000', // Back chốt
 
   // Màn chiếu cập nhật kết quả mỗi bao nhiêu giây
