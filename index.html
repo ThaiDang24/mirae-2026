@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bình chọn Thí sinh được yêu thích</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#120a24; --bg2:#1e1238; --card:#26174a; --line:rgba(255,255,255,.09);
+    --text:#f5f3ee; --muted:#a8a8c0; --gold:#e7b8ff; --gold2:#fbe3ff; --rose:#ff8fc8;
+    --ok:#5fd3a0; --err:#ff7a7a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  html,body{margin:0;color:var(--text);font-family:'Be Vietnam Pro',system-ui,sans-serif}
+  body{min-height:100vh;background-color:transparent;background:
+    radial-gradient(900px 500px at 85% -10%,rgba(255,143,200,.18),transparent 60%),
+    radial-gradient(800px 500px at -10% 10%,rgba(231,184,255,.14),transparent 60%)}
+  .wrap{position:relative;max-width:760px;margin:0 auto;padding:22px 16px 120px}
+  header{text-align:center;padding:10px 0 18px}
+  .logokhoa{display:block;height:56px;width:auto;margin:0 auto 6px;filter:drop-shadow(0 2px 10px rgba(255,255,255,.25))}
+  header img.logo{display:block;margin:0 auto 6px;filter:drop-shadow(0 0 18px rgba(231,184,255,.55));animation:glow 3.2s ease-in-out infinite;height:92px;max-width:70%;object-fit:contain;margin-bottom:10px}
+  .event{letter-spacing:.32em;text-transform:uppercase;font-size:12px;color:var(--gold);font-weight:700}
+  h1{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;letter-spacing:-.01em;font-size:clamp(26px,7vw,38px);line-height:1.15;margin:8px 0 8px;
+     background:linear-gradient(100deg,var(--gold2) 0%,var(--gold) 30%,#fff 45%,var(--rose) 60%,var(--gold) 80%,var(--gold2) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+  @keyframes glow{50%{filter:drop-shadow(0 0 30px rgba(255,143,200,.85))}}
+  @keyframes shine{to{background-position:-250% 0}}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .status{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 18px;border-radius:99px;font-size:15px;font-weight:800;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .status.open .dot{background:var(--ok);box-shadow:0 0 0 0 rgba(95,211,160,.7);animation:pulse 1.6s infinite}
+  .status.closed .dot{background:var(--err)}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(95,211,160,0)}100%{box-shadow:0 0 0 0 rgba(95,211,160,0)}}
+  .hint{font-size:13px;color:var(--muted);text-align:center;margin:18px 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;text-align:left;padding:0;color:inherit;font:inherit}
+  .card:active{transform:scale(.98)}
+  .card.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(231,184,255,.3),0 0 28px rgba(255,143,200,.45)}
+  .photo{aspect-ratio:3/4;width:100%;background:linear-gradient(160deg,#3a2468,#1e1238);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+  .photo .ph{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;font-size:44px;color:rgba(255,255,255,.18)}
+  .sbd{position:absolute;top:8px;left:8px;background:rgba(14,15,26,.78);backdrop-filter:blur(6px);color:var(--gold2);font-weight:800;font-size:13px;padding:4px 9px;border-radius:8px}
+  .tick{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#2a0f3d;display:none;align-items:center;justify-content:center;font-weight:800}
+  .card.sel .tick{display:flex}
+  .meta{padding:10px 12px 12px}
+  .name{font-weight:700;font-size:15px;line-height:1.25}
+  .desc{font-size:12px;color:var(--muted);margin-top:3px}
+  .bar{z-index:10;position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+  .bar .in{max-width:760px;margin:0 auto}
+  .btn{width:100%;border:0;border-radius:14px;padding:16px;font:700 16px 'Be Vietnam Pro',sans-serif;cursor:pointer;
+       background:linear-gradient(90deg,var(--gold2),var(--gold));color:#2a0f3d;transition:opacity .15s}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(5,6,12,.72);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .mask.show{display:flex}
+  .sheet{width:100%;max-width:520px;background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+  @media(min-width:560px){.mask{align-items:center}.sheet{border-radius:22px}}
+  @keyframes up{from{transform:translateY(30px);opacity:0}}
+  .sheet h2{margin:0 0 4px;font-size:18px}
+  .pick{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:10px;margin:12px 0 16px}
+  .pick .thumb{width:52px;height:66px;border-radius:10px;overflow:hidden;background:#3a2468;flex:none}
+  .pick .thumb img,.voted-card .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb{display:flex;align-items:center;justify-content:center}
+  .thumb .ph{font-size:18px;font-weight:800}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#160c2c;color:var(--text);font:500 16px 'Be Vietnam Pro',sans-serif;outline:none}
+  input:focus{border-color:var(--gold)}
+  .err{color:var(--err);font-size:13px;min-height:18px;margin:10px 0 4px}
+  .row{display:flex;gap:10px;margin-top:8px}
+  .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+  /* states */
+  .state{text-align:center;padding:40px 10px}
+  .state .big{font-size:56px;margin-bottom:6px}
+  .state h2{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;font-size:26px;margin:6px 0}
+  .state p{color:var(--muted);margin:6px 0}
+  .loader{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;margin:60px auto;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .voted-card{display:inline-flex;gap:14px;align-items:center;margin-top:18px;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:12px 16px;text-align:left}
+  .voted-card .thumb{width:60px;height:76px;border-radius:10px;overflow:hidden;background:#3a2468}
+  .voted-card .thumb img{width:100%;height:100%;object-fit:cover}
+  .hidden{display:none!important}
+  #logoKhoa,#logo{mix-blend-mode:screen}
+</style>
+</head>
+<body>
+<div id="bgimg" style="position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .6s"></div>
+<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,10,36,.72),rgba(18,10,36,.9))"></div>
+<div class="wrap">
+  <header>
+    <img id="logoKhoa" class="logokhoa" alt="Logo Khoa Cơ bản và Ngoại ngữ Kinh tế" style="display:none">
+    <img class="logo hidden" id="logo" alt="MIRAE">
+    <div class="event" id="event"></div>
+    <h1 id="title">Bình chọn Thí sinh được yêu thích</h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Đang tải…</span></div>
+  </header>
+
+  <div id="loading" class="loader"></div>
+
+  <section id="voteView" class="hidden">
+    <p class="hint">Chạm vào thí sinh bạn yêu thích, sau đó bấm <b>Bình chọn</b></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="msgView" class="state hidden"></section>
+</div>
+
+<div class="bar hidden" id="bar"><div class="in">
+  <button class="btn" id="goBtn" disabled>Chọn 1 thí sinh để bình chọn</button>
+</div></div>
+
+<div class="mask" id="mask">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h2>Xác nhận phiếu bầu</h2>
+    <div style="font-size:13px;color:var(--muted)">Mỗi người chỉ được bình chọn <b>1 lần</b> và không thể đổi.</div>
+    <div class="pick" id="pick"></div>
+    <label for="msv">Mã sinh viên <span style="opacity:.7">(khách mời nhập số điện thoại)</span></label>
+    <input id="msv" inputmode="text" autocomplete="off" maxlength="12" placeholder="VD: 7152201087">
+    <label for="fullname">Họ và tên</label>
+    <input id="fullname" autocomplete="name" maxlength="80" placeholder="Nguyễn Văn A">
+    <div class="err" id="err"></div>
+    <div class="row">
+      <button class="btn ghost" id="cancelBtn" style="flex:1">Huỷ</button>
+      <button class="btn" id="sendBtn" style="flex:2">Gửi phiếu bầu</button>
+    </div>
+    <div class="note">Thông tin chỉ dùng để đảm bảo mỗi người 1 phiếu, không công khai.</div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="sparkle.js"></script>
+<script>
+(function(){
+  const CFG = window.VOTE_CONFIG || {};
+  const API = CFG.API_URL;
+  const $ = id => document.getElementById(id);
+  let info = null, selected = null;
+
+  // Mã thiết bị: tạo 1 lần, lưu trong trình duyệt
+  function deviceId(){
+    let id = null;
+    try { id = localStorage.getItem('vote_device_id'); } catch(e){}
+    if (!id) {
+      const m = document.cookie.match(/(?:^|; )vote_device_id=([^;]+)/);
+      id = m ? m[1] : null;
+    }
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2))).replace(/-/g,'');
+    }
+    try { localStorage.setItem('vote_device_id', id); } catch(e){}
+    document.cookie = 'vote_device_id=' + id + '; max-age=31536000; path=/; SameSite=Lax';
+    return id;
+  }
+  const DEVICE = deviceId();
+
+  function savedVote(){ try { return JSON.parse(localStorage.getItem('vote_done') || 'null'); } catch(e){ return null; } }
+  function saveVote(v){ try { localStorage.setItem('vote_done', JSON.stringify(v)); } catch(e){} }
+
+  async function getJSON(params){
+    const r = await fetch(API + '?' + new URLSearchParams(params), {method:'GET'});
+    return r.json();
+  }
+  async function postJSON(body){
+    const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+    return r.json();
+  }
+
+  function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function photoNode(c, cls){
+    const box = el('div', cls);
+    if (c.photo && /^https:\/\//.test(c.photo)) {
+      const img = new Image(); img.alt = c.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = c.photo;
+      img.onerror = () => { box.textContent = ''; box.appendChild(el('span','ph', c.sbd)); };
+      box.appendChild(img);
+    } else box.appendChild(el('span','ph', c.sbd));
+    return box;
+  }
+
+  function setStatus(s){
+    const st = $('status'); st.className = 'status';
+    if (s === 'MO') { st.classList.add('open'); $('statusText').textContent = 'Cổng bình chọn đang mở'; }
+    else if (s === 'DONG') { st.classList.add('closed'); $('statusText').textContent = 'Cổng bình chọn đã đóng'; }
+    else { $('statusText').textContent = 'Cổng bình chọn chưa mở'; }
+  }
+
+  function showMsg(icon, title, text, extra){
+    $('loading').classList.add('hidden'); $('voteView').classList.add('hidden'); $('bar').classList.add('hidden');
+    const m = $('msgView'); m.textContent = ''; m.classList.remove('hidden');
+    m.appendChild(el('div','big', icon)); m.appendChild(el('h2', null, title));
+    if (text) m.appendChild(el('p', null, text));
+    if (extra) m.appendChild(extra);
+  }
+
+  function votedCard(sbd){
+    const c = info && info.candidates.find(x => x.sbd === sbd);
+    if (!c) return null;
+    const box = el('div','voted-card');
+    box.appendChild(photoNode(c,'thumb'));
+    const t = el('div'); t.appendChild(el('div','desc','Bạn đã bình chọn cho')); t.appendChild(el('div','name', 'SBD ' + c.sbd + ' · ' + c.name));
+    box.appendChild(t); return box;
+  }
+
+  function showDone(sbd, again){
+    showMsg('💛', again ? 'Bạn đã bình chọn rồi' : 'Cảm ơn bạn đã bình chọn!',
+      'Mỗi người chỉ được 1 phiếu. Hãy theo dõi kết quả trên màn hình hội trường nhé.', votedCard(sbd));
+  }
+
+  function renderGrid(){
+    const g = $('grid'); g.textContent = '';
+    info.candidates.forEach(c => {
+      const b = el('button','card'); b.type = 'button';
+      b.appendChild(photoNode(c,'photo'));
+      b.appendChild(el('span','sbd','SBD ' + c.sbd));
+      b.appendChild(el('span','tick','✓'));
+      const meta = el('div','meta'); meta.appendChild(el('div','name', c.name)); if (c.desc) meta.appendChild(el('div','desc', c.desc));
+      b.appendChild(meta);
+      b.onclick = () => {
+        selected = c.sbd;
+        [...g.children].forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+        if (window.sparkleBurst) { const r = b.getBoundingClientRect(); sparkleBurst(r.left + r.width/2, r.top + r.height/3, 26); }
+        if (info.status === 'MO') { $('goBtn').disabled = false; $('goBtn').textContent = 'Bình chọn cho SBD ' + c.sbd; }
+      };
+      g.appendChild(b);
+    });
+    $('loading').classList.add('hidden'); $('voteView').classList.remove('hidden'); $('bar').classList.remove('hidden');
+  }
+
+  function openSheet(){
+    const c = info.candidates.find(x => x.sbd === selected); if (!c) return;
+    const p = $('pick'); p.textContent = '';
+    p.appendChild(photoNode(c,'thumb'));
+    const t = el('div'); t.appendChild(el('div','desc','SBD ' + c.sbd)); t.appendChild(el('div','name', c.name)); p.appendChild(t);
+    $('err').textContent = ''; $('mask').classList.add('show');
+    setTimeout(() => $('msv').focus(), 150);
+  }
+  function closeSheet(){ $('mask').classList.remove('show'); }
+
+  async function send(){
+    const msv = $('msv').value.toUpperCase().replace(/\s+/g,'');
+    const name = $('fullname').value.trim();
+    if (!/^[A-Z0-9]{6,12}$/.test(msv)) { $('err').textContent = 'Mã sinh viên / SĐT cần 6–12 ký tự chữ hoặc số.'; return; }
+    if (name.length < 2) { $('err').textContent = 'Vui lòng nhập họ tên.'; return; }
+    const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Đang gửi…'; $('err').textContent = '';
+    try {
+      const res = await postJSON({action:'vote', sbd:selected, msv, name, device:DEVICE, ua:navigator.userAgent});
+      if (res.ok) { saveVote({sbd:res.sbd}); closeSheet(); showDone(res.sbd, false); if (window.sparkleBurst) { sparkleBurst(innerWidth/2, innerHeight/3, 120); setTimeout(()=>sparkleBurst(innerWidth*0.25, innerHeight/2, 60), 350); setTimeout(()=>sparkleBurst(innerWidth*0.75, innerHeight/2, 60), 650); } return; }
+      if (res.code === 'DUP_DEVICE') { closeSheet(); showMsg('🔒','Thiết bị này đã bình chọn', res.error); return; }
+      if (res.code === 'CLOSED') { closeSheet(); setStatus(res.error.indexOf('đóng')>-1?'DONG':'CHUA_MO'); showMsg('⏳', res.error, 'Vui lòng chờ BTC mở cổng rồi tải lại trang.'); return; }
+      $('err').textContent = res.error || 'Có lỗi xảy ra, vui lòng thử lại.';
+    } catch(e) {
+      $('err').textContent = 'Mạng yếu hoặc hệ thống đang đông, vui lòng bấm gửi lại.';
+    } finally { btn.disabled = false; btn.textContent = 'Gửi phiếu bầu'; }
+  }
+
+  $('goBtn').onclick = () => { if (selected) openSheet(); };
+  $('cancelBtn').onclick = closeSheet;
+  $('mask').onclick = e => { if (e.target === $('mask')) closeSheet(); };
+  $('sendBtn').onclick = send;
+  $('fullname').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+
+  if (CFG.BACKGROUND) { const bi = new Image(); bi.referrerPolicy='no-referrer'; bi.onload = () => { const b = $('bgimg'); b.style.backgroundImage = 'url("' + CFG.BACKGROUND.replace(/"/g,'') + '")'; b.style.opacity = 1; }; bi.src = CFG.BACKGROUND; }
+  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); if (k) { k.referrerPolicy='no-referrer'; k.src = CFG.LOGO_KHOA; k.onload = () => k.style.display = 'block'; } }
+  if (CFG.LOGO) { const l = $('logo'); l.referrerPolicy='no-referrer'; l.src = CFG.LOGO; l.onload = () => l.classList.remove('hidden'); }
+
+  async function init(){
+    if (!API || API.indexOf('http') !== 0) { setStatus(''); showMsg('⚙️','Chưa cấu hình','Hãy dán URL Apps Script vào file config.js.'); return; }
+    try {
+      info = await getJSON({action:'info'});
+      if (!info.ok) throw new Error(info.error);
+    } catch(e) { showMsg('📶','Không tải được dữ liệu','Kiểm tra kết nối mạng rồi tải lại trang.'); return; }
+    if (info.event) $('event').textContent = info.event;
+    if (info.title) { $('title').textContent = info.title; document.title = info.title; }
+    $('subtitle').textContent = info.subtitle || '';
+    setStatus(info.status);
+
+    const local = savedVote();
+    if (local && local.sbd) { showDone(local.sbd, true); return; }
+    try {
+      const chk = await getJSON({action:'check', device:DEVICE});
+      if (chk.voted) { saveVote({sbd:chk.sbd}); showDone(chk.sbd, true); return; }
+    } catch(e){}
+
+    if (info.status === 'DONG') { showMsg('🌙','Cổng bình chọn đã đóng','Cảm ơn bạn đã quan tâm. Kết quả sẽ được công bố trên sân khấu.'); return; }
+    renderGrid();
+    if (info.status !== 'MO') {
+      $('goBtn').disabled = true; $('goBtn').textContent = 'Cổng bình chọn chưa mở – xem trước thí sinh';
+      // tự kiểm tra lại mỗi 5 giây, mở là bấm được ngay
+      const t = setInterval(async () => {
+        try { const i = await getJSON({action:'info'}); setStatus(i.status); info.status = i.status;
+          if (i.status === 'MO') { clearInterval(t); $('goBtn').disabled = !selected; $('goBtn').textContent = selected ? 'Bình chọn cho SBD ' + selected : 'Chọn 1 thí sinh để bình chọn'; }
+          if (i.status === 'DONG') { clearInterval(t); showMsg('🌙','Cổng bình chọn đã đóng',''); }
+        } catch(e){}
+      }, 5000);
+    }
+    const origClick = $('goBtn').onclick;
+    $('goBtn').onclick = () => { if (info.status === 'MO') origClick(); };
+  }
+  init();
+})();
+</script>
+</body>
+</html>
