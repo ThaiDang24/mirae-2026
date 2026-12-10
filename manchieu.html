@@ -80,6 +80,41 @@
   .qrpodium{width:40vh;margin-top:-6vh;filter:drop-shadow(0 0 3vh rgba(160,140,255,.6));opacity:0;transition:opacity .8s;pointer-events:none}
   .qrpodium.on{opacity:1}
   .qrbox{position:relative;z-index:1}
+
+  /* ===== Chỉ hiện người dẫn đầu ===== */
+  .right{justify-content:flex-start}
+  .top h2{font-size:4.2vh!important}
+  .leader{flex:1;min-height:0;display:flex;gap:3vh;align-items:center;justify-content:center;opacity:0;transform:scale(.92);transition:opacity .8s,transform .8s cubic-bezier(.2,.9,.3,1.2)}
+  .leader.in{opacity:1;transform:none}
+  .leader:not(.n1):not(.n2):not(.n3){opacity:1;transform:none}
+  .lcard{position:relative;display:flex;flex-direction:column;align-items:center;height:100%;max-height:78vh;aspect-ratio:.78;border-radius:3vh;padding:1.6vh;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:3px solid #f3d48a;box-shadow:0 0 6vh rgba(243,212,138,.45),0 2vh 6vh rgba(0,0,0,.5);animation:pulseGlow 3s ease-in-out infinite}
+  .leader.n2 .lcard{max-height:66vh}.leader.n3 .lcard{max-height:56vh}
+  @keyframes pulseGlow{50%{box-shadow:0 0 10vh rgba(243,212,138,.75),0 2vh 6vh rgba(0,0,0,.5)}}
+  .crown2{position:absolute;top:-6vh;left:50%;transform:translateX(-50%);font-size:9vh;filter:drop-shadow(0 .6vh 1.2vh rgba(0,0,0,.5));animation:bob 2.4s ease-in-out infinite}
+  .leader.n2 .crown2,.leader.n3 .crown2{font-size:6.5vh;top:-4.5vh}
+  @keyframes bob{50%{transform:translateX(-50%) translateY(-1vh) rotate(-4deg)}}
+  .lphoto{flex:1;width:100%;border-radius:2vh;overflow:hidden;background:#2a1a50}
+  .lphoto img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .lmeta{text-align:center;padding:1.6vh .5vh .4vh}
+  .lname{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:900;font-size:4.4vh;line-height:1.1;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#fff,#d9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .leader.n2 .lname,.leader.n3 .lname{font-size:3.2vh}
+  .lsub{margin-top:.6vh;font-size:2.2vh;font-weight:700;color:#cfc6f0}
+  .leader .hiddenmsg{font-size:3.4vh;font-weight:800;color:#e9e4ff}
+  /* màn hình dọc (tablet) */
+  @media (max-aspect-ratio: 1/1){
+    .stage{grid-template-columns:1fr!important;grid-template-rows:auto minmax(0,1fr);gap:1.5vh!important;padding:3vh 4vw!important}
+    .left{justify-content:flex-start!important}
+    .logo{width:auto!important;max-height:11vh!important;margin:0!important}
+    .event{font-size:1.3vh!important}
+    h1{font-size:2.6vh!important;margin:.6vh 0 1.2vh!important}
+    .qrbox{padding:1.2vh!important}
+    #qr{width:16vh!important;height:16vh!important}
+    .scan{font-size:1.7vh!important;margin-top:1vh!important}.url{display:none}
+    .status{margin-top:1vh!important;font-size:1.6vh!important}
+    .top{margin-bottom:1vh!important}.top h2{font-size:3vh!important}.total .n{font-size:4vh!important}
+    .lcard{max-height:100%!important}.crown2{font-size:6vh;top:-4vh}
+    .lname{font-size:3.2vh}.lsub{font-size:1.8vh}
+  }
 </style>
 </head>
 <body>
@@ -99,16 +134,16 @@
   </div>
   <div class="right">
     <div class="top">
-      <h2>Bảng xếp hạng trực tiếp</h2>
+      <h2 id="lead-title">Đang dẫn đầu</h2>
       <div class="total"><div class="n" id="total">0</div><div class="l">lượt bình chọn</div></div>
     </div>
-    <div class="list" id="list"></div>
+    <div class="leader" id="leader"></div>
   </div>
 </div>
 <div class="err" id="err"></div>
 
-<script src="config.js?v=10"></script>
-<script src="sparkle.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="sparkle.js?v=11"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -179,56 +214,39 @@
     else $('statusText').textContent = 'Chưa mở bình chọn';
   }
 
+  // Chỉ hiện người dẫn đầu – không hiện điểm từng thí sinh
+  let shownKey = '';
   function render(data){
     setStatus(data.status);
     $('total').textContent = data.total;
-    const list = $('list');
-
-    if (data.hidden) {
-      list.textContent = ''; for (const k in rows) delete rows[k];
-      list.appendChild(el('div','hiddenmsg','Kết quả sẽ được công bố khi đóng cổng bình chọn ✨'));
-      list.firstChild.style.height = '100%';
-      return;
-    }
-    if (list.querySelector('.hiddenmsg')) list.textContent = '';
-
-    const cs = data.candidates.slice().sort((a,b) => (b.votes - a.votes) || a.sbd.localeCompare(b.sbd, 'vi', {numeric:true}));
-    const n = cs.length || 1;
-    const H = list.clientHeight;
-    const gap = Math.max(4, Math.min(12, H * 0.012));
-    const rh = Math.max(28, Math.min(H * 0.14, (H - gap * (n - 1)) / n));
-    const max = Math.max(1, ...cs.map(c => c.votes));
-    const fsz = Math.max(12, rh * 0.32);
-
-    const seen = new Set();
-    cs.forEach((c, i) => {
-      seen.add(c.sbd);
-      let r = rows[c.sbd];
-      if (!r) {
-        r = el('div','row');
-        r.appendChild(el('div','fill'));
-        r.appendChild(el('div','rank'));
-        const av = el('div','av');
-        if (c.photo && /^https:\/\//.test(c.photo)) { const im = new Image(); im.referrerPolicy='no-referrer'; im.src = c.photo; im.onerror = () => { av.textContent = c.sbd; }; av.appendChild(im); } else av.textContent = c.sbd;
-        r.appendChild(av);
-        const who = el('div','who'); who.appendChild(el('div','nm')); who.appendChild(el('div','sb')); r.appendChild(who);
-        r.appendChild(el('div','votes')); r.appendChild(el('div','pct'));
-        list.appendChild(r); rows[c.sbd] = r;
-        r.style.top = (i * (rh + gap)) + 'px';
-      }
-      r.style.height = rh + 'px'; r.style.top = (i * (rh + gap)) + 'px';
-      r.className = 'row' + (i === 0 && c.votes > 0 ? ' r1' : '');
-      let cr = r.querySelector('.crown'); if (i === 0 && c.votes > 0) { if (!cr) { cr = el('div','crown','👑'); r.appendChild(cr); } } else if (cr) cr.remove();
-      r.querySelector('.rank').textContent = (i + 1);
-      r.querySelector('.rank').style.fontSize = (fsz * 1.05) + 'px';
-      const av = r.querySelector('.av'); av.style.width = (rh * 0.72) + 'px'; av.style.height = (rh * 0.8) + 'px'; av.style.fontSize = fsz + 'px';
-      r.querySelector('.nm').textContent = c.name; r.querySelector('.nm').style.fontSize = fsz + 'px';
-      r.querySelector('.sb').textContent = 'SBD ' + c.sbd + (c.desc ? ' · ' + c.desc : ''); r.querySelector('.sb').style.fontSize = (fsz * 0.68) + 'px';
-      r.querySelector('.votes').textContent = c.votes; r.querySelector('.votes').style.fontSize = (fsz * 1.15) + 'px';
-      r.querySelector('.pct').textContent = data.total ? Math.round(c.votes * 100 / data.total) + '%' : '0%'; r.querySelector('.pct').style.fontSize = (fsz * 0.75) + 'px';
-      r.querySelector('.fill').style.width = (c.votes / max * 100) + '%';
+    const box = $('leader');
+    if (data.hidden) { show('hiddenmsg', 'Kết quả sẽ được công bố khi đóng cổng bình chọn ✨'); return; }
+    const max = Math.max(0, ...data.candidates.map(c => c.votes || 0));
+    if (!data.total || max === 0) { show('empty', 'Hãy là người đầu tiên bình chọn! 💜'); return; }
+    const tops = data.candidates.filter(c => c.votes === max).slice(0, 3);
+    const key = tops.map(c => c.sbd).join(',');
+    if (key === shownKey) return;
+    shownKey = key; box.textContent = '';
+    $('lead-title').textContent = tops.length > 1 ? 'Đang đồng dẫn đầu' : 'Đang dẫn đầu';
+    box.className = 'leader n' + tops.length;
+    tops.forEach(c => {
+      const card = el('div', 'lcard');
+      card.appendChild(el('div', 'crown2', '👑'));
+      const ph = el('div', 'lphoto');
+      if (c.photo && /^https:\/\//.test(c.photo)) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = c.photo.replace('sz=w800','sz=w1200'); ph.appendChild(im); }
+      card.appendChild(ph);
+      const meta = el('div', 'lmeta');
+      meta.appendChild(el('div', 'lname', c.name));
+      meta.appendChild(el('div', 'lsub', 'SBD ' + c.sbd + (c.desc ? ' · ' + c.desc : '')));
+      card.appendChild(meta);
+      box.appendChild(card);
     });
-    for (const k in rows) if (!seen.has(k)) { rows[k].remove(); delete rows[k]; }
+    requestAnimationFrame(() => box.classList.add('in'));
+  }
+  function show(cls, text){
+    shownKey = cls; const box = $('leader'); box.className = 'leader'; box.textContent = '';
+    $('lead-title').textContent = 'Thí sinh được yêu thích nhất';
+    box.appendChild(el('div', 'hiddenmsg', text));
   }
 
   let last = null, leader = null;
@@ -238,7 +256,7 @@
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
       last = d; render(d);
-      if (!d.hidden && d.total) { const top = d.candidates.slice().sort((a,b)=>b.votes-a.votes)[0]; if (leader && top && top.sbd !== leader && window.sparkleBurst) { const r = $('list').getBoundingClientRect(); sparkleBurst(r.left + r.width*0.35, r.top + 40, 90); } leader = top && top.sbd; } $('err').textContent = '';
+      if (!d.hidden && d.total) { const top = d.candidates.slice().sort((a,b)=>b.votes-a.votes)[0]; if (leader && top && top.sbd !== leader && window.sparkleBurst) { const r = $('leader').getBoundingClientRect(); sparkleBurst(r.left + r.width*0.35, r.top + 40, 90); } leader = top && top.sbd; } $('err').textContent = '';
     } catch(e) { $('err').textContent = 'Mất kết nối – đang thử lại…'; }
   }
   window.addEventListener('resize', () => last && render(last));
