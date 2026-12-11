@@ -3,139 +3,186 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120a24">
 <title>Bình chọn Thí sinh được yêu thích</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://drive.google.com">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#120a24; --bg2:#1e1238; --card:#26174a; --line:rgba(255,255,255,.09);
-    --text:#f5f3ee; --muted:#a8a8c0; --gold:#e7b8ff; --gold2:#fbe3ff; --rose:#ff8fc8;
+    --bg:#120a24; --bg2:#1e1238; --card:#26174a; --line:rgba(255,255,255,.12);
+    --text:#f5f3ee; --muted:#b4b0cc; --lilac:#e7b8ff; --pink:#ff8fc8; --gold:#f3d48a; --cyan:#8ee8f5;
     --ok:#5fd3a0; --err:#ff7a7a;
+    --ar:.75; /* tỉ lệ poster (rộng/cao) – trang tự đo theo ảnh thật */
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{background:var(--bg)}
   html,body{margin:0;color:var(--text);font-family:'Be Vietnam Pro',system-ui,sans-serif}
-  body{min-height:100vh;background-color:transparent;background:
-    radial-gradient(900px 500px at 85% -10%,rgba(255,143,200,.18),transparent 60%),
-    radial-gradient(800px 500px at -10% 10%,rgba(231,184,255,.14),transparent 60%)}
-  .wrap{position:relative;max-width:760px;margin:0 auto;padding:22px 16px 120px}
-  header{text-align:center;padding:10px 0 18px}
-  .logokhoa{display:block;height:56px;width:auto;margin:0 auto 6px;filter:drop-shadow(0 2px 10px rgba(255,255,255,.25))}
-  header img.logo{display:block;margin:0 auto 6px;filter:drop-shadow(0 0 18px rgba(231,184,255,.55));animation:glow 3.2s ease-in-out infinite;height:92px;max-width:70%;object-fit:contain;margin-bottom:10px}
-  .event{letter-spacing:.32em;text-transform:uppercase;font-size:12px;color:var(--gold);font-weight:700}
-  h1{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;letter-spacing:-.01em;font-size:clamp(26px,7vw,38px);line-height:1.15;margin:8px 0 8px;
-     background:linear-gradient(100deg,var(--gold2) 0%,var(--gold) 30%,#fff 45%,var(--rose) 60%,var(--gold) 80%,var(--gold2) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
-  @keyframes glow{50%{filter:drop-shadow(0 0 30px rgba(255,143,200,.85))}}
-  @keyframes shine{to{background-position:-250% 0}}
-  .sub{color:var(--muted);font-size:14px;margin:0}
-  .status{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 18px;border-radius:99px;font-size:15px;font-weight:800;border:1px solid var(--line);background:rgba(255,255,255,.04)}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-  .status.open .dot{background:var(--ok);box-shadow:0 0 0 0 rgba(95,211,160,.7);animation:pulse 1.6s infinite}
-  .status.closed .dot{background:var(--err)}
-  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(95,211,160,0)}100%{box-shadow:0 0 0 0 rgba(95,211,160,0)}}
-  .hint{font-size:13px;color:var(--muted);text-align:center;margin:18px 0 12px}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-  @media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
-  .card{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;text-align:left;padding:0;color:inherit;font:inherit}
-  .card:active{transform:scale(.98)}
-  .card.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(231,184,255,.3),0 0 28px rgba(255,143,200,.45)}
-  .photo{aspect-ratio:3/4;width:100%;background:linear-gradient(160deg,#3a2468,#1e1238);display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
-  .photo .ph{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;font-size:44px;color:rgba(255,255,255,.18)}
-  .sbd{position:absolute;top:8px;left:8px;background:rgba(14,15,26,.78);backdrop-filter:blur(6px);color:var(--gold2);font-weight:800;font-size:13px;padding:4px 9px;border-radius:8px}
-  .tick{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#2a0f3d;display:none;align-items:center;justify-content:center;font-weight:800}
-  .card.sel .tick{display:flex}
-  .meta{padding:10px 12px 12px}
-  .name{font-weight:700;font-size:15px;line-height:1.25}
-  .desc{font-size:12px;color:var(--muted);margin-top:3px}
-  .bar{z-index:10;position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent)}
-  .bar .in{max-width:760px;margin:0 auto}
-  .btn{width:100%;border:0;border-radius:14px;padding:16px;font:700 16px 'Be Vietnam Pro',sans-serif;cursor:pointer;
-       background:linear-gradient(90deg,var(--gold2),var(--gold));color:#2a0f3d;transition:opacity .15s}
-  .btn:disabled{opacity:.35;cursor:not-allowed}
-  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-  /* modal */
-  .mask{position:fixed;inset:0;background:rgba(5,6,12,.72);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:20}
-  .mask.show{display:flex}
-  .sheet{width:100%;max-width:520px;background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
-  @media(min-width:560px){.mask{align-items:center}.sheet{border-radius:22px}}
-  @keyframes up{from{transform:translateY(30px);opacity:0}}
-  .sheet h2{margin:0 0 4px;font-size:18px}
-  .pick{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:10px;margin:12px 0 16px}
-  .pick .thumb{width:52px;height:66px;border-radius:10px;overflow:hidden;background:#3a2468;flex:none}
-  .pick .thumb img,.voted-card .thumb img{width:100%;height:100%;object-fit:cover}
-  .thumb{display:flex;align-items:center;justify-content:center}
-  .thumb .ph{font-size:18px;font-weight:800}
-  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
-  input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#160c2c;color:var(--text);font:500 16px 'Be Vietnam Pro',sans-serif;outline:none}
-  input:focus{border-color:var(--gold)}
-  .err{color:var(--err);font-size:13px;min-height:18px;margin:10px 0 4px}
-  .row{display:flex;gap:10px;margin-top:8px}
-  .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
-  /* states */
-  .state{text-align:center;padding:40px 10px}
-  .state .big{font-size:56px;margin-bottom:6px}
-  .state h2{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;font-size:26px;margin:6px 0}
-  .state p{color:var(--muted);margin:6px 0}
-  .loader{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;margin:60px auto;animation:spin .9s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .voted-card{display:inline-flex;gap:14px;align-items:center;margin-top:18px;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:12px 16px;text-align:left}
-  .voted-card .thumb{width:60px;height:76px;border-radius:10px;overflow:hidden;background:#3a2468}
-  .voted-card .thumb img{width:100%;height:100%;object-fit:cover}
+  body{min-height:100vh;min-height:100dvh;overflow-x:hidden}
   .hidden{display:none!important}
 
-  /* ===== Giao diện đồng bộ với trang Bảng xếp hạng MIRAE ===== */
-  :root{ --cyan:#8ee8f5; }
-  header{padding:4px 0 14px}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-  .logokhoa{display:block;height:34px;width:auto;margin:0}
-  header img.logo{display:block;width:min(92%,520px);height:auto;max-width:none;margin:4px auto 2px;filter:drop-shadow(0 0 22px rgba(190,160,255,.45));animation:glow 3.2s ease-in-out infinite}
-  .kicker{font-family:'Montserrat',sans-serif;font-weight:800;color:var(--cyan);letter-spacing:.22em;font-size:clamp(11px,3.2vw,15px);text-transform:uppercase;margin-top:6px;text-shadow:0 0 12px rgba(142,232,245,.45)}
-  h1{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important;text-transform:uppercase;letter-spacing:.01em!important;font-size:clamp(22px,6.4vw,34px)!important;margin:8px 0 12px!important;
-     background:linear-gradient(90deg,#fbe3ff 0%,#f4a6e6 35%,#fff 50%,#d9b8ff 65%,#b9c4ff 100%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important}
-  .pillnote{display:inline-block;padding:9px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(10,8,30,.45);font-size:13.5px;font-weight:600;color:#e9e4ff}
-  .status{margin-top:0!important;padding:9px 16px!important;font-size:13.5px!important;font-weight:700!important;background:rgba(10,8,30,.55)!important;border:1px solid rgba(255,255,255,.14)!important;color:#fff}
-  .status .dot{width:10px;height:10px}
-  .card{border-radius:20px;border:2px solid rgba(255,255,255,.12)}
-  .card.sel{border-color:#f3d48a;box-shadow:0 0 0 3px rgba(243,212,138,.35),0 0 30px rgba(243,212,138,.45)}
-  .card .tick{background:#f3d48a}
-  .sbd{font-family:'Montserrat',sans-serif}
-  .btn{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:800;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#c9b8ff)}
-  .state h2{font-family:'Montserrat','Be Vietnam Pro',sans-serif!important;font-weight:900!important}
+  /* ---------- nền ---------- */
+  #bgimg{position:fixed;inset:0;z-index:-3;background-size:cover;background-position:center;opacity:0;transition:opacity .8s}
+  .veil{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(18,10,36,.7),rgba(18,10,36,.92))}
+  .aurora{position:fixed;inset:-20%;z-index:-1;pointer-events:none;filter:blur(60px);opacity:.55}
+  .aurora i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;mix-blend-mode:screen;will-change:transform}
+  .aurora i:nth-child(1){background:radial-gradient(circle,rgba(255,143,200,.55),transparent 65%);left:45%;top:-5%;animation:drift1 18s ease-in-out infinite alternate}
+  .aurora i:nth-child(2){background:radial-gradient(circle,rgba(150,120,255,.5),transparent 65%);left:-10%;top:20%;animation:drift2 22s ease-in-out infinite alternate}
+  .aurora i:nth-child(3){background:radial-gradient(circle,rgba(142,232,245,.32),transparent 65%);left:30%;top:60%;animation:drift3 26s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(-30%,25%) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(35%,-10%) scale(.9)}}
+  @keyframes drift3{to{transform:translate(-20%,-35%) scale(1.2)}}
 
-  /* sao 3D lấp lánh + bục neon */
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:16px 14px 130px}
+
+  /* ---------- đầu trang ---------- */
+  header{position:relative;text-align:center;padding:4px 0 10px}
+  header > *:not(.deco){position:relative;z-index:1}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .logokhoa{display:block;height:34px;width:auto}
+  header img.logo{display:block;width:min(92%,520px);height:auto;margin:4px auto 2px;animation:glow 3.2s ease-in-out infinite, rise .9s cubic-bezier(.2,.9,.3,1.2) both}
+  @keyframes glow{0%,100%{filter:drop-shadow(0 0 18px rgba(190,160,255,.45))}50%{filter:drop-shadow(0 0 30px rgba(255,143,200,.85))}}
+  @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.94)}}
+  .kicker{font-family:'Montserrat',sans-serif;font-weight:800;color:var(--cyan);letter-spacing:.22em;font-size:clamp(11px,3.2vw,15px);text-transform:uppercase;margin-top:6px;text-shadow:0 0 12px rgba(142,232,245,.45);animation:rise .9s .1s both}
+  h1{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(22px,6.4vw,36px);line-height:1.15;margin:8px 0 12px;
+     background:linear-gradient(90deg,#fbe3ff 0%,#f4a6e6 35%,#fff 50%,#d9b8ff 65%,#b9c4ff 80%,#fbe3ff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+     animation:shine 5s linear infinite, rise .9s .2s both}
+  @keyframes shine{to{background-position:-250% 0}}
+  .pillnote{display:inline-block;padding:9px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(10,8,30,.45);font-size:13.5px;font-weight:600;color:#e9e4ff;animation:rise .9s .3s both}
+  .status{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;font-size:13.5px;font-weight:700;border:1px solid rgba(255,255,255,.14);background:rgba(10,8,30,.55);color:#fff}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+  .status.open{border-color:rgba(95,211,160,.5)}
+  .status.open .dot{background:var(--ok);animation:pulse 1.6s infinite}
+  .status.closed .dot{background:var(--err)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,211,160,.7)}70%{box-shadow:0 0 0 9px rgba(95,211,160,0)}100%{box-shadow:0 0 0 0 rgba(95,211,160,0)}}
+
+  /* sao 3D trang trí (ít thôi) */
   .deco{position:absolute;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s}
   .deco.on{opacity:1}
-  .deco-star{animation:twinkle var(--d,3.2s) ease-in-out infinite,floaty var(--f,6s) ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(190,160,255,.8))}
+  .deco-star{animation:twinkle var(--d,3.2s) ease-in-out infinite,floaty var(--f,6s) ease-in-out infinite}
   @keyframes twinkle{0%,100%{transform:scale(.82) rotate(var(--r,0deg));filter:drop-shadow(0 0 6px rgba(190,160,255,.5)) brightness(.9)}50%{transform:scale(1.08) rotate(calc(var(--r,0deg) + 14deg));filter:drop-shadow(0 0 18px rgba(255,200,255,1)) brightness(1.25)}}
   @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -8px}}
-  header{position:relative}
-  header > *:not(.deco){position:relative;z-index:1}
-  .podium{display:block;width:min(86%,340px);margin:-30px auto 0;filter:drop-shadow(0 0 24px rgba(160,140,255,.55));opacity:0;transition:opacity .8s}
-  .podium.on{opacity:1}
-  .voted-card{position:relative;z-index:1}
+
+  /* ---------- lưới thí sinh ---------- */
+  .hint{font-size:13px;color:var(--muted);text-align:center;margin:14px 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;perspective:1100px}
+  @media(min-width:720px){.grid{grid-template-columns:repeat(4,1fr);gap:16px}}
+  .card{position:relative;display:block;width:100%;padding:2px;border:0;border-radius:20px;background:rgba(255,255,255,.13);cursor:pointer;color:inherit;font:inherit;text-align:left;
+        overflow:hidden;isolation:isolate;transform-style:preserve-3d;
+        transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--sc,1));
+        transition:transform .25s cubic-bezier(.2,.8,.3,1),opacity .35s,filter .35s,box-shadow .35s;
+        animation:cardIn .8s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--i,0) * 90ms + .15s)}
+  @keyframes cardIn{from{opacity:0;transform:perspective(900px) translateY(60px) rotateX(-28deg) scale(.85)}}
+  .card:active{--sc:.97}
+  /* viền vàng xoay quanh khi được chọn */
+  .card::before,.voted-card::before{content:'';position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1;translate:-50% -50%;z-index:-1;background:conic-gradient(from 0deg,transparent 0 55%,#f3d48a 70%,#fff6d8 76%,#ff8fc8 84%,transparent 95%);opacity:0;transition:opacity .3s;animation:spin 2.6s linear infinite}
+  .card.sel::before{opacity:1}
+  .card.sel{background:rgba(243,212,138,.55);--sc:1.035;box-shadow:0 0 0 2px rgba(243,212,138,.35),0 10px 40px rgba(243,212,138,.35),0 0 60px rgba(255,143,200,.3);z-index:2}
+  .grid.has-sel .card:not(.sel){opacity:.6;filter:saturate(.65) brightness(.85)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .inner{position:relative;border-radius:18px;overflow:hidden;background:var(--card)}
+
+  /* khung ảnh: hiện TRỌN poster (không cắt), phần thừa lấp bằng chính ảnh làm mờ */
+  .photo{position:relative;aspect-ratio:var(--ar);width:100%;overflow:hidden;background:linear-gradient(160deg,#3a2468,#1e1238);display:flex;align-items:center;justify-content:center}
+  .photo .blur{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(18px) saturate(1.3) brightness(.6);transform:scale(1.05)}
+  .photo .main{position:relative;width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .5s}
+  .photo .main.ok{opacity:1}
+  .photo .ph{font-family:'Montserrat',sans-serif;font-weight:900;font-size:44px;color:rgba(255,255,255,.18)}
+  /* vệt sáng hologram lướt qua ảnh */
+  .photo::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 47%,rgba(255,220,250,.12) 53%,transparent 65%);background-size:300% 100%;background-position:150% 0;animation:sheen 6s ease-in-out infinite;animation-delay:calc(var(--i,0) * .7s)}
+  @keyframes sheen{0%,70%{background-position:150% 0}100%{background-position:-150% 0}}
+  .card.sel .photo::after{animation-duration:2.2s;animation-delay:0s}
+
+  .sbd{position:absolute;top:8px;left:8px;z-index:2;background:rgba(14,15,26,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fbe3ff;font:800 13px 'Montserrat',sans-serif;padding:4px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
+  .tick{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#2a0f3d;display:flex;align-items:center;justify-content:center;font-weight:900;transform:scale(0) rotate(-90deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1);box-shadow:0 0 16px rgba(243,212,138,.8)}
+  .card.sel .tick{transform:none}
+  .meta{padding:10px 12px 12px;background:linear-gradient(180deg,rgba(38,23,74,.9),#26174a)}
+  .name{font-weight:700;font-size:15px;line-height:1.25}
+  .card.sel .name{color:#fff3cf}
+  .desc{font-size:12px;color:var(--muted);margin-top:3px}
+
+  /* ---------- nút dưới đáy ---------- */
+  .bar{z-index:10;position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 62%,transparent)}
+  .bar .in{max-width:760px;margin:0 auto}
+  .btn{position:relative;overflow:hidden;width:100%;border:0;border-radius:14px;padding:16px;font:800 16px 'Montserrat','Be Vietnam Pro',sans-serif;cursor:pointer;
+       background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#c9b8ff,#fbe3ff);background-size:200% 100%;color:#2a0f3d;transition:opacity .2s,transform .15s}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .btn.ready{animation:btnflow 3s linear infinite, btnpulse 2s ease-in-out infinite;box-shadow:0 0 0 0 rgba(244,166,230,.6)}
+  .btn.ready::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:btnshine 2.4s ease-in-out infinite}
+  @keyframes btnflow{to{background-position:-200% 0}}
+  @keyframes btnpulse{50%{box-shadow:0 0 26px 2px rgba(244,166,230,.55)}}
+  @keyframes btnshine{0%,55%{left:-60%}100%{left:130%}}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+
+  /* ---------- bảng xác nhận ---------- */
+  .mask{position:fixed;inset:0;background:rgba(5,6,12,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .mask.show{display:flex;animation:fade .25s}
+  @keyframes fade{from{opacity:0}}
+  .sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .35s cubic-bezier(.2,.9,.3,1.15)}
+  @media(min-width:560px){.mask{align-items:center}.sheet{border-radius:22px}}
+  @keyframes up{from{transform:translateY(60px);opacity:0}}
+  .sheet h2{margin:0 0 4px;font:900 18px 'Montserrat','Be Vietnam Pro',sans-serif;text-transform:uppercase}
+  .pick{display:flex;gap:14px;align-items:center;background:rgba(243,212,138,.07);border:1px solid rgba(243,212,138,.4);border-radius:14px;padding:10px;margin:12px 0 14px}
+  .thumb{position:relative;width:64px;aspect-ratio:var(--ar);border-radius:10px;overflow:hidden;background:#3a2468;flex:none;display:flex;align-items:center;justify-content:center}
+  .thumb .main{width:100%;height:100%;object-fit:contain;position:relative}
+  .thumb .blur{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(8px) brightness(.6)}
+  .thumb .ph{font-size:18px;font-weight:800}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#160c2c;color:var(--text);font:500 16px 'Be Vietnam Pro',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(243,212,138,.18)}
+  .err{color:var(--err);font-size:13px;min-height:18px;margin:10px 0 4px}
+  .err.shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .row{display:flex;gap:10px;margin-top:8px}
+  .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+
+  /* ---------- trạng thái ---------- */
+  .state{text-align:center;padding:34px 10px;animation:rise .6s both}
+  .state .big{font-size:56px;margin-bottom:6px;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+  @keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+  .state h2{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:900;font-size:24px;margin:6px 0;text-transform:uppercase;
+     background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#fff,#d9b8ff,#fbe3ff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+  .state p{color:var(--muted);margin:6px 0}
+  .okmark{width:92px;height:92px;margin:0 auto 6px}
+  .okmark circle{fill:none;stroke:var(--gold);stroke-width:4;stroke-dasharray:252;stroke-dashoffset:252;animation:draw .8s .1s ease-out forwards}
+  .okmark{filter:drop-shadow(0 0 8px rgba(243,212,138,.8))}
+  .okmark path{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .45s .75s ease-out forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .loader{width:40px;height:40px;border:3px solid var(--line);border-top-color:var(--gold);border-right-color:var(--pink);border-radius:50%;margin:60px auto;animation:spin .9s linear infinite}
+  .voted-card{position:relative;margin:22px auto 0;width:min(78%,300px);padding:2px;border-radius:22px;overflow:hidden;isolation:isolate;background:rgba(243,212,138,.5);box-shadow:0 10px 50px rgba(243,212,138,.3);animation:rise .9s .3s cubic-bezier(.2,.9,.3,1.2) both}
+  .voted-card::before{opacity:1}
+  .voted-card .inner{border-radius:20px}
+  .voted-card .meta{text-align:center}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    .aurora{display:none}
+  }
 </style>
 </head>
 <body>
-<div id="bgimg" style="position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .6s"></div>
-<div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,10,36,.72),rgba(18,10,36,.9))"></div>
+<div id="bgimg"></div>
+<div class="veil"></div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap">
   <header>
     <div class="topbar">
-      <img id="logoKhoa" class="logokhoa" alt="Logo Học viện và Khoa" style="display:none">
+      <img id="logoKhoa" class="logokhoa" alt="Logo Học viện và Khoa" style="visibility:hidden">
       <div class="status" id="status"><span class="dot"></span><span id="statusText">Đang tải…</span></div>
     </div>
     <img class="logo hidden" id="logo" alt="MIRAE">
     <div class="kicker">Bình chọn tại hội trường · 2026</div>
     <h1 id="title">Thí sinh được yêu thích nhất</h1>
     <div class="pillnote" id="subtitle">Mỗi người 1 phiếu · Chạm chọn thí sinh rồi bấm Bình chọn</div>
-    <span id="event" hidden></span>
   </header>
 
   <div id="loading" class="loader"></div>
 
   <section id="voteView" class="hidden">
-    
     <div class="grid" id="grid"></div>
   </section>
 
@@ -147,15 +194,15 @@
 </div></div>
 
 <div class="mask" id="mask">
-  <div class="sheet" role="dialog" aria-modal="true">
-    <h2>Xác nhận phiếu bầu</h2>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">Xác nhận phiếu bầu</h2>
     <div style="font-size:13px;color:var(--muted)">Mỗi người chỉ được bình chọn <b>1 lần</b> và không thể đổi.</div>
     <div class="pick" id="pick"></div>
     <label for="msv">Mã sinh viên <span style="opacity:.7">(khách mời nhập số điện thoại)</span></label>
-    <input id="msv" inputmode="text" autocomplete="off" maxlength="12" placeholder="VD: 7152201087">
+    <input id="msv" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="VD: 7152201087">
     <label for="fullname">Họ và tên</label>
-    <input id="fullname" autocomplete="name" maxlength="80" placeholder="Nguyễn Văn A">
-    <div class="err" id="err"></div>
+    <input id="fullname" autocomplete="name" maxlength="80" placeholder="Nguyễn Văn A" enterkeyhint="send">
+    <div class="err" id="err" role="alert"></div>
     <div class="row">
       <button class="btn ghost" id="cancelBtn" style="flex:1">Huỷ</button>
       <button class="btn" id="sendBtn" style="flex:2">Gửi phiếu bầu</button>
@@ -164,13 +211,14 @@
   </div>
 </div>
 
-<script src="config.js?v=10"></script>
-<script src="sparkle.js?v=10"></script>
+<script src="config.js?v=12"></script>
+<script src="sparkle.js?v=12"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
   const API = CFG.API_URL;
   const $ = id => document.getElementById(id);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let info = null, selected = null;
 
   // Mã thiết bị: tạo 1 lần, lưu trong trình duyệt
@@ -212,12 +260,25 @@
   }
 
   function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function photoNode(c, cls){
+
+  // Tỉ lệ poster: lấy theo ảnh thật đầu tiên tải xong để khung vừa khít, không cắt
+  let arSet = false;
+  function learnRatio(img){
+    if (arSet || !img.naturalWidth) return;
+    const r = img.naturalWidth / img.naturalHeight;
+    if (r > 0.45 && r < 1.4) { document.documentElement.style.setProperty('--ar', r.toFixed(4)); arSet = true; }
+  }
+  // Ảnh: bản chính hiện trọn (contain) + bản mờ phía sau lấp chỗ trống nếu ảnh lệch tỉ lệ
+  function photoNode(c, cls, eager){
     const box = el('div', cls);
     if (c.photo && /^https:\/\//.test(c.photo)) {
-      const img = new Image(); img.alt = c.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = c.photo;
+      const blur = new Image(); blur.className = 'blur'; blur.alt = ''; blur.referrerPolicy = 'no-referrer'; blur.decoding = 'async';
+      const img = new Image(); img.className = 'main'; img.alt = c.name; img.referrerPolicy = 'no-referrer'; img.decoding = 'async';
+      if (!eager) img.loading = blur.loading = 'lazy'; else img.fetchPriority = 'high';
+      img.onload = () => { learnRatio(img); img.classList.add('ok'); };
       img.onerror = () => { box.textContent = ''; box.appendChild(el('span','ph', c.sbd)); };
-      box.appendChild(img);
+      img.src = blur.src = c.photo;
+      box.appendChild(blur); box.appendChild(img);
     } else box.appendChild(el('span','ph', c.sbd));
     return box;
   }
@@ -231,43 +292,77 @@
 
   function showMsg(icon, title, text, extra){
     $('loading').classList.add('hidden'); $('voteView').classList.add('hidden'); $('bar').classList.add('hidden');
-    const m = $('msgView'); m.textContent = ''; m.classList.remove('hidden');
-    m.appendChild(el('div','big', icon)); m.appendChild(el('h2', null, title));
+    const m = $('msgView'); m.textContent = ''; m.classList.remove('hidden'); window.scrollTo({top:0, behavior:'smooth'});
+    m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
+    if (typeof icon === 'string') m.appendChild(el('div','big', icon)); else m.appendChild(icon);
+    m.appendChild(el('h2', null, title));
     if (text) m.appendChild(el('p', null, text));
     if (extra) m.appendChild(extra);
+  }
+  function okMark(){
+    const d = el('div'); d.innerHTML = '<svg class="okmark" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40"/><path d="M29 47l12 12 23-25"/></svg>';
+    return d.firstChild;
   }
 
   function votedCard(sbd){
     const c = info && info.candidates.find(x => x.sbd === sbd);
     if (!c) return null;
-    const box = el('div','voted-card');
-    box.appendChild(photoNode(c,'thumb'));
-    const t = el('div'); t.appendChild(el('div','desc','Bạn đã bình chọn cho')); t.appendChild(el('div','name', 'SBD ' + c.sbd + ' · ' + c.name));
-    box.appendChild(t);
-    const wrap = el('div'); wrap.appendChild(box);
-    if (CFG.PODIUM) { const pd = new Image(); pd.className = 'podium'; pd.alt = ''; keyBlack(CFG.PODIUM, pd, () => pd.classList.add('on')); wrap.appendChild(pd); }
-    return wrap;
+    const box = el('div','voted-card'), inner = el('div','inner');
+    inner.appendChild(photoNode(c,'photo', true));
+    const meta = el('div','meta'); meta.appendChild(el('div','desc','Bạn đã bình chọn cho')); meta.appendChild(el('div','name', 'SBD ' + c.sbd + ' · ' + c.name));
+    inner.appendChild(meta); box.appendChild(inner);
+    return box;
   }
 
   function showDone(sbd, again){
-    showMsg('💛', again ? 'Bạn đã bình chọn rồi' : 'Cảm ơn bạn đã bình chọn!',
+    showMsg(again ? '💛' : okMark(), again ? 'Bạn đã bình chọn rồi' : 'Cảm ơn bạn đã bình chọn!',
       'Mỗi người chỉ được 1 phiếu. Hãy theo dõi kết quả trên màn hình hội trường nhé.', votedCard(sbd));
+  }
+
+  function haptic(ms){ try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} }
+  function updateGoBtn(){
+    const b = $('goBtn');
+    if (info.status !== 'MO') { b.disabled = true; b.classList.remove('ready'); b.textContent = 'Cổng bình chọn chưa mở – xem trước thí sinh'; return; }
+    b.disabled = !selected; b.classList.toggle('ready', !!selected);
+    b.textContent = selected ? 'Bình chọn cho SBD ' + selected + ' ✨' : 'Chọn 1 thí sinh để bình chọn';
+  }
+
+  // nghiêng 3D theo ngón tay / chuột
+  function addTilt(b){
+    if (REDUCE) return;
+    const move = e => {
+      const r = b.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      b.style.setProperty('--ry', (x * 14).toFixed(2) + 'deg'); b.style.setProperty('--rx', (-y * 14).toFixed(2) + 'deg');
+    };
+    const reset = () => { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); };
+    b.addEventListener('pointermove', move); b.addEventListener('pointerdown', move);
+    b.addEventListener('pointerleave', reset); b.addEventListener('pointerup', () => setTimeout(reset, 180)); b.addEventListener('pointercancel', reset);
   }
 
   function renderGrid(){
     const g = $('grid'); g.textContent = '';
-    info.candidates.forEach(c => {
-      const b = el('button','card'); b.type = 'button';
-      b.appendChild(photoNode(c,'photo'));
-      b.appendChild(el('span','sbd','SBD ' + c.sbd));
-      b.appendChild(el('span','tick','✓'));
+    info.candidates.forEach((c, i) => {
+      const b = el('button','card'); b.type = 'button'; b.style.setProperty('--i', i);
+      b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'SBD ' + c.sbd + ' ' + c.name);
+      const inner = el('div','inner');
+      inner.appendChild(photoNode(c,'photo', i < 4));
+      inner.appendChild(el('span','sbd','SBD ' + c.sbd));
+      inner.appendChild(el('span','tick','✓'));
       const meta = el('div','meta'); meta.appendChild(el('div','name', c.name)); if (c.desc) meta.appendChild(el('div','desc', c.desc));
-      b.appendChild(meta);
+      inner.appendChild(meta); b.appendChild(inner);
+      b.addEventListener('animationend', e => { if (e.animationName === 'cardIn') b.style.animation = 'none'; });
+      addTilt(b);
       b.onclick = () => {
+        const again = selected === c.sbd;
         selected = c.sbd;
-        [...g.children].forEach(x => x.classList.remove('sel')); b.classList.add('sel');
-        if (window.sparkleBurst) { const r = b.getBoundingClientRect(); sparkleBurst(r.left + r.width/2, r.top + r.height/3, 26); }
-        if (info.status === 'MO') { $('goBtn').disabled = false; $('goBtn').textContent = 'Bình chọn cho SBD ' + c.sbd; }
+        [...g.children].forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed','false'); });
+        b.classList.add('sel'); b.setAttribute('aria-pressed','true'); g.classList.add('has-sel');
+        const r = b.getBoundingClientRect();
+        if (!again && window.sparkleBurst) { sparkleBurst(r.left + r.width/2, r.top + r.height/3, 30); }
+        if (window.heartBurst) heartBurst(r.left + r.width/2, r.top + r.height*0.55, again ? 5 : 9);
+        haptic(12);
+        updateGoBtn();
       };
       g.appendChild(b);
     });
@@ -277,19 +372,21 @@
   function openSheet(){
     const c = info.candidates.find(x => x.sbd === selected); if (!c) return;
     const p = $('pick'); p.textContent = '';
-    p.appendChild(photoNode(c,'thumb'));
+    p.appendChild(photoNode(c,'thumb', true));
     const t = el('div'); t.appendChild(el('div','desc','SBD ' + c.sbd)); t.appendChild(el('div','name', c.name)); p.appendChild(t);
     $('err').textContent = ''; $('mask').classList.add('show');
-    setTimeout(() => $('msv').focus(), 150);
+    setTimeout(() => $('msv').focus(), 200);
   }
   function closeSheet(){ $('mask').classList.remove('show'); }
+  function fail(msg){ const e = $('err'); e.textContent = msg; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); haptic([30,40,30]); }
 
   async function send(){
     const msv = $('msv').value.toUpperCase().replace(/\s+/g,'');
     const name = $('fullname').value.trim();
-    if (!/^[A-Z0-9]{6,12}$/.test(msv)) { $('err').textContent = 'Mã sinh viên / SĐT cần 6–12 ký tự chữ hoặc số.'; return; }
-    if (name.length < 2) { $('err').textContent = 'Vui lòng nhập họ tên.'; return; }
-    const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Đang gửi…'; $('err').textContent = '';
+    if (!/^[A-Z0-9]{6,12}$/.test(msv)) { fail('Mã sinh viên / SĐT cần 6–12 ký tự chữ hoặc số.'); return; }
+    if (name.length < 2) { fail('Vui lòng nhập họ tên.'); return; }
+    const btn = $('sendBtn'); if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'Đang gửi…'; $('err').textContent = '';
     try {
       let res = null;
       for (let i = 0; i < 8; i++) {
@@ -303,45 +400,51 @@
         await sleep(Math.min(9000, 900 * Math.pow(1.7, i)) + Math.random() * 1500);
       }
       if (!res) throw new Error('network');
-      if (res.ok) { saveVote({sbd:res.sbd, round:info.round}); closeSheet(); showDone(res.sbd, false); if (window.sparkleBurst) { sparkleBurst(innerWidth/2, innerHeight/3, 120); setTimeout(()=>sparkleBurst(innerWidth*0.25, innerHeight/2, 60), 350); setTimeout(()=>sparkleBurst(innerWidth*0.75, innerHeight/2, 60), 650); } return; }
+      if (res.ok) {
+        saveVote({sbd:res.sbd, round:info.round}); closeSheet(); showDone(res.sbd, false);
+        haptic([20,60,40]); if (window.celebrate) celebrate();
+        return;
+      }
       if (res.code === 'DUP_DEVICE') { closeSheet(); showMsg('🔒','Thiết bị này đã bình chọn', res.error); return; }
       if (res.code === 'CLOSED') { closeSheet(); setStatus(res.error.indexOf('đóng')>-1?'DONG':'CHUA_MO'); showMsg('⏳', res.error, 'Vui lòng chờ BTC mở cổng rồi tải lại trang.'); return; }
-      $('err').textContent = res.error || 'Có lỗi xảy ra, vui lòng thử lại.';
+      fail(res.error || 'Có lỗi xảy ra, vui lòng thử lại.');
     } catch(e) {
-      $('err').textContent = 'Mạng yếu hoặc hệ thống đang đông, vui lòng bấm gửi lại.';
+      fail('Mạng yếu hoặc hệ thống đang đông, vui lòng bấm gửi lại.');
     } finally { btn.disabled = false; btn.textContent = 'Gửi phiếu bầu'; }
   }
 
-  $('goBtn').onclick = () => { if (selected) openSheet(); };
+  $('goBtn').onclick = () => { if (selected && info && info.status === 'MO') openSheet(); };
   $('cancelBtn').onclick = closeSheet;
   $('mask').onclick = e => { if (e.target === $('mask')) closeSheet(); };
   $('sendBtn').onclick = send;
+  $('msv').addEventListener('keydown', e => { if (e.key === 'Enter') $('fullname').focus(); });
   $('fullname').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
   if (CFG.BACKGROUND) { const bi = new Image(); bi.referrerPolicy='no-referrer'; bi.onload = () => { const b = $('bgimg'); b.style.backgroundImage = 'url("' + CFG.BACKGROUND.replace(/"/g,'') + '")'; b.style.opacity = 1; }; bi.src = CFG.BACKGROUND; }
 
-  // Xoá nền đen của logo (file gốc có nền đen) -> nền trong suốt
-  function keyBlack(url, el, show){
+  // Xoá nền đen của logo (file gốc có nền đen) -> nền trong suốt, cắt sát. Thu nhỏ trước để máy yếu xử lý nhanh.
+  function keyBlack(url, el, show, maxW){
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => {
       try {
-        const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-        const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
-        const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data;
-        for (let i = 0; i < p.length; i += 4) {
+        const k = Math.min(1, (maxW || 1000) / im.naturalWidth);
+        const cw = Math.round(im.naturalWidth * k), ch = Math.round(im.naturalHeight * k);
+        const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+        const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(im, 0, 0, cw, ch);
+        const d = x.getImageData(0, 0, cw, ch), p = d.data;
+        let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+        for (let i = 0, n = 0; i < p.length; i += 4, n++) {
           const m = Math.max(p[i], p[i+1], p[i+2]);
           if (m < 22) p[i+3] = 0; else if (m < 60) p[i+3] = Math.round(p[i+3] * (m - 22) / 38);
+          if (p[i+3] > 24) { const xx = n % cw, yy = (n / cw) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
         }
         x.putImageData(d, 0, 0);
-        // cắt sát phần có hình
-        let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
-        for (let y = 0; y < cv.height; y++) for (let xx = 0; xx < cv.width; xx++) {
-          if (p[(y * cv.width + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-        }
         if (x1 > x0 && y1 > y0) {
-          const pad = 2, w = x1 - x0 + 1 + pad * 2, h = y1 - y0 + 1 + pad * 2;
+          const pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+          const w = Math.min(cw - x0, x1 - x0 + 1 + pad * 2), h = Math.min(ch - y0, y1 - y0 + 1 + pad * 2);
           const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
-          c2.getContext('2d').drawImage(cv, x0 - pad, y0 - pad, w, h, 0, 0, w, h);
+          c2.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, w, h);
           el.src = c2.toDataURL('image/png');
         } else el.src = cv.toDataURL('image/png');
       } catch(e) { el.src = url; }
@@ -359,9 +462,9 @@
       box.appendChild(im); requestAnimationFrame(() => im.classList.add('on'));
     });
   }
-  if (CFG.STAR) { const tmp = new Image(); keyBlack(CFG.STAR, tmp, () => placeStars(tmp.src)); }
-  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); keyBlack(CFG.LOGO_KHOA, k, () => k.style.display = 'block'); }
-  if (CFG.LOGO) { const l = $('logo'); keyBlack(CFG.LOGO, l, () => l.classList.remove('hidden')); }
+  if (CFG.STAR) { const tmp = new Image(); keyBlack(CFG.STAR, tmp, () => placeStars(tmp.src), 200); }
+  if (CFG.LOGO_KHOA) { const k = $('logoKhoa'); keyBlack(CFG.LOGO_KHOA, k, () => k.style.visibility = 'visible', 400); }
+  if (CFG.LOGO) { const l = $('logo'); keyBlack(CFG.LOGO, l, () => l.classList.remove('hidden'), 1000); }
 
   async function init(){
     if (!API || API.indexOf('http') !== 0) { setStatus(''); showMsg('⚙️','Chưa cấu hình','Hãy dán URL Apps Script vào file config.js.'); return; }
@@ -369,33 +472,28 @@
       info = await getJSON({action:'info', device:DEVICE}, 8);
       if (!info.ok) throw new Error(info.error);
     } catch(e) { showMsg('📶','Không tải được dữ liệu','Kiểm tra kết nối mạng rồi tải lại trang.'); return; }
-    if (info.event) $('event').textContent = info.event;
     document.title = 'MIRAE 2026 – ' + (info.title || 'Bình chọn');
     setStatus(info.status);
 
     const local = savedVote();
     if (local && local.sbd && String(local.round) === String(info.round)) { showDone(local.sbd, true); return; }
-    try {
-      const chk = info.voted || {};
-      if (chk.voted) { saveVote({sbd:chk.sbd, round:info.round}); showDone(chk.sbd, true); return; }
-    } catch(e){}
+    const chk = info.voted || {};
+    if (chk.voted) { saveVote({sbd:chk.sbd, round:info.round}); showDone(chk.sbd, true); return; }
 
     if (info.status === 'DONG') { showMsg('🌙','Cổng bình chọn đã đóng','Cảm ơn bạn đã quan tâm. Kết quả sẽ được công bố trên sân khấu.'); return; }
-    renderGrid();
+    renderGrid(); updateGoBtn();
     if (info.status !== 'MO') {
-      $('goBtn').disabled = true; $('goBtn').textContent = 'Cổng bình chọn chưa mở – xem trước thí sinh';
-      // tự kiểm tra lại mỗi 5 giây, mở là bấm được ngay
+      // tự hỏi lại trạng thái cổng 7–13 s/lần (có lệch giờ để không dồn cùng lúc), mở là bấm được ngay
+      let stop = false;
       const poll = async () => {
         try { const i = await getJSON({action:'info'}, 2); setStatus(i.status); info.status = i.status;
-          if (i.status === 'MO') { stop = true; $('goBtn').disabled = !selected; $('goBtn').textContent = selected ? 'Bình chọn cho SBD ' + selected : 'Chọn 1 thí sinh để bình chọn'; }
+          if (i.status === 'MO') { stop = true; updateGoBtn(); if (window.sparkleBurst) sparkleBurst(innerWidth/2, innerHeight - 60, 50); }
           if (i.status === 'DONG') { stop = true; showMsg('🌙','Cổng bình chọn đã đóng',''); }
         } catch(e){}
         if (!stop) setTimeout(poll, 7000 + Math.random() * 6000);
       };
-      let stop = false; setTimeout(poll, 4000 + Math.random() * 6000);
+      setTimeout(poll, 4000 + Math.random() * 6000);
     }
-    const origClick = $('goBtn').onclick;
-    $('goBtn').onclick = () => { if (info.status === 'MO') origClick(); };
   }
   init();
 })();

@@ -19,7 +19,7 @@ Màn chiếu hội trường ─► GitHub Pages (manchieu.html)     ─┼─�
 - **Backend** – Google Apps Script project **"MIRAE 2026 - Binh chon hoi truong"** (trên Google account của Thái, script.google.com), triển khai Web App, quyền "Bất kỳ ai". URL `/exec` nằm trong `config.js` (`API_URL`).
 - **Dữ liệu** – Google Sheet **"MIRAE 2026 – Bình chọn tại hội trường"** (Sheet do script tự tạo, ID lưu trong Script Properties `SHEET_ID`). 3 trang:
   - `CauHinh`: `TEN_SU_KIEN`, `TIEU_DE`, `PHU_DE`, `TRANG_THAI` (ô B5: `CHUA_MO` / `MO` / `DONG`), `KHOA_THIET_BI` (CO/KHONG), `AN_KET_QUA` (CO/KHONG).
-  - `ThiSinh`: SBD | Họ tên | Lớp | Link poster Google Drive (15 thí sinh, SBD 01–15).
+  - `ThiSinh`: SBD | Họ tên | Lớp | Link poster Google Drive (hiện dự kiến 8 thí sinh, SBD 01–08; trang hiện đúng số dòng có trong Sheet).
   - `PhieuBau`: thời gian | MSV/SĐT | họ tên | SBD | mã thiết bị | trình duyệt.
 
 ### Vì sao không host trang trên Apps Script
@@ -29,10 +29,10 @@ Link `script.google.com/.../exec` mở trực tiếp trên điện thoại **b�
 
 | File | Vai trò |
 |---|---|
-| `index.html` | Trang khán giả: lưới 15 thí sinh → chọn → nhập MSV/SĐT + họ tên → gửi. Tự thử lại khi nghẽn, hỏi trạng thái cổng 7–13 s/lần (có jitter). |
+| `index.html` | Trang khán giả: lưới thí sinh (2 cột điện thoại, 4 cột màn rộng) → chọn → nhập MSV/SĐT + họ tên → gửi. Tự thử lại khi nghẽn, hỏi trạng thái cổng 7–13 s/lần (có jitter). |
 | `manchieu.html` | Màn chiếu: QR + **chỉ hiện người đang dẫn đầu** (poster, vương miện; hoà thì "đồng dẫn đầu", tối đa 3). **Không hiện điểm từng thí sinh** – yêu cầu của BTC vì nhạy cảm. Chỉ hiện tổng lượt. Hỗ trợ màn dọc (iPad). |
 | `config.js` | `API_URL`, link logo MIRAE / logo khoa / sao 3D / nền (Drive qua `lh3.googleusercontent.com/d/<id>`), `REFRESH_SECONDS`. |
-| `sparkle.js` | Hiệu ứng sao kim tuyến nền (canvas) + `sparkleBurst()`. |
+| `sparkle.js` | Hiệu ứng nền sao kim tuyến (canvas) + `sparkleBurst()`, `heartBurst()`, `confettiRain()`, `celebrate()`. Tự dừng khi tab ẩn. |
 | `Code.gs` | **Bản sao** code Apps Script (xem lưu ý bên dưới). |
 | `HUONG-DAN.md` | Hướng dẫn cũ (thời còn dùng GitHub Pages của repo khác) – một số bước đã lỗi thời; ưu tiên file này. |
 
@@ -49,7 +49,7 @@ Khi sửa `config.js`/`sparkle.js`, **tăng số `?v=` trong thẻ `<script src=
 ### Hàm điều khiển nhanh (chọn hàm trong editor Apps Script rồi bấm Chạy)
 - `moCong()` – mở cổng · `dongCong()` – đóng cổng
 - `xoaHetPhieu()` – xoá toàn bộ phiếu + đổi vòng + đưa cổng về `CHUA_MO`
-- `setup()` – chỉ dùng lần đầu (tạo Sheet + 3 trang + 15 thí sinh)
+- `setup()` – chỉ dùng lần đầu (tạo Sheet + 3 trang + 8 thí sinh mẫu)
 
 ## ⚠️ Sửa backend
 
@@ -71,4 +71,4 @@ Video hướng dẫn bình chọn 16:9 (~62 s, giọng đọc vi-VN-HoaiMyNeural
 
 ## Phong cách giao diện
 
-Đồng bộ trang Bảng xếp hạng MIRAE (Facebook): nền tím đêm + ảnh nền "Back chốt", logo APD + logo khoa (file gốc nền đen → trang tự xoá nền đen & cắt sát bằng canvas, hàm `keyBlack`), chữ MIRAE lớn, dòng chữ xanh ngọc giãn cách (Montserrat 800), tiêu đề chữ in hoa không chân đậm gradient hồng–tím (Montserrat 900), viền vàng `#f3d48a` cho thí sinh được chọn/dẫn đầu, vài ngôi sao 3D (`sao.png`) – **ít thôi**. Không dùng bục neon.
+Đồng bộ trang Bảng xếp hạng MIRAE (Facebook): nền tím đêm + ảnh nền "Back chốt", logo APD + logo khoa (file gốc nền đen → trang tự xoá nền đen & cắt sát bằng canvas, hàm `keyBlack`), chữ MIRAE lớn, dòng chữ xanh ngọc giãn cách (Montserrat 800), tiêu đề chữ in hoa không chân đậm gradient hồng–tím (Montserrat 900), viền vàng `#f3d48a` cho thí sinh được chọn/dẫn đầu, poster hiện **trọn khung không cắt** (`object-fit:contain` + ảnh mờ lấp nền, tỉ lệ khung `--ar` tự đo theo ảnh thật), vài ngôi sao 3D (`sao.png`) – **ít thôi**. Không dùng bục neon.

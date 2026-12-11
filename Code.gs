@@ -51,6 +51,7 @@ function setup() {
     t.getRange(1, 1, 1, 4).setValues([['SBD', 'HỌ TÊN', 'LỚP / MÔ TẢ', 'ẢNH (link Google Drive hoặc link ảnh)']]);
     t.getRange('A1:D1').setFontWeight('bold');
     t.getRange('A:A').setNumberFormat('@');
+    // Danh sách mẫu 8 thí sinh – danh sách thật nằm ở trang ThiSinh của Google Sheet
     const ds = [
       ['01', 'Bùi Thị Diệu Hương', 'Lớp TAKT15B', 'https://drive.google.com/file/d/1zghgYSyqD7G3TDXTFCuQO_0nDgPdmuIF/view'],
       ['02', 'Nguyễn Thùy Dương', 'Lớp TAKT15B', 'https://drive.google.com/file/d/1NUF9egNBdZ97N7Hr5DicrRg6mHE_taSQ/view'],
@@ -60,13 +61,6 @@ function setup() {
       ['06', 'Cao Thị Duyên', 'Lớp TAKT15B', 'https://drive.google.com/file/d/17yf0wn_OajD_WcjZ88ouFNyKEEd25u_k/view'],
       ['07', 'Lò Lan Anh', 'Lớp TAKT16A', 'https://drive.google.com/file/d/1QwN39CRYUO0snAZRjBQoz-pGTuinCigd/view'],
       ['08', 'Ngô Thị Thủy Hằng', 'Lớp TAKT15B', 'https://drive.google.com/file/d/1gvGDtGgVflzlcCvWvX0zMmgqY9qLBaYA/view'],
-      ['09', 'Tiêu Kim Ngân', 'Lớp TAKT16B', 'https://drive.google.com/file/d/18VJUpy6dwDc9I8xI5YH92d6OKiKYw3av/view'],
-      ['10', 'Lê Phương Nhi', 'Lớp TAKT16B', 'https://drive.google.com/file/d/1EznhEej1uodXJp_zaL-B_Goq_LY7wXDj/view'],
-      ['11', 'Nguyễn Thị Thế Sơn', 'Lớp TAKT16B', 'https://drive.google.com/file/d/1TStbEW3ELF7qkm-uZfqOGf_Wkg3MwuI0/view'],
-      ['12', 'Vũ Khánh Linh', 'Lớp TAKT17C', 'https://drive.google.com/file/d/187AVKZhwYhq0rueUV-CzdCuOPeePt3qQ/view'],
-      ['13', 'Hứa Mỹ Linh', 'Lớp TAKT17C', 'https://drive.google.com/file/d/1PU__14l4ZyZ_3RgA3ZEseWdUVDBOI4gh/view'],
-      ['14', 'Nguyễn Hồng Thắm', 'Lớp TAKT16A', 'https://drive.google.com/file/d/10LbU3KBP2cHpqRZF0EbH0kHDOYxQajlG/view'],
-      ['15', 'Hoàng Quỳnh Mai', 'Lớp TAKT16A', 'https://drive.google.com/file/d/17fYiuFcSJLVASaOnfYtFRtv2Sv-129QS/view'],
     ];
     t.getRange(2, 1, ds.length, 4).setValues(ds);
     t.setColumnWidth(2, 220); t.setColumnWidth(4, 420);

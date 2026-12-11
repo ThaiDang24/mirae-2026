@@ -87,18 +87,51 @@
   .leader{flex:1;min-height:0;display:flex;gap:3vh;align-items:center;justify-content:center;opacity:0;transform:scale(.92);transition:opacity .8s,transform .8s cubic-bezier(.2,.9,.3,1.2)}
   .leader.in{opacity:1;transform:none}
   .leader:not(.n1):not(.n2):not(.n3){opacity:1;transform:none}
-  .lcard{position:relative;display:flex;flex-direction:column;align-items:center;height:100%;max-height:78vh;aspect-ratio:.78;border-radius:3vh;padding:1.6vh;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:3px solid #f3d48a;box-shadow:0 0 6vh rgba(243,212,138,.45),0 2vh 6vh rgba(0,0,0,.5);animation:pulseGlow 3s ease-in-out infinite}
-  .leader.n2 .lcard{max-height:66vh}.leader.n3 .lcard{max-height:56vh}
+  .leader{--h:74vh}
+  .leader.n2{--h:64vh}.leader.n3{--h:54vh}
+  .lslot{position:relative;display:flex;align-items:center;justify-content:center}
+  /* tia sáng xoay sau thẻ dẫn đầu */
+  .rays{position:absolute;left:50%;top:45%;width:calc(var(--h) * 1.7);aspect-ratio:1;translate:-50% -50%;z-index:0;pointer-events:none;border-radius:50%;
+        background:repeating-conic-gradient(from 0deg,rgba(243,212,138,.22) 0 6deg,transparent 6deg 18deg);
+        -webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);animation:spin 40s linear infinite}
+  .leader.n2 .rays,.leader.n3 .rays{opacity:.6}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .lcard{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;height:var(--h);border-radius:3vh;padding:1.4vh;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03));border:3px solid #f3d48a;box-shadow:0 0 6vh rgba(243,212,138,.45),0 2vh 6vh rgba(0,0,0,.5);animation:pulseGlow 3s ease-in-out infinite}
+  .leader.in .lcard{animation:cardIn 1s cubic-bezier(.2,.9,.3,1.15) both, pulseGlow 3s 1s ease-in-out infinite}
+  .leader.in .lslot:nth-child(2) .lcard{animation-delay:.15s,1.15s}.leader.in .lslot:nth-child(3) .lcard{animation-delay:.3s,1.3s}
+  @keyframes cardIn{from{opacity:0;transform:perspective(1200px) rotateY(-70deg) scale(.7)}}
   @keyframes pulseGlow{50%{box-shadow:0 0 10vh rgba(243,212,138,.75),0 2vh 6vh rgba(0,0,0,.5)}}
-  .crown2{position:absolute;top:-6vh;left:50%;transform:translateX(-50%);font-size:9vh;filter:drop-shadow(0 .6vh 1.2vh rgba(0,0,0,.5));animation:bob 2.4s ease-in-out infinite}
+  .crown2{position:absolute;top:-6vh;left:50%;z-index:3;transform:translateX(-50%);font-size:9vh;filter:drop-shadow(0 .6vh 1.2vh rgba(0,0,0,.5));animation:bob 2.4s ease-in-out infinite}
   .leader.n2 .crown2,.leader.n3 .crown2{font-size:6.5vh;top:-4.5vh}
   @keyframes bob{50%{transform:translateX(-50%) translateY(-1vh) rotate(-4deg)}}
-  .lphoto{flex:1;width:100%;border-radius:2vh;overflow:hidden;background:#2a1a50}
-  .lphoto img{width:100%;height:100%;object-fit:cover;object-position:top}
-  .lmeta{text-align:center;padding:1.6vh .5vh .4vh}
-  .lname{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:900;font-size:4.4vh;line-height:1.1;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#fff,#d9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .leader.n2 .lname,.leader.n3 .lname{font-size:3.2vh}
+  /* khung ảnh hiện TRỌN poster, phần thừa lấp bằng ảnh mờ */
+  .lphoto{position:relative;height:calc(var(--h) - 2.8vh - var(--mh,12vh));aspect-ratio:var(--ar,.75);max-width:var(--mw,60vw);border-radius:2vh;overflow:hidden;background:#2a1a50}
+  .lphoto .blur{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(2.4vh) brightness(.55) saturate(1.3)}
+  .lphoto .main{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+  .lphoto::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.3) 47%,rgba(255,220,250,.12) 53%,transparent 65%);background-size:300% 100%;background-position:150% 0;animation:sheen 5s ease-in-out infinite}
+  @keyframes sheen{0%,65%{background-position:150% 0}100%{background-position:-150% 0}}
+  .lmeta{height:var(--mh,12vh);display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 .5vh;max-width:100%}
+  .lname{font-family:'Montserrat','Be Vietnam Pro',sans-serif;font-weight:900;font-size:4.4vh;line-height:1.1;background:linear-gradient(90deg,#fbe3ff,#f4a6e6,#fff,#d9b8ff,#fbe3ff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+  .leader.n2 .lname,.leader.n3 .lname{font-size:3vh}
+  .leader.n2,.leader.n3{--mh:10vh}
+  .leader.n2{--mw:26vw}.leader.n3{--mw:17vw}
   .lsub{margin-top:.6vh;font-size:2.2vh;font-weight:700;color:#cfc6f0}
+  /* đèn sân khấu quét */
+  .spot{position:fixed;top:-10vh;width:38vw;height:130vh;pointer-events:none;z-index:0;transform-origin:50% 0;mix-blend-mode:screen;
+        background:linear-gradient(180deg,rgba(255,230,250,.16),rgba(255,180,230,.05) 60%,transparent);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);filter:blur(1vh)}
+  .spot.a{left:38vw;animation:sweepA 9s ease-in-out infinite alternate}
+  .spot.b{left:62vw;animation:sweepB 11s ease-in-out infinite alternate}
+  @keyframes sweepA{from{transform:rotate(22deg)}to{transform:rotate(-14deg)}}
+  @keyframes sweepB{from{transform:rotate(-24deg)}to{transform:rotate(12deg)}}
+  .flash{position:fixed;inset:0;z-index:25;pointer-events:none;background:radial-gradient(circle at 62% 50%,rgba(255,240,210,.55),transparent 60%);opacity:0}
+  .flash.go{animation:flash 1s ease-out}
+  @keyframes flash{15%{opacity:1}100%{opacity:0}}
+  .total .n.bump{animation:bump .6s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes bump{40%{transform:scale(1.25);color:#fff;text-shadow:0 0 3vh rgba(243,212,138,.9)}}
+  .total{position:relative}
+  .plus{position:absolute;right:0;top:-3vh;font:900 3vh 'Montserrat',sans-serif;color:#f3d48a;text-shadow:0 0 1.5vh rgba(243,212,138,.8);animation:plus 1.6s ease-out forwards;pointer-events:none}
+  @keyframes plus{from{opacity:0;transform:translateY(2vh)}20%{opacity:1}to{opacity:0;transform:translateY(-4vh)}}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spot{display:none}}
   .leader .hiddenmsg{font-size:3.4vh;font-weight:800;color:#e9e4ff}
   /* màn hình dọc (tablet) */
   @media (max-aspect-ratio: 1/1){
@@ -112,14 +145,18 @@
     .scan{font-size:1.7vh!important;margin-top:1vh!important}.url{display:none}
     .status{margin-top:1vh!important;font-size:1.6vh!important}
     .top{margin-bottom:1vh!important}.top h2{font-size:3vh!important}.total .n{font-size:4vh!important}
-    .lcard{max-height:100%!important}.crown2{font-size:6vh;top:-4vh}
-    .lname{font-size:3.2vh}.lsub{font-size:1.8vh}
+    .leader{--h:52vh;--mw:84vw}.leader.n2{--h:40vh;--mw:40vw}.leader.n3{--h:31vh;--mw:26vw;--mh:8vh}
+    .leader.n3{gap:2vw!important}.leader.n3 .lsub{font-size:1.4vh}.stage{grid-template-columns:minmax(0,1fr)!important}
+    .crown2{font-size:6vh;top:-4vh}.leader.n2 .crown2,.leader.n3 .crown2{font-size:4.5vh;top:-3.4vh}
+    .lname{font-size:3.2vh}.leader.n2 .lname,.leader.n3 .lname{font-size:2.2vh}.lsub{font-size:1.8vh}
+    .spot{display:none}
   }
 </style>
 </head>
 <body>
 <div id="bgimg" style="position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .6s"></div>
 <div style="position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(18,10,36,.72),rgba(18,10,36,.9))"></div>
+<div class="spot a"></div><div class="spot b"></div><div class="flash" id="flash"></div>
 <button class="fs" id="fs">⛶ Toàn màn hình</button>
 <div class="logos"><img id="logoKhoa" alt="Logo Học viện và Khoa" style="display:none"></div>
 <div class="stage">
@@ -142,8 +179,8 @@
 </div>
 <div class="err" id="err"></div>
 
-<script src="config.js?v=11"></script>
-<script src="sparkle.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="sparkle.js?v=12"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -214,11 +251,28 @@
     else $('statusText').textContent = 'Chưa mở bình chọn';
   }
 
+  // Tổng lượt: đếm tăng dần + nảy số + hiện "+N"
+  let shownTotal = 0, totalAnim = 0;
+  function setTotal(n){
+    const node = $('total');
+    if (n === shownTotal) return;
+    const from = shownTotal, diff = n - from; shownTotal = n;
+    if (diff > 0 && from > 0) {
+      node.classList.remove('bump'); void node.offsetWidth; node.classList.add('bump');
+      const p = el('div', 'plus', '+' + diff); node.parentNode.appendChild(p); setTimeout(() => p.remove(), 1700);
+    }
+    cancelAnimationFrame(totalAnim);
+    const t0 = performance.now(), dur = Math.min(1500, 400 + Math.abs(diff) * 40);
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = Math.round(from + diff * e).toLocaleString('vi-VN'); if (k < 1) totalAnim = requestAnimationFrame(step); };
+    totalAnim = requestAnimationFrame(step);
+  }
+
   // Chỉ hiện người dẫn đầu – không hiện điểm từng thí sinh
   let shownKey = '';
   function render(data){
     setStatus(data.status);
-    $('total').textContent = data.total;
+    setTotal(data.total || 0);
     const box = $('leader');
     if (data.hidden) { show('hiddenmsg', 'Kết quả sẽ được công bố khi đóng cổng bình chọn ✨'); return; }
     const max = Math.max(0, ...data.candidates.map(c => c.votes || 0));
@@ -230,16 +284,25 @@
     $('lead-title').textContent = tops.length > 1 ? 'Đang đồng dẫn đầu' : 'Đang dẫn đầu';
     box.className = 'leader n' + tops.length;
     tops.forEach(c => {
+      const slot = el('div', 'lslot');
+      slot.appendChild(el('div', 'rays'));
       const card = el('div', 'lcard');
       card.appendChild(el('div', 'crown2', '👑'));
       const ph = el('div', 'lphoto');
-      if (c.photo && /^https:\/\//.test(c.photo)) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = c.photo.replace('sz=w800','sz=w1200'); ph.appendChild(im); }
+      if (c.photo && /^https:\/\//.test(c.photo)) {
+        const src = c.photo.replace('sz=w800','sz=w1400');
+        const bl = new Image(); bl.className = 'blur'; bl.alt = ''; bl.referrerPolicy = 'no-referrer'; bl.src = src;
+        const im = new Image(); im.className = 'main'; im.alt = c.name; im.referrerPolicy = 'no-referrer';
+        im.onload = () => { const r = im.naturalWidth / im.naturalHeight; if (r > .45 && r < 1.4) document.documentElement.style.setProperty('--ar', r.toFixed(4)); };
+        im.src = src; ph.appendChild(bl); ph.appendChild(im);
+      }
       card.appendChild(ph);
       const meta = el('div', 'lmeta');
       meta.appendChild(el('div', 'lname', c.name));
       meta.appendChild(el('div', 'lsub', 'SBD ' + c.sbd + (c.desc ? ' · ' + c.desc : '')));
       card.appendChild(meta);
-      box.appendChild(card);
+      slot.appendChild(card);
+      box.appendChild(slot);
     });
     requestAnimationFrame(() => box.classList.add('in'));
   }
@@ -249,6 +312,13 @@
     box.appendChild(el('div', 'hiddenmsg', text));
   }
 
+  function celebrateLeader(){
+    const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    const r = $('leader').getBoundingClientRect();
+    if (window.sparkleBurst) sparkleBurst(r.left + r.width/2, r.top + r.height*0.3, 120);
+    if (window.confettiRain) { setTimeout(() => confettiRain(160), 200); }
+  }
+
   let last = null, leader = null;
   async function tick(){
     try {
@@ -256,7 +326,7 @@
       const d = await r.json();
       if (!d.ok) throw new Error(d.error);
       last = d; render(d);
-      if (!d.hidden && d.total) { const top = d.candidates.slice().sort((a,b)=>b.votes-a.votes)[0]; if (leader && top && top.sbd !== leader && window.sparkleBurst) { const r = $('leader').getBoundingClientRect(); sparkleBurst(r.left + r.width*0.35, r.top + 40, 90); } leader = top && top.sbd; } $('err').textContent = '';
+      if (!d.hidden && d.total) { const top = d.candidates.slice().sort((a,b)=>b.votes-a.votes)[0]; if (leader && top && top.sbd !== leader) celebrateLeader(); leader = top && top.sbd; } $('err').textContent = '';
     } catch(e) { $('err').textContent = 'Mất kết nối – đang thử lại…'; }
   }
   window.addEventListener('resize', () => last && render(last));
