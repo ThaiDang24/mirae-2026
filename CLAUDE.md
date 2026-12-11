@@ -33,10 +33,11 @@ Link `script.google.com/.../exec` mở trực tiếp trên điện thoại **b�
 | `manchieu.html` | Màn chiếu: QR + **chỉ hiện người đang dẫn đầu** (poster, vương miện; hoà thì "đồng dẫn đầu", tối đa 3). **Không hiện điểm từng thí sinh** – yêu cầu của BTC vì nhạy cảm. Chỉ hiện tổng lượt. Hỗ trợ màn dọc (iPad). |
 | `config.js` | `API_URL`, link logo MIRAE / logo khoa / sao 3D / nền (Drive qua `lh3.googleusercontent.com/d/<id>`), `REFRESH_SECONDS`. |
 | `sparkle.js` | Hiệu ứng nền sao kim tuyến (canvas) + `sparkleBurst()`, `heartBurst()`, `confettiRain()`, `celebrate()`. Tự dừng khi tab ẩn. |
+| `deco.js` | Trang trí dùng chung: dây sao treo (`data-garland`), đốm sáng bokeh, cành nguyệt quế vàng (`data-laurel`), đường kẻ hoa văn `.orn-div`. |
 | `Code.gs` | **Bản sao** code Apps Script (xem lưu ý bên dưới). |
 | `HUONG-DAN.md` | Hướng dẫn cũ (thời còn dùng GitHub Pages của repo khác) – một số bước đã lỗi thời; ưu tiên file này. |
 
-Khi sửa `config.js`/`sparkle.js`, **tăng số `?v=` trong thẻ `<script src="config.js?v=…">`** ở cả 2 trang để điện thoại không dùng bản cache cũ.
+Khi sửa `config.js`/`sparkle.js`/`deco.js`, **tăng số `?v=` trong thẻ `<script src="config.js?v=…">`** ở cả 2 trang để điện thoại không dùng bản cache cũ.
 
 ## API (Apps Script `doGet` / `doPost`)
 
@@ -71,4 +72,4 @@ Video hướng dẫn bình chọn 16:9 (~62 s, giọng đọc vi-VN-HoaiMyNeural
 
 ## Phong cách giao diện
 
-Đồng bộ trang Bảng xếp hạng MIRAE (Facebook): nền tím đêm + ảnh nền "Back chốt", logo APD + logo khoa (file gốc nền đen → trang tự xoá nền đen & cắt sát bằng canvas, hàm `keyBlack`), chữ MIRAE lớn, dòng chữ xanh ngọc giãn cách (Montserrat 800), tiêu đề chữ in hoa không chân đậm gradient hồng–tím (Montserrat 900), viền vàng `#f3d48a` cho thí sinh được chọn/dẫn đầu, poster hiện **trọn khung không cắt** (`object-fit:contain` + ảnh mờ lấp nền, tỉ lệ khung `--ar` tự đo theo ảnh thật), vài ngôi sao 3D (`sao.png`) – **ít thôi**. Không dùng bục neon.
+Đồng bộ trang Bảng xếp hạng MIRAE (Facebook): nền tím đêm + ảnh nền "Back chốt", logo APD + logo khoa (file gốc nền đen → trang tự xoá nền đen & cắt sát bằng canvas, hàm `keyBlack`), chữ MIRAE lớn, dòng chữ xanh ngọc giãn cách (Montserrat 800), tiêu đề chữ in hoa không chân đậm gradient hồng–tím (Montserrat 900), viền vàng `#f3d48a` cho thí sinh được chọn/dẫn đầu, poster hiện **trọn khung không cắt** (`object-fit:contain` + ảnh mờ lấp nền, tỉ lệ khung `--ar` tự đo theo ảnh thật), vài ngôi sao 3D (`sao.png`) – **ít thôi**. Không dùng bục neon. Poster thí sinh là ảnh **vuông 1:1**, đã có sẵn tên + SBD bên trái → không đặt nhãn đè lên ảnh (SBD nằm ở huy hiệu vàng dưới ảnh). Ảnh thật để test có ở nhánh `video-assets` (`assets/img/`).

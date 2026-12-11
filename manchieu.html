@@ -131,6 +131,17 @@
   .total{position:relative}
   .plus{position:absolute;right:0;top:-3vh;font:900 3vh 'Montserrat',sans-serif;color:#f3d48a;text-shadow:0 0 1.5vh rgba(243,212,138,.8);animation:plus 1.6s ease-out forwards;pointer-events:none}
   @keyframes plus{from{opacity:0;transform:translateY(2vh)}20%{opacity:1}to{opacity:0;transform:translateY(-4vh)}}
+  .ltitle{display:flex;align-items:center;gap:1.4vh}
+  .ltitle .laurel{height:6vh!important}
+  .orn-div{margin:-1vh auto 2.2vh!important}
+  .lphoto .orn{position:absolute;inset:1.2vh;z-index:1;pointer-events:none;--g:linear-gradient(#f3d48a,#f3d48a);--l:3.2vh;
+    background:var(--g) top left/var(--l) 3px no-repeat,var(--g) top left/3px var(--l) no-repeat,var(--g) top right/var(--l) 3px no-repeat,var(--g) top right/3px var(--l) no-repeat,
+               var(--g) bottom left/var(--l) 3px no-repeat,var(--g) bottom left/3px var(--l) no-repeat,var(--g) bottom right/var(--l) 3px no-repeat,var(--g) bottom right/3px var(--l) no-repeat;
+    filter:drop-shadow(0 0 .5vh rgba(243,212,138,.9))}
+  .lmeta{position:relative}
+  .lsbd{display:inline-block;align-self:center;margin-top:.8vh;padding:.4vh 1.6vh;border-radius:99px;background:linear-gradient(90deg,#c99a45,#f3d48a 30%,#fff3cf 50%,#f3d48a 70%,#c99a45);color:#2a0f3d;font:900 1.9vh 'Montserrat',sans-serif;letter-spacing:.12em;box-shadow:0 0 1.5vh rgba(243,212,138,.5)}
+  .leader.n2 .lsbd,.leader.n3 .lsbd{font-size:1.5vh}
+  @media (max-aspect-ratio: 1/1){.ltitle .laurel{height:4vh!important}.lsbd{font-size:1.4vh}}
   @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spot{display:none}}
   .leader .hiddenmsg{font-size:3.4vh;font-weight:800;color:#e9e4ff}
   /* màn hình dọc (tablet) */
@@ -159,11 +170,13 @@
 <div class="spot a"></div><div class="spot b"></div><div class="flash" id="flash"></div>
 <button class="fs" id="fs">⛶ Toàn màn hình</button>
 <div class="logos"><img id="logoKhoa" alt="Logo Học viện và Khoa" style="display:none"></div>
+<div data-garland data-max="90" style="position:fixed;left:30vw;right:6vw"></div>
 <div class="stage">
   <div class="left">
     <img class="logo" id="logo" alt="" style="display:none">
     <div class="event" id="event">Bình chọn tại hội trường · 2026</div>
     <h1 id="title">Thí sinh được yêu thích nhất</h1>
+    <div class="orn-div"><i></i><b></b><i></i></div>
     <div class="qrwrap"><div class="qrbox"><div id="qr"></div></div></div>
     <div class="scan">Quét mã QR để bình chọn</div>
     <div class="url" id="url"></div>
@@ -171,7 +184,7 @@
   </div>
   <div class="right">
     <div class="top">
-      <h2 id="lead-title">Đang dẫn đầu</h2>
+      <div class="ltitle"><span data-laurel data-h="60"></span><h2 id="lead-title">Đang dẫn đầu</h2><span data-laurel="r" data-h="60"></span></div>
       <div class="total"><div class="n" id="total">0</div><div class="l">lượt bình chọn</div></div>
     </div>
     <div class="leader" id="leader"></div>
@@ -181,6 +194,7 @@
 
 <script src="config.js?v=12"></script>
 <script src="sparkle.js?v=12"></script>
+<script src="deco.js?v=12"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -296,10 +310,12 @@
         im.onload = () => { const r = im.naturalWidth / im.naturalHeight; if (r > .45 && r < 1.4) document.documentElement.style.setProperty('--ar', r.toFixed(4)); };
         im.src = src; ph.appendChild(bl); ph.appendChild(im);
       }
+      ph.appendChild(el('span', 'orn'));
       card.appendChild(ph);
       const meta = el('div', 'lmeta');
       meta.appendChild(el('div', 'lname', c.name));
-      meta.appendChild(el('div', 'lsub', 'SBD ' + c.sbd + (c.desc ? ' · ' + c.desc : '')));
+      if (c.desc) meta.appendChild(el('div', 'lsub', c.desc));
+      meta.appendChild(el('span', 'lsbd', 'SBD ' + c.sbd));
       card.appendChild(meta);
       slot.appendChild(card);
       box.appendChild(slot);
