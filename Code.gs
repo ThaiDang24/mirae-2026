@@ -1,14 +1,7 @@
 /**
- * BÌNH CHỌN THÍ SINH YÊU THÍCH – TẠI HỘI TRƯỜNG
- * Backend Google Apps Script (gắn vào 1 Google Sheet riêng, KHÔNG dùng chung với bình chọn Facebook)
- *
- * Cách dùng nhanh:
- *  1. Tạo Google Sheet mới → Tiện ích mở rộng → Apps Script → dán toàn bộ file này.
- *  2. Chạy hàm setup() 1 lần (cấp quyền) → Sheet tự tạo 3 trang: CauHinh, ThiSinh, PhieuBau.
- *  3. Điền danh sách thí sinh vào trang ThiSinh (link ảnh Drive để chế độ "Bất kỳ ai có link").
- *  4. Triển khai → Triển khai mới → Ứng dụng web → Thực thi: Tôi; Quyền truy cập: Bất kỳ ai.
- *  5. Copy URL /exec dán vào config.js.
- *  6. Đến giờ bình chọn: đổi ô TRANG_THAI trong CauHinh thành MO. Hết giờ: DONG.
+ * MIRAE 2026 – BÌNH CHỌN THÍ SINH YÊU THÍCH TẠI HỘI TRƯỜNG
+ * Backend Google Apps Script (Google Sheet riêng, KHÔNG dùng chung với bình chọn Facebook)
+ * Đến giờ bình chọn: đổi ô TRANG_THAI trong trang CauHinh thành MO. Hết giờ: DONG.
  */
 
 const SH_CONFIG = 'CauHinh';

@@ -115,6 +115,25 @@
     .lcard{max-height:100%!important}.crown2{font-size:6vh;top:-4vh}
     .lname{font-size:3.2vh}.lsub{font-size:1.8vh}
   }
+
+  /* ===== Ảnh vuông đúng tỉ lệ poster + lấp lánh tinh tế ===== */
+  .lcard{aspect-ratio:auto!important;width:auto}
+  .lphoto{flex:none!important;height:calc(100% - 12vh);aspect-ratio:1/1;width:auto!important;position:relative}
+  .lphoto img{object-position:center!important}
+  .lphoto::after{content:"";position:absolute;inset:-20%;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.3) 50%,transparent 60%);transform:translateX(-120%);animation:glint 6.5s ease-in-out infinite 1.2s}
+  @keyframes glint{0%,68%{transform:translateX(-120%)}86%,100%{transform:translateX(120%)}}
+  .lcard{border-color:transparent!important;background:linear-gradient(rgba(30,18,64,.92),rgba(30,18,64,.92)) padding-box,conic-gradient(from var(--ang,0deg),#f3d48a,#fff6d8,#f4a6e6,#c9b8ff,#f3d48a) border-box!important;animation:pulseGlow 3s ease-in-out infinite,spinBorder 6s linear infinite!important}
+  @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+  @keyframes spinBorder{to{--ang:360deg}}
+  .av img{object-position:center!important}
+  @media (prefers-reduced-motion: reduce){.lphoto::after,.lcard{animation:none!important}}
+  /* iPad ngang / màn 4:3 */
+  @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2){
+    .stage{grid-template-columns:minmax(260px,34vw) 1fr!important;padding:3vh 3vw!important;gap:2.5vw!important}
+    #qr{width:27vh!important;height:27vh!important}
+    h1{font-size:3.2vh!important}
+    .lname{font-size:3.8vh}
+  }
 </style>
 </head>
 <body>
@@ -142,8 +161,8 @@
 </div>
 <div class="err" id="err"></div>
 
-<script src="config.js?v=11"></script>
-<script src="sparkle.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="sparkle.js?v=12"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
