@@ -105,9 +105,9 @@ function doGet(e) {
   }
   const action = p.action;
   try {
-    if (action === 'info') return json_(getInfo_());
-    if (action === 'results') return json_(getResults_());
-    if (action === 'check') return json_(checkVoted_(e.parameter.device || ''));
+    if (action === 'info') { const o = Object.assign({}, getInfoCached_()); if (p.device) o.voted = votedFast_(String(p.device)); return json_(o); }
+    if (action === 'results') return json_(getResultsCached_());
+    if (action === 'check') return json_(votedFast_(e.parameter.device || ''));
     return json_({ ok: false, error: 'Hành động không hợp lệ' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -259,6 +259,7 @@ function vote_(body) {
     }
     sh.appendRow([new Date(), "'" + msv, name, "'" + sbd, "'" + device, ua]);
     SpreadsheetApp.flush();
+    if (device) CacheService.getScriptCache().put(devKey_(device), sbd, 21600);
   } finally {
     lock.releaseLock();
   }
@@ -266,12 +267,37 @@ function vote_(body) {
 }
 
 /* ---- Nút điều khiển nhanh: chọn hàm rồi bấm Chạy ---- */
-function moCong() { ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('MO'); }
-function dongCong() { ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('DONG'); }
+function moCong() { ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('MO'); xoaCache_(); }
+function dongCong() { ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('DONG'); xoaCache_(); }
 /** Xoá hết phiếu + mọi điện thoại được bầu lại từ đầu + đưa cổng về CHUA_MO */
 function xoaHetPhieu() {
   const v = ss_().getSheetByName(SH_VOTES);
   if (v.getLastRow() > 1) v.deleteRows(2, v.getLastRow() - 1);
   PropertiesService.getScriptProperties().setProperty('VONG', String(Date.now()));
   ss_().getSheetByName(SH_CONFIG).getRange('B5').setValue('CHUA_MO');
+  xoaCache_();
 }
+
+/* ---------------- Cache chịu tải (300+ người cùng lúc) ---------------- */
+function getInfoCached_() {
+  const c = CacheService.getScriptCache(); const s = c.get('info');
+  if (s) return JSON.parse(s);
+  const o = getInfo_(); c.put('info', JSON.stringify(o), 8); return o;
+}
+function getResultsCached_() {
+  const c = CacheService.getScriptCache(); const s = c.get('res');
+  if (s) return JSON.parse(s);
+  const o = getResults_(); c.put('res', JSON.stringify(o), 3); return o;
+}
+function devKey_(device) {
+  const c = CacheService.getScriptCache(); let r = c.get('round');
+  if (!r) { r = PropertiesService.getScriptProperties().getProperty('VONG') || '1'; c.put('round', r, 600); }
+  return 'd:' + r + ':' + String(device).slice(0, 64);
+}
+/** Kiểm tra nhanh thiết bị đã bầu chưa (chỉ để hiển thị; chống trùng thật vẫn kiểm tra trên Sheet khi gửi phiếu) */
+function votedFast_(device) {
+  if (!device) return { ok: true, voted: false };
+  const v = CacheService.getScriptCache().get(devKey_(device));
+  return v ? { ok: true, voted: true, sbd: v } : { ok: true, voted: false };
+}
+function xoaCache_() { CacheService.getScriptCache().removeAll(['info', 'res', 'round']); }
