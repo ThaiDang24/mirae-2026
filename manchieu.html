@@ -134,6 +134,21 @@
     h1{font-size:3.2vh!important}
     .lname{font-size:3.8vh}
   }
+
+  /* ===== Lưới thí sinh khi chưa có phiếu / đang ẩn kết quả ===== */
+  .leader.gallery{opacity:1;transform:none}
+  .galwrap{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh}
+  .gal{display:grid;grid-template-columns:repeat(4,1fr);gap:1.8vh;width:min(100%,118vh)}
+  .gitem{text-align:center;animation:gin .7s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i)*.08s)}
+  @keyframes gin{from{opacity:0;transform:translateY(2vh) scale(.94)}}
+  .gph{position:relative;aspect-ratio:1/1;border-radius:1.6vh;overflow:hidden;border:2px solid rgba(255,255,255,.16);box-shadow:0 1vh 3vh rgba(0,0,0,.4);background:#2a1a50}
+  .gph img{width:100%;height:100%;object-fit:cover}
+  .gph::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.26) 50%,transparent 60%);transform:translateX(-120%);animation:glint 7s ease-in-out infinite;animation-delay:calc(var(--i,0)*.5s + 1s)}
+  .gitem .gph::after{animation-delay:inherit}
+  .gname{margin-top:.8vh;font-weight:800;font-size:1.9vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gsbd{font-size:1.5vh;color:#cfc6f0;font-weight:600}
+  .galwrap .hiddenmsg{font-size:3vh!important}
+  @media (max-aspect-ratio: 1/1){.gal{gap:1.2vh}.gname{font-size:1.5vh}.gsbd{font-size:1.2vh}}
 </style>
 </head>
 <body>
@@ -161,8 +176,8 @@
 </div>
 <div class="err" id="err"></div>
 
-<script src="config.js?v=12"></script>
-<script src="sparkle.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="sparkle.js?v=13"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
@@ -239,9 +254,9 @@
     setStatus(data.status);
     $('total').textContent = data.total;
     const box = $('leader');
-    if (data.hidden) { show('hiddenmsg', 'Kết quả sẽ được công bố khi đóng cổng bình chọn ✨'); return; }
+    if (data.hidden) { show('hiddenmsg', 'Kết quả sẽ được công bố khi đóng cổng bình chọn ✨', data.candidates); return; }
     const max = Math.max(0, ...data.candidates.map(c => c.votes || 0));
-    if (!data.total || max === 0) { show('empty', 'Hãy là người đầu tiên bình chọn! 💜'); return; }
+    if (!data.total || max === 0) { show('empty', 'Hãy là người đầu tiên bình chọn! 💜', data.candidates); return; }
     const tops = data.candidates.filter(c => c.votes === max).slice(0, 3);
     const key = tops.map(c => c.sbd).join(',');
     if (key === shownKey) return;
@@ -262,10 +277,22 @@
     });
     requestAnimationFrame(() => box.classList.add('in'));
   }
-  function show(cls, text){
-    shownKey = cls; const box = $('leader'); box.className = 'leader'; box.textContent = '';
-    $('lead-title').textContent = 'Thí sinh được yêu thích nhất';
-    box.appendChild(el('div', 'hiddenmsg', text));
+  function show(cls, text, cands){
+    const key = cls + ':' + (cands || []).map(c => c.sbd).join(',');
+    if (shownKey === key) return;
+    shownKey = key; const box = $('leader'); box.className = 'leader gallery'; box.textContent = '';
+    $('lead-title').textContent = 'Các thí sinh';
+    const wrap = el('div', 'galwrap');
+    const g = el('div', 'gal');
+    (cands || []).slice(0, 12).forEach((c, i) => {
+      const it = el('div', 'gitem'); it.style.setProperty('--i', i);
+      const ph = el('div', 'gph');
+      if (c.photo && /^https:\/\//.test(c.photo)) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = c.photo; ph.appendChild(im); }
+      it.appendChild(ph); it.appendChild(el('div', 'gname', c.name)); it.appendChild(el('div', 'gsbd', 'SBD ' + c.sbd));
+      g.appendChild(it);
+    });
+    wrap.appendChild(g); wrap.appendChild(el('div', 'hiddenmsg', text));
+    box.appendChild(wrap);
   }
 
   let last = null, leader = null;
