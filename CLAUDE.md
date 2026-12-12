@@ -19,7 +19,7 @@ Màn chiếu hội trường ─► GitHub Pages (manchieu.html)     ─┼─�
 - **Backend** – Google Apps Script project **"MIRAE 2026 - Binh chon hoi truong"** (trên Google account của Thái, script.google.com), triển khai Web App, quyền "Bất kỳ ai". URL `/exec` nằm trong `config.js` (`API_URL`).
 - **Dữ liệu** – Google Sheet **"MIRAE 2026 – Bình chọn tại hội trường"** (Sheet do script tự tạo, ID lưu trong Script Properties `SHEET_ID`). 3 trang:
   - `CauHinh`: `TEN_SU_KIEN`, `TIEU_DE`, `PHU_DE`, `TRANG_THAI` (ô B5: `CHUA_MO` / `MO` / `DONG`), `KHOA_THIET_BI` (CO/KHONG), `AN_KET_QUA` (CO/KHONG).
-  - `ThiSinh`: SBD | Họ tên | Lớp | Link poster Google Drive (15 thí sinh, SBD 01–15).
+  - `ThiSinh`: SBD | Họ tên | Lớp | Link poster Google Drive. **Từ 12/12/2026 còn 8 thí sinh vào bình chọn tại hội trường** (giữ SBD gốc): 01 Bùi Thị Diệu Hương, 02 Nguyễn Thùy Dương, 05 Vũ Quỳnh Chi, 06 Cao Thị Duyên, 07 Lò Lan Anh, 09 Tiêu Kim Ngân, 10 Lê Phương Nhi, 15 Hoàng Quỳnh Mai. (`setup()` trong Code.gs vẫn chứa danh sách 15 người ban đầu – không chạy lại.)
   - `PhieuBau`: thời gian | MSV/SĐT | họ tên | SBD | mã thiết bị | trình duyệt.
 
 ### Vì sao không host trang trên Apps Script
@@ -29,7 +29,7 @@ Link `script.google.com/.../exec` mở trực tiếp trên điện thoại **b�
 
 | File | Vai trò |
 |---|---|
-| `index.html` | Trang khán giả: lưới 15 thí sinh → chọn → nhập MSV/SĐT + họ tên → gửi. Tự thử lại khi nghẽn, hỏi trạng thái cổng 7–13 s/lần (có jitter). |
+| `index.html` | Trang khán giả: lưới thí sinh (8) → chọn → nhập MSV/SĐT + họ tên → gửi. Tự thử lại khi nghẽn, hỏi trạng thái cổng 7–13 s/lần (có jitter). |
 | `manchieu.html` | Màn chiếu: QR + **chỉ hiện người đang dẫn đầu** (poster, vương miện; hoà thì "đồng dẫn đầu", tối đa 3). **Không hiện điểm từng thí sinh** – yêu cầu của BTC vì nhạy cảm. Chỉ hiện tổng lượt. Hỗ trợ màn dọc (iPad). |
 | `config.js` | `API_URL`, link logo MIRAE / logo khoa / sao 3D / nền (Drive qua `lh3.googleusercontent.com/d/<id>`), `REFRESH_SECONDS`. |
 | `sparkle.js` | Hiệu ứng sao kim tuyến nền (canvas) + `sparkleBurst()`. |
