@@ -4,7 +4,7 @@ os.makedirs('assets/img', exist_ok=True); os.makedirs('assets/voice', exist_ok=T
 imgs = {
  'mirae':'15z_z87oaRQ_HX3qOaXd5MyOaRVP7QUa2=w1600', 'khoa':'1UsGsnMJXeN-N3jpUhaEGk5itvgsZX-3I=w600',
  'sao':'1rspAu3lXGm0ZZGSkBva-r2wKz7OYca7L=w500', 'bg':'1taNZcSV_xjiDlwq9ghrwlbsqqjJajvIV=w1920',
- 'poster':'15VFE5JZIJya-1a7OlaiSIqd-ZY5OZ6Gj=w1200', 'mascot':'1UD7gVx4DKKEhEEwIMZi30n5RAPgdJmwK=w3000',
+ 'poster':'15VFE5JZIJya-1a7OlaiSIqd-ZY5OZ6Gj=w1200', 'nhanvat':'1UD7gVx4DKKEhEEwIMZi30n5RAPgdJmwK=w3000', 'guoc':'153vhJyCPlT8Ejz5X9mZg_ytSGEzxKXVi=w800', 'season2':'1VhAAw6IzbP0f9XhNu52VwNLoOs5LVqZJ=w1200', 'mascot':'1UD7gVx4DKKEhEEwIMZi30n5RAPgdJmwK=w3000',
  '01':'1zghgYSyqD7G3TDXTFCuQO_0nDgPdmuIF','02':'1NUF9egNBdZ97N7Hr5DicrRg6mHE_taSQ','03':'1D-IU6PtG1ZWbZ2gMXhuCUwYgSFILVjiW',
  '04':'1HaEIdL3QsDNg73_meLbqw2K0vaWApmk9','05':'1z7lBrhDjGks63ePB0lr-OCxIcUJVhDBu','06':'17yf0wn_OajD_WcjZ88ouFNyKEEd25u_k',
  '07':'1QwN39CRYUO0snAZRjBQoz-pGTuinCigd','08':'1gvGDtGgVflzlcCvWvX0zMmgqY9qLBaYA','09':'18VJUpy6dwDc9I8xI5YH92d6OKiKYw3av',
@@ -31,6 +31,7 @@ async def one(k, t):
     return False
 async def main():
     for k, t in lines.items():
+        if os.path.exists(f'assets/voice/{k}.mp3') and os.environ.get('REDO_VOICE') != '1': print('keep', k); continue
         if not await one(k, t):
             from gtts import gTTS
             gTTS(t, lang='vi').save(f'assets/voice/{k}.mp3'); print('gtts', k)
