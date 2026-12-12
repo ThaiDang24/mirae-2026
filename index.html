@@ -159,6 +159,9 @@
     header img.logo{width:min(46%,500px)!important}
   }
   .card:focus-visible{outline:3px solid #f3d48a;outline-offset:2px}
+
+  /* giữ trọn dấu tiếng Việt (Ằ, Ả, Ấ…) khi chữ dùng background-clip:text */
+  h1,.top h2,.lname,.title{padding-top:.16em!important;padding-bottom:.06em!important;line-height:1.28!important;overflow:visible}
 </style>
 </head>
 <body>
@@ -209,8 +212,8 @@
   </div>
 </div>
 
-<script src="config.js?v=12"></script>
-<script src="sparkle.js?v=12"></script>
+<script src="config.js?v=14"></script>
+<script src="sparkle.js?v=14"></script>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};
