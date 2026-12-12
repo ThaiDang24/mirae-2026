@@ -20,10 +20,10 @@ lines = json.load(open('tools/lines.json', encoding='utf-8'))
 import time
 async def one(k, t):
     for attempt in range(6):
-        for voice in ['vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural']:
+        for voice, kw in [('vi-VN-HoaiMyNeural', dict(rate='+12%', pitch='+8Hz', volume='+10%')), ('vi-VN-HoaiMyNeural', dict(rate='+12%')), ('vi-VN-NamMinhNeural', dict(rate='+10%'))]:
             try:
-                await edge_tts.Communicate(t, voice, rate='+5%').save(f'assets/voice/{k}.mp3')
-                print('edge', voice, k); return True
+                await edge_tts.Communicate(t, voice, **kw).save(f'assets/voice/{k}.mp3')
+                print('edge', voice, kw, k); return True
             except Exception as e:
                 print('edge fail', k, voice, e); await asyncio.sleep(3)
     return False
