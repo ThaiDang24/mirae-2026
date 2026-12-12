@@ -14,6 +14,8 @@ jobs:
         with: { python-version: '3.11' }
       - run: pip install -U edge-tts gTTS
       - run: python tools/build.py
+        env:
+          ONLY_IMG: '1'
       - run: |
           git config user.name "asset-bot"
           git config user.email "asset-bot@localhost"
