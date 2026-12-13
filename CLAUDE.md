@@ -72,3 +72,14 @@ Video hướng dẫn bình chọn 16:9 (~62 s, giọng đọc vi-VN-HoaiMyNeural
 ## Phong cách giao diện
 
 Đồng bộ trang Bảng xếp hạng MIRAE (Facebook): nền tím đêm + ảnh nền "Back chốt", logo APD + logo khoa (file gốc nền đen → trang tự xoá nền đen & cắt sát bằng canvas, hàm `keyBlack`), chữ MIRAE lớn, dòng chữ xanh ngọc giãn cách (Montserrat 800), tiêu đề chữ in hoa không chân đậm gradient hồng–tím (Montserrat 900), viền vàng `#f3d48a` cho thí sinh được chọn/dẫn đầu, vài ngôi sao 3D (`sao.png`) – **ít thôi**. Không dùng bục neon.
+
+## Mini game "Vườn Sao MIRAE" (thư mục `vuon/`)
+
+Game chăm vườn của 8 thí sinh, **tách riêng** khỏi bình chọn (Sheet + Apps Script riêng). Chỉ để vui, không tính điểm.
+
+- Link: https://thaidang24.github.io/mirae-2026/vuon/ (vườn từng thí sinh: `#/v/05`; thử giờ: `?time=day|dawn|dusk|night`)
+- Backend: project Apps Script **"MIRAE 2026 - Vuon Sao"**, Sheet **"MIRAE 2026 – Vườn Sao (game)"** (ID trong Script Properties `SHEET_ID`). URL `/exec` trong `vuon/config.js`. `API_URL` để trống = chế độ thử (lưu localStorage).
+- Sheet: `CauHinh` (TRANG_THAI, LUOT_KHAN_GIA=10, LUOT_THI_SINH=25, LUOT_THIET_BI=30, NGUONG=20,60,140,260), `Vuon` (mã thí sinh ở cột D – **không** đưa mã vào repo), `NguoiChoi`, `NhatKy`.
+- Hàm điều khiển: `moGame()`, `dongGame()`, `xoaHetLuotCham()`; `setup()` đã chạy, không chạy lại.
+- Files: `index.html` (UI giấy cắt), `game.js` (cảnh SVG, ngày/đêm theo giờ VN, Cây Sao, nội thất, phản ứng nhân vật, trợ lý Mi), `chibi.js` (nhân vật chibi tự vẽ theo đặc điểm từng thí sinh + Mi), `Code.gs` (bản sao backend, sửa xong phải triển khai "Phiên bản mới").
+- Không ghi lượt chăm thử vào Sheet thật khi chưa được Thái cho phép.
