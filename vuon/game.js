@@ -793,8 +793,8 @@ function gardenFx() {
   sc.appendChild(GFX.c);
   const r = sc.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
   if (GFX.w !== r.width) { GFX.w = r.width; GFX.h = r.height; GFX.c.width = r.width * d; GFX.c.height = r.height * d; GFX.x.setTransform(d, 0, 0, d, 0, 0); GFX.p = Array.from({ length: 26 }, () => mote(r.width, r.height, true)); }
-  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h);
-    for (const p of GFX.p) { p.y -= p.vy * dt * .7; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .3; if (p.y < -10) Object.assign(p, mote(w, h, false)); const a = .3 + .7 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2); const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4); g.addColorStop(0, `rgba(${p.c},${a})`); g.addColorStop(1, `rgba(${p.c},0)`); x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill(); }
+  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; if (now - (GFX.t || 0) < 30) { GFX.raf = requestAnimationFrame(loop); return; } const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h);
+    for (const p of GFX.p) { p.y -= p.vy * dt * .7; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .3; if (p.y < -10) Object.assign(p, mote(w, h, false)); const a = .3 + .7 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2); x.globalAlpha = a; if (p.k) { x.fillStyle = `rgb(${p.c})`; starPath(x, p, p.r * 2.4); } else { const z = p.r * 8; x.drawImage(sprite(p.c), p.x - z / 2, p.y - z / 2, z, z); } } x.globalAlpha = 1;
     GFX.raf = requestAnimationFrame(loop); }; GFX.raf = requestAnimationFrame(loop); }
 }
 
@@ -1165,12 +1165,14 @@ if (VC.LOGO) keyBlack(VC.LOGO, $('logo'), () => $('logo').style.visibility = 'vi
 /* ---------- cực quang + lấp lánh nền ---------- */
 const BANDS = [{ y: .28, amp: .1, f: 1.6, sp: .13, ph: 0, h: .55, c: [150, 120, 255], a: .8 }, { y: .42, amp: .08, f: 2.3, sp: -.1, ph: 2, h: .45, c: [110, 200, 255], a: .7 }, { y: .2, amp: .07, f: 1.1, sp: .08, ph: 4, h: .4, c: [200, 130, 255], a: .6 }];
 const fx = $('fx'), fc = fx.getContext('2d'); let P = [], B = [];
-function sizeFx() { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fc.setTransform(d, 0, 0, d, 0, 0); P = Array.from({ length: Math.round(Math.min(28, innerWidth / 30)) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .4, ph: Math.random() * 6.3, sp: .6 + Math.random() * 1.4, vy: -(4 + Math.random() * 8) })); }
+function sizeFx() { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fc.setTransform(d, 0, 0, d, 0, 0); P = Array.from({ length: 0 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .4, ph: Math.random() * 6.3, sp: .6 + Math.random() * 1.4, vy: -(4 + Math.random() * 8) })); }
 function spark(x, y, r, a, c) { fc.globalAlpha = a; fc.fillStyle = c; fc.beginPath(); fc.moveTo(x, y - r * 2.6); fc.quadraticCurveTo(x, y, x + r * 2.6, y); fc.quadraticCurveTo(x, y, x, y + r * 2.6); fc.quadraticCurveTo(x, y, x - r * 2.6, y); fc.quadraticCurveTo(x, y, x, y - r * 2.6); fc.fill(); }
 function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 220; B.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0, life: .8 + Math.random() * .7, r: 1.2 + Math.random() * 2.2, c: ['#fff', '#ffe7a3', '#f4a6e6', '#8ee8f5'][i % 4] }); } }
 let lt = performance.now();
 function loop(now) {
-  if (document.hidden || document.body.classList.contains('paused') || document.body.classList.contains('hubv') || now - lt < 32) { requestAnimationFrame(loop); return; }
+  if (document.hidden || document.body.classList.contains('paused') || now - lt < 32) { requestAnimationFrame(loop); return; }
+  if (!B.length) { if (loop._d) { fc.clearRect(0, 0, innerWidth, innerHeight); loop._d = 0; } lt = now; requestAnimationFrame(loop); return; }
+  loop._d = 1;
   const dt = Math.min(.05, (now - lt) / 1000); lt = now; const t = now / 1000;
   fc.clearRect(0, 0, innerWidth, innerHeight);
   for (const p of P) { p.y += p.vy * dt; if (p.y < -10) { p.y = innerHeight + 10; p.x = Math.random() * innerWidth; } const a = .25 + .75 * Math.pow(Math.max(0, Math.sin(t * p.sp + p.ph)), 3); spark(p.x, p.y, p.r, a * .8, '#fff'); }
