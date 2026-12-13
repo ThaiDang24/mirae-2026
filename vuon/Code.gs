@@ -242,7 +242,7 @@ function setup() {
     ['LUOT_KHAN_GIA', 10, 'Số lượt chăm mỗi ngày của 1 khán giả'],
     ['LUOT_THI_SINH', 25, 'Số lượt chăm mỗi ngày của thí sinh'],
     ['LUOT_THIET_BI', 30, 'Tối đa lượt/ngày trên 1 điện thoại (chống dùng nhiều MSV)'],
-    ["NGUONG", "'20,60,140,260", 'Tổng lượt chăm để lên giai đoạn: Nảy mầm, Cây non, Ra nụ, Nở hoa'],
+    ["NGUONG", "'20,60,140,260", 'Tổng lượt chăm để lên giai đoạn: Nảy mầm, Cây non, Ra nụ sao, Kết quả sao'],
   ]);
   cfg.setColumnWidths(1, 3, 220);
   const v = ss.insertSheet('Vuon');
