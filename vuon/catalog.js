@@ -52,9 +52,10 @@ window.SHOP = (function () {
     ['backpack', 'back', 'Balo', '🎒', 40, 0], ['fairywings', 'back', 'Cánh tiên', '🧚', 110, 1], ['cape', 'back', 'Áo choàng sao', '🦸', 130, 2], ['wings', 'back', 'Cánh thiên thần', '🪽', 150, 2],
   ];
   const all = D.map(a => ({ id: a[0], slot: a[1], name: a[2], ic: a[3], price: a[4], st: a[5], kind: 'decor' }))
-    .concat(W.map(a => ({ id: a[0], slot: a[1], name: a[2], ic: a[3], price: a[4], st: a[5], kind: 'wear' })));
+    .concat(W.map(a => ({ id: a[0], slot: a[1], name: a[2], ic: a[3], price: a[4], st: a[5], kind: 'wear' })))
+    .concat([["bg_hills", "bg", "Đồi cỏ", "⛰️", 0, 0], ["bg_sea", "bg", "Biển xanh", "🌊", 0, 0], ["bg_mountain", "bg", "Núi tuyết", "🏔️", 0, 0], ["bg_clouds", "bg", "Biển mây", "☁️", 0, 0], ["bg_forest", "bg", "Rừng thông", "🌲", 0, 0], ["bg_city", "bg", "Thành phố", "🌃", 0, 0], ["bg_flowers", "bg", "Cánh đồng hoa", "🌷", 0, 0], ["bg_castle", "bg", "Lâu đài", "🏰", 0, 0], ["bg_space", "bg", "Vũ trụ", "🪐", 0, 0]].map(a => ({ id: a[0], slot: a[1], name: a[2], ic: a[3], price: 0, st: 0, kind: 'bg' })));
   const by = {}; all.forEach(i => by[i.id] = i);
-  const SLOT_NAME = { skyA: 'Bầu trời (phải)', skyB: 'Bầu trời (trái)', skyD: 'Bầu trời (giữa)', skyC: 'Cầu vồng', garland: 'Dây treo', backL: 'Góc trái', backR: 'Góc phải', pond: 'Hồ nước', arch: 'Quanh cây', post: 'Cột đèn', frontL: 'Phía trước trái', frontR: 'Phía trước phải', path: 'Lối đi', base: 'Gốc cây', pet: 'Thú cưng', outfit: 'Trang phục', head: 'Trên đầu', hand: 'Cầm tay', back: 'Sau lưng' };
+  const SLOT_NAME = { skyA: 'Bầu trời (phải)', skyB: 'Bầu trời (trái)', skyD: 'Bầu trời (giữa)', bg: 'Phông nền khu vườn (miễn phí)', skyC: 'Cầu vồng', garland: 'Dây treo', backL: 'Góc trái', backR: 'Góc phải', pond: 'Hồ nước', arch: 'Quanh cây', post: 'Cột đèn', frontL: 'Phía trước trái', frontR: 'Phía trước phải', path: 'Lối đi', base: 'Gốc cây', pet: 'Thú cưng', outfit: 'Trang phục', head: 'Trên đầu', hand: 'Cầm tay', back: 'Sau lưng' };
   const FREE = { decor: { post: 'lantern', path: 'stones', base: 'pots' }, outfit: 'uniform' };
   return { all, by, SLOT_NAME, FREE };
 })();

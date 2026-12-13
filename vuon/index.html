@@ -401,6 +401,8 @@ body.hubv .topbar{display:none}
 
 .modal{overflow:hidden}
 .modal .mbox:not(.shopbox):not(.lookbox){max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+
+@media(min-width:900px){#island{width:min(100%,calc((100vh - 120px) * 0.8254));margin:0 auto}}
 </style>
 </head>
 <body>
@@ -506,7 +508,7 @@ body.hubv .topbar{display:none}
 <div class="modal" id="mShop"><div class="mbox paper shopbox">
   <div class="shophd"><h3>🛍️ Cửa hàng Vườn Sao</h3><span class="wallet" id="shopCoins"></span><button class="x" data-close aria-label="Đóng">×</button></div>
   <div class="shopprev" id="shopPrev"></div>
-  <div class="tabs"><button class="tab on" data-t="decor">🏡 Trang trí vườn</button><button class="tab" data-t="wear">👗 Trang phục</button><button class="tab" data-t="arrange">🖐️ Sắp xếp</button></div>
+  <div class="tabs"><button class="tab on" data-t="decor">🏡 Trang trí vườn</button><button class="tab" data-t="wear">👗 Trang phục</button><button class="tab" data-t="bg">🏞️ Phông nền</button><button class="tab" data-t="arrange">🖐️ Sắp xếp</button></div>
   <div class="shoplist" id="shopList"></div>
   <p class="shopnote">Mỗi lời chúc tặng vườn 10 ⭐, mỗi ngày vườn tự nhận thêm 50 ⭐. Chạm món đồ để xem thử, mua xong là tự mặc/bày luôn. Vào tab Sắp xếp để kéo đồ tới chỗ bạn thích.</p>
 </div></div>
@@ -533,8 +535,8 @@ body.hubv .topbar{display:none}
 <script src="../config.js?v=24"></script>
 <script src="config.js?v=2"></script>
 <script src="audio.js?v=2"></script>
-<script src="catalog.js?v=2"></script>
+<script src="catalog.js?v=3"></script>
 <script src="chibi.js?v=6"></script>
-<script src="game.js?v=21"></script>
+<script src="game.js?v=22"></script>
 </body>
 </html>

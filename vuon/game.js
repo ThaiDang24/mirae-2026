@@ -394,7 +394,7 @@ function equipOf(g, opts) {
   const e = (opts && opts.equip) || g.equip || {};
   const dec = Object.assign({}, window.SHOP.FREE.decor, e.decor || {});
   Object.keys(dec).forEach(k => { if (!dec[k]) delete dec[k]; });
-  return { decor: dec, outfit: e.outfit || 'uniform', head: e.head || '', hand: e.hand || '', back: e.back || '', pos: e.pos || {}, look: e.look || {} };
+  return { decor: dec, outfit: e.outfit || 'uniform', head: e.head || '', hand: e.hand || '', back: e.back || '', bg: e.bg || '', pos: e.pos || {}, look: e.look || {} };
 }
 
 /* Biểu cảm mặc định theo tình trạng vườn */
@@ -434,21 +434,23 @@ function paper(x, dy) { return `<g class="shd" transform="translate(0 ${dy || 3}
 function outlined(x) { return `<g class="shd" transform="translate(0 4)">${x}</g><g class="sil">${x}</g>${x}`; }
 
 /* Ngày / đêm theo giờ Việt Nam (có thể thử bằng ?time=day|dawn|dusk|night) */
-function period(now) {
-  const q = (location.search.match(/time=(\w+)/) || [])[1];
-  if (q) return q;
-  const ov = load('vs_time'); if (ov === 'day' || ov === 'night') return ov;
-  const h = (new Date(now).getUTCHours() + 7) % 24 + new Date(now).getUTCMinutes() / 60;
-  if (h >= 5 && h < 7) return 'dawn';
-  if (h >= 7 && h < 17) return 'day';
-  if (h >= 17 && h < 19) return 'dusk';
-  return 'night';
+/* 4 mùa thay cho ngày/đêm: Xuân (trời hồng, hoa đào rơi), Hạ (trời xanh, nắng), Thu (hoàng hôn, lá phong), Đông (đêm cực quang, tuyết) */
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const SEASON_NAME = { spring: 'Xuân', summer: 'Hạ', autumn: 'Thu', winter: 'Đông' }, SEASON_IC = { spring: '🌸', summer: '☀️', autumn: '🍁', winter: '❄️' };
+const SEASON_PD = { spring: 'dawn', summer: 'day', autumn: 'dusk', winter: 'night' };
+function season(now) {
+  const q = (location.search.match(/season=(\w+)/) || [])[1]; if (SEASONS.indexOf(q) >= 0) return q;
+  const t = (location.search.match(/time=(\w+)/) || [])[1]; if (t) { const m = { dawn: 'spring', day: 'summer', dusk: 'autumn', night: 'winter' }[t]; if (m) return m; }
+  const ov = load('vs_season'); if (SEASONS.indexOf(ov) >= 0) return ov;
+  const mo = new Date((now || Date.now()) + 7 * 3600000).getUTCMonth() + 1;
+  return mo <= 2 || mo === 12 ? 'winter' : mo <= 5 ? 'spring' : mo <= 8 ? 'summer' : 'autumn';
 }
+function period(now) { return SEASON_PD[season(now)]; }
 const SKY = {
-  night: { sky: ['#0f0836', '#2a1a72', '#4a32a0'], hills: ['#3f2a8c', '#5238ad', '#6a4fc4', '#7a5fd0'], path: '#a594e0', cloud: ['#6d58b8', '#7d68c4'], grass: ['#2f8f7a', '#45b393'] },
-  dawn: { sky: ['#5c5cc4', '#b48ee0', '#ffc2d6'], hills: ['#8a6fc8', '#9a82d4', '#8fbfb4', '#79b3a0'], path: '#e9dcff', cloud: ['#ffe0ec', '#fff1f6'], grass: ['#3f9c84', '#5cbf9c'] },
+  night: { sky: ['#0f0836', '#2a1a72', '#4a32a0'], hills: ['#8f8ad0', '#b4b0e8', '#d8d6f6', '#eeeeff'], path: '#ffffff', cloud: ['#6d58b8', '#7d68c4'], grass: ['#c9d4f2', '#eef2ff'] },
+  dawn: { sky: ['#8fb0f0', '#f6c6e4', '#fff0f6'], hills: ['#f3b6d6', '#a8dcb8', '#8fd0a6', '#79c497'], path: '#fff3f8', cloud: ['#ffffff', '#ffe8f2'], grass: ['#4fae7e', '#76c99a'] },
   day: { sky: ['#6fc0f0', '#a8dcf8', '#e6f6ff'], hills: ['#b7a6ea', '#9fd6c2', '#82c7a8', '#6cba98'], path: '#fff3dc', cloud: ['#ffffff', '#f4f0ff'], grass: ['#3f9c84', '#5cbf9c'] },
-  dusk: { sky: ['#3d2a8c', '#c0679e', '#ffb37a'], hills: ['#5e3c96', '#7a4ca6', '#8f5fb2', '#a272bf'], path: '#f2c6d8', cloud: ['#ffb0c4', '#ffcfa8'], grass: ['#2f8f7a', '#45b393'] },
+  dusk: { sky: ['#4a3a8c', '#d9849a', '#ffcf8a'], hills: ['#b35a46', '#cf7a44', '#e09a52', '#c98a3e'], path: '#ffe6c8', cloud: ['#ffc8b4', '#ffe2c0'], grass: ['#b0702e', '#d8a048'] },
 };
 function skySVG(p, R, U, hue) {
   const P = SKY[p] || SKY.night;
@@ -477,12 +479,78 @@ function skySVG(p, R, U, hue) {
   if (p !== 'night') s += cloud(170 + R() * 40, 130 + R() * 14, .5, P.cloud[1]);
   return s;
 }
+/* ---------- phông nền vườn (miễn phí, thí sinh tự chọn): thay dãy đồi phía sau ---------- */
+function bgSVG(id, P, pd, R) {
+  const se = { dawn: 'spring', day: 'summer', dusk: 'autumn', night: 'winter' }[pd] || 'summer', snow = se === 'winter', night = pd === 'night';
+  let s = '';
+  if (id === 'sea') {
+    s += `<rect x="0" y="268" width="400" height="90" fill="${night ? '#3a4fa8' : '#5fb6ec'}"/><rect x="0" y="268" width="400" height="22" fill="${night ? '#5a6fc8' : '#9fdcff'}" opacity=".7"/>`;
+    for (let i = 0; i < 9; i++) s += `<path d="M${(R() * 380).toFixed(0)} ${(290 + R() * 50).toFixed(0)} q8 -5 16 0 q8 -5 16 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`;
+    s += `<path d="M150 272 h100" stroke="#fff6c8" stroke-width="5" opacity=".6"/><path d="M170 282 h60 M185 292 h30" stroke="#fff6c8" stroke-width="4" opacity=".45"/>`;
+    s += paperLayer('M300 272 Q330 246 362 272Z', night ? '#6a5fb8' : '#7cc48f', 3) + paperLayer('M40 300 h40 l-6 10 h-28z M60 300 v-38 l20 30z', '#fff', 2);
+    s += paperLayer('M352 272 L358 214 L370 214 L376 272Z', '#fff', 3) + `<path d="M354 254 h20 M356 236 h16" stroke="#ff7aa8" stroke-width="6"/><rect x="356" y="204" width="16" height="10" fill="#fff3b0"/>`;
+    s += paperLayer('M0 336 Q100 322 200 334 T400 330 V440 H0z', snow ? '#eef2ff' : '#f6deb0', 3) + paperLayer('M0 362 Q200 348 400 366 V440 H0z', snow ? '#ffffff' : '#f0cf94', 3);
+    return { back: s, ground: snow ? ['#f4f6ff', '#ffffff'] : ['#f2d6a2', '#ecc888'] };
+  }
+  if (id === 'mountain') {
+    s += paperLayer('M-10 300 L70 190 L130 270 L200 160 L280 262 L340 200 L410 290 V440 H-10z', night ? '#5a4f9a' : '#9a8ad8', 4);
+    [[70, 190], [200, 160], [340, 200]].forEach(([x, y]) => s += `<path d="M${x - 18} ${y + 24} L${x} ${y} L${x + 18} ${y + 24} L${x + 8} ${y + 18} L${x} ${y + 26} L${x - 8} ${y + 18}Z" fill="#fff"/>`);
+    s += paperLayer('M-10 320 L60 250 L120 300 L180 240 L250 305 L320 255 L410 320 V440 H-10z', night ? '#6a64b0' : '#7cbf9a', 4);
+    for (let i = 0; i < 10; i++) { const x = 10 + i * 40 + R() * 10, y = 318 + R() * 10; s += `<path d="M${x - 9} ${y} L${x} ${y - 26} L${x + 9} ${y}Z" fill="${snow ? '#e8f0ff' : '#3f8f6a'}"/>`; }
+    return { back: s };
+  }
+  if (id === 'clouds') {
+    for (let i = 0; i < 8; i++) s += cloud(20 + i * 52 + R() * 10, 300 + (i % 2) * 14, 1.1 + R() * .4, i % 2 ? '#ffffff' : (night ? '#c9c2f0' : '#f4eeff'));
+    s += paperLayer('M60 230 q30 -16 60 0 q-10 18 -30 22 q-20 -4 -30 -22z', '#a6e0bb', 3) + paperLayer('M290 210 q34 -18 70 0 q-14 20 -36 24 q-22 -4 -34 -24z', '#a6e0bb', 3);
+    s += `<path d="M90 214 v-20 l12 8 l12 -8 v20z" fill="#fff"/><path d="M325 192 v-28 l8 -10 l8 10 v28z" fill="#ffd0e6"/>`;
+    return { back: s, ground: night ? ['#d8d2f6', '#efeaff'] : ['#f4eeff', '#ffffff'] };
+  }
+  if (id === 'forest') {
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const x = -10 + i * 50 + (row % 2) * 25 + R() * 10, y = 300 + row * 18, hh = 60 - row * 10 + R() * 14, c = snow ? ['#cfd8f2', '#dfe6fb', '#eef2ff'][row] : se === 'autumn' ? ['#b8603e', '#d8874a', '#e6a65a'][row] : ['#2f7f6a', '#3f9c7a', '#56b48c'][row]; s += `<path d="M${x - 20} ${y} L${x} ${y - hh} L${x + 20} ${y}Z" fill="${c}"/>` + (snow ? `<path d="M${x - 7} ${y - hh + 18} L${x} ${y - hh} L${x + 7} ${y - hh + 18}Z" fill="#fff"/>` : ''); }
+    return { back: paperLayer('M0 300 H400 V440 H0z', snow ? '#b8c2ea' : '#2f6f5f', 3) + s };
+  }
+  if (id === 'city') {
+    let b = '';
+    const lit = night || se === 'autumn';
+    [[0, 60, 46], [44, 90, 40], [80, 52, 34], [112, 110, 44], [152, 70, 38], [186, 130, 30], [214, 84, 46], [256, 104, 40], [292, 64, 44], [332, 96, 36], [364, 70, 40]].forEach(([x, hh, w], i) => {
+      b += `<rect x="${x}" y="${330 - hh}" width="${w}" height="${hh + 20}" fill="${night ? ['#3a2f7a', '#4a3a8a', '#2f2668'][i % 3] : ['#b9a6e0', '#a594d6', '#c9b8ec'][i % 3]}"/>`;
+      for (let yy = 336 - hh; yy < 320; yy += 12) for (let xx = x + 6; xx < x + w - 6; xx += 10) if (R() < .65) b += `<rect x="${xx}" y="${yy}" width="5" height="6" fill="${lit ? '#ffe7a3' : '#e8f2ff'}" opacity="${lit ? .9 : .6}"/>`;
+    });
+    b += `<path d="M196 200 v-18 M196 182 l-4 8 h8z" stroke="#fff" stroke-width="2" fill="#ff8fc0"/>`;
+    return { back: paperLayer('M0 330 H400 V440 H0z', night ? '#2a2060' : '#8f7fcc', 3) + b };
+  }
+  if (id === 'flowers') {
+    s += paperLayer('M0 300 Q100 260 200 292 T400 280 V440 H0z', snow ? '#e8ecff' : '#8fd0a6', 4);
+    const FC = snow ? ['#ffffff', '#dfe6fb', '#e8dcff'] : se === 'autumn' ? ['#f08a3a', '#ffd84a', '#e8622e'] : ['#ff8fc0', '#ffd84a', '#c79bff', '#ffffff'];
+    for (let band = 0; band < 5; band++) { const y0 = 296 + band * 12; s += `<path d="M0 ${y0 + 6} Q200 ${y0 - 8} 400 ${y0 + 4} V${y0 + 14} Q200 ${y0 + 4} 0 ${y0 + 16}Z" fill="${FC[band % FC.length]}" opacity=".85"/>`; }
+    for (let i = 0; i < 40; i++) s += `<circle cx="${(R() * 400).toFixed(0)}" cy="${(292 + R() * 60).toFixed(0)}" r="2.4" fill="#fff" opacity=".8"/>`;
+    s += paperLayer('M300 292 L306 240 L318 240 L324 292Z', '#fff4e6', 3) + `<path d="M312 240 v-30" stroke="#fff" stroke-width="2"/>` + [0, 1, 2, 3].map(i => `<path transform="rotate(${15 + i * 90} 312 214)" d="M312 214 L308 186 L316 186Z" fill="#fff"/>`).join('');
+    return { back: s };
+  }
+  if (id === 'castle') {
+    s += paperLayer('M0 320 Q120 260 220 290 T400 300 V440 H0z', snow ? '#dfe5fb' : '#9fd6c2', 4);
+    let c = '<rect x="150" y="210" width="100" height="90" fill="#fff4fb"/>';
+    [[140, 180, 22], [250, 180, 22], [188, 150, 24]].forEach(([x, y, w]) => c += `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}" fill="#ffe6f4"/><path d="M${x - 4} ${y} L${x + w / 2} ${y - 34} L${x + w + 4} ${y}Z" fill="${snow ? '#ffffff' : '#c79bff'}"/><path d="M${x + w / 2} ${y - 34} v-12" stroke="#5a4a7a" stroke-width="1.5"/><path d="M${x + w / 2} ${y - 46} l10 4 l-10 4z" fill="#ff8fc0"/><rect x="${x + w / 2 - 3}" y="${y + 14}" width="6" height="10" rx="3" fill="${night ? '#ffe7a3' : '#a594d6'}"/>`);
+    c += `<path d="M186 300 v-30 a14 14 0 0 1 28 0 v30z" fill="#8a6ac0"/>`;
+    return { back: s + paperLayer('M140 300 H260 V310 H140z', '#fff', 2) + c };
+  }
+  if (id === 'space') {
+    s += `<rect x="0" y="0" width="400" height="330" fill="#0c0628" opacity=".82"/>`;
+    for (let i = 0; i < 50; i++) s += `<circle cx="${(R() * 400).toFixed(0)}" cy="${(80 + R() * 240).toFixed(0)}" r="${(R() * 1.4 + .4).toFixed(1)}" fill="#fff" opacity="${(.5 + R() * .5).toFixed(2)}"/>`;
+    s += `<ellipse cx="200" cy="200" rx="160" ry="34" fill="#c79bff" opacity=".18" transform="rotate(-18 200 200)"/><ellipse cx="200" cy="200" rx="100" ry="16" fill="#ffd6f0" opacity=".2" transform="rotate(-18 200 200)"/>`;
+    s += `<circle cx="320" cy="150" r="26" fill="#ffb36b"/><ellipse cx="320" cy="150" rx="44" ry="9" fill="none" stroke="#ffe7a3" stroke-width="4" transform="rotate(-16 320 150)"/><circle cx="70" cy="230" r="14" fill="#8ecbff"/><circle cx="66" cy="226" r="4" fill="#fff" opacity=".5"/>`;
+    s += paperLayer('M0 320 Q100 290 200 310 T400 300 V440 H0z', '#b8acdf', 4);
+    for (let i = 0; i < 7; i++) s += `<ellipse cx="${(R() * 400).toFixed(0)}" cy="${(318 + R() * 20).toFixed(0)}" rx="${(6 + R() * 10).toFixed(0)}" ry="3" fill="#9488c8"/>`;
+    return { back: s, ground: ['#c9c2e6', '#e2dcf6'] };
+  }
+  return null;
+}
 function sceneSVG(g, opts) {
   opts = opts || {};
   const t = TS[g.sbd], hue = t.hue, now = (S && S.now ? S.now + (Date.now() - S._recv) : Date.now());
   const cond = condition(g, now), { st } = stageOf(g.total);
   const R = rnd(+g.sbd * 31 + 3), U = (opts.big ? 'G' : 'h') + g.sbd, pd = period(now), P = SKY[pd] || SKY.night;
-  let s = `<svg${opts.noChar ? ' class="scn"' : ''} viewBox="${opts.prev === 'full' ? '0 80 400 360' : opts.prev === 'top' ? '0 82 400 270' : opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev === 'top' ? ' preserveAspectRatio="xMidYMin slice"' : opts.prev && opts.prev !== 'full' ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
+  let s = `<svg${opts.noChar ? ' class="scn"' : ''} viewBox="${opts.prev === 'full' ? '0 80 400 360' : opts.prev === 'top' ? '0 82 400 270' : opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev === 'top' ? ' preserveAspectRatio="xMidYMin slice"' : opts.prev === 'full' ? ' preserveAspectRatio="xMidYMid slice"' : opts.prev ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
   s += `<defs><filter id="pp${U}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".55"/></filter>
     <filter id="ol${U}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="3" stdDeviation="2" flood-color="#12052e" flood-opacity=".6" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="th${U}"><stop offset="0" stop-color="${hsl(hue, 100, 82)}" stop-opacity=".85"/><stop offset=".5" stop-color="${hsl(hue, 95, 72)}" stop-opacity=".35"/><stop offset="1" stop-color="${hsl(hue, 95, 72)}" stop-opacity="0"/></radialGradient></defs>`;
@@ -490,10 +558,11 @@ function sceneSVG(g, opts) {
   const EQ0 = equipOf(g, opts), POS = EQ0.pos || {};
   const DS = (k, id) => { const p = POS[k]; return `<g data-slot="${k}"${p ? ` transform="translate(${+p[0] || 0} ${+p[1] || 0})"` : ''}>${decorSVG(id, hue)}</g>`; };
   if (EQ0.decor.skyC) s += DS('skyC', EQ0.decor.skyC);
-  s += paperLayer('M0 300 Q80 252 160 286 T320 270 T400 282 V440 H0z', P.hills[0], 4);
-  s += paperLayer('M0 330 Q100 302 200 324 T400 318 V440 H0z', P.hills[1], 4);
-  s += paperLayer('M0 352 Q200 332 400 352 V440 H0z', P.hills[2], 4);
-  s += paperLayer('M0 380 Q200 366 400 384 V440 H0z', P.hills[3], 3);
+  const BG = EQ0.bg ? bgSVG(EQ0.bg.replace(/^bg_/, ""), P, pd, rnd(+g.sbd * 7 + 11)) : null;
+  if (BG) s += BG.back;
+  else { s += paperLayer('M0 300 Q80 252 160 286 T320 270 T400 282 V440 H0z', P.hills[0], 4); s += paperLayer('M0 330 Q100 302 200 324 T400 318 V440 H0z', P.hills[1], 4); }
+  s += paperLayer('M0 352 Q200 332 400 352 V440 H0z', BG && BG.ground ? BG.ground[0] : P.hills[2], 4);
+  s += paperLayer('M0 380 Q200 366 400 384 V440 H0z', BG && BG.ground ? BG.ground[1] : P.hills[3], 3);
   s += paperLayer('M200 440 Q238 414 246 388 h24 Q276 414 262 440z', P.path, 2);
   const EQ = equipOf(g, opts), DE = EQ.decor;
   ['skyA', 'skyB', 'skyD'].forEach(k => { if (DE[k]) s += DS(k, DE[k]); });
@@ -522,12 +591,58 @@ function sceneSVG(g, opts) {
 const ISLE_G = { night: ['#24686a', '#2f857c', '#45a58f'], dawn: ['#3f8f84', '#56aa94', '#77c3a8'], day: ['#4fa886', '#6cc29e', '#92d8b6'], dusk: ['#3a7e7c', '#4f9a8c', '#6cb39e'] };
 function shortName(n) { return n.length <= 15 ? n : n.split(' ').slice(-2).join(' '); }
 /* Thế giới đảo: rộng 1000. Vòng 8 vườn quanh Tháp Sao ở trên, khu vui chơi chung ở dưới */
-const IW = { cx: 500, cy: 430, icy: 590, rx: 475, ry: 365, gx: 336, gy: 196 };
+const IW = { cx: 500, cy: 430, icy: 700, rx: 520, ry: 480, gx: 336, gy: 196 };
 const PLACES = [
-  { id: 'park', x: 238, y: 800, name: '🌳 Công viên Sao', spots: [[-50, 6], [30, 14], [-10, 26]], lines: ['Ngồi ghế đá hóng gió nè 🍃', 'Công viên mát ghê!', 'Ai chơi trốn tìm hông? 🙈', 'Chụp ảnh với cây này nha 📸'] },
-  { id: 'fountain', x: 500, y: 848, name: '⛲ Đài phun nước', spots: [[-82, 4], [70, 6], [-30, 34], [24, 36]], lines: ['Ước gì mình toả sáng đêm Chung kết ✨', 'Thả đồng xu ước nguyện nào 🪙', 'Nước mát quá trời!', 'Cùng chụp ảnh ở đây nha 📸'] },
-  { id: 'food', x: 762, y: 800, name: '🧋 Quán Trà Sữa Sao', spots: [[-60, 16], [26, 22], [-16, 34]], lines: ['Cho mình 1 trà sữa trân châu! 🧋', 'Bánh ở đây ngon xỉu 🍰', 'Mình mời cậu nha! 💕', 'Ăn xong lại có sức tập luyện!'] },
+  { id: 'park', x: 215, y: 800, name: '🌳 Công viên Sao', spots: [[-50, 6], [30, 14], [-10, 26]], lines: ['Ngồi ghế đá hóng gió nè 🍃', 'Công viên mát ghê!', 'Ai chơi trốn tìm hông? 🙈', 'Chụp ảnh với cây này nha 📸'] },
+  { id: 'fountain', x: 500, y: 838, name: '⛲ Đài phun nước', spots: [[-82, 4], [70, 6], [-30, 34], [24, 36]], lines: ['Ước gì mình toả sáng đêm Chung kết ✨', 'Thả đồng xu ước nguyện nào 🪙', 'Nước mát quá trời!', 'Cùng chụp ảnh ở đây nha 📸'] },
+  { id: 'food', x: 785, y: 800, name: '🧋 Quán Trà Sữa Sao', spots: [[-60, 16], [26, 22], [-16, 34]], lines: ['Cho mình 1 trà sữa trân châu! 🧋', 'Bánh ở đây ngon xỉu 🍰', 'Mình mời cậu nha! 💕', 'Ăn xong lại có sức tập luyện!'] },
+  { id: 'stage', x: 262, y: 1018, from: 'park', name: '🎤 Sân khấu MIRAE', spots: [[-40, -6], [24, -4], [-8, 22]], lines: ['Tập catwalk chút nào! 💃', 'Hát một bài nha 🎶', 'Đêm Chung kết sẽ lung linh lắm!', 'Tạo dáng thử nè 📸'] },
+  { id: 'ferris', x: 500, y: 1062, from: 'fountain', name: '🎡 Vòng quay Ngôi Sao', spots: [[-78, 10], [64, 12], [-22, 30]], lines: ['Lên vòng quay ngắm đảo nào! 🎡', 'Từ trên cao nhìn đẹp ghê ✨', 'Hơi sợ độ cao xíu 🙈', 'Chụp ảnh từ trên cao nha!'] },
+  { id: 'lake', x: 738, y: 1018, from: 'food', name: '🦢 Hồ Thiên Nga', spots: [[-84, 8], [-40, 30], [56, 34]], lines: ['Đạp vịt thiên nga không? 🦢', 'Nước hồ trong veo luôn!', 'Ngắm hoàng hôn ở đây xinh xỉu', 'Thả thuyền giấy ước nguyện 💌'] },
 ];
+/* cảnh quan theo mùa: cây, luống hoa, đèn, ghế đá, cối xay gió, hải đăng (không đi tới được, chỉ để ngắm) */
+function treeArt(x, y, k, se, R) {
+  const sh = (d) => `<g class="shd" transform="translate(0 4)">${d}</g>${d}`;
+  if (se === 'winter') { let d = `<rect x="${x - 3 * k}" y="${y - 12 * k}" width="${6 * k}" height="${14 * k}" fill="#7a5640"/>`; [[0, 40, 26], [-8, 28, 20], [-16, 16, 14]].forEach(([dy, w, hh], i) => { d += `<path d="M${x - w * k} ${y - 8 * k + dy * k - 20 * k} L${x} ${y - 8 * k + dy * k - 20 * k - hh * 2 * k} L${x + w * k} ${y - 8 * k + dy * k - 20 * k}Z" fill="#3f8f7a"/><path d="M${x - w * .7 * k} ${y - 8 * k + dy * k - 24 * k} L${x} ${y - 8 * k + dy * k - 20 * k - hh * 2 * k} L${x + w * .7 * k} ${y - 8 * k + dy * k - 24 * k} Q${x} ${y - 8 * k + dy * k - 30 * k} ${x - w * .7 * k} ${y - 8 * k + dy * k - 24 * k}Z" fill="#fff"/>`; }); return sh(d); }
+  const C = { spring: ['#ffc2dc', '#ffd6e8', '#ff9fc4'], summer: ['#3fbf8f', '#56d1a0', '#2fae80'], autumn: ['#f08a3a', '#e8622e', '#f4b43c'] }[se], c = C[Math.floor(R() * 3)];
+  let d = `<rect x="${x - 4 * k}" y="${y - 22 * k}" width="${8 * k}" height="${24 * k}" rx="3" fill="#8a5a3c"/><circle cx="${x}" cy="${y - 38 * k}" r="${24 * k}" fill="${c}"/><circle cx="${x - 14 * k}" cy="${y - 28 * k}" r="${15 * k}" fill="${c}"/><circle cx="${x + 15 * k}" cy="${y - 27 * k}" r="${16 * k}" fill="${c}"/><circle cx="${x - 7 * k}" cy="${y - 46 * k}" r="${8 * k}" fill="#fff" opacity=".35"/>`;
+  if (se === 'spring') for (let i = 0; i < 5; i++) d += `<circle cx="${(x + (R() - .5) * 40 * k).toFixed(1)}" cy="${(y - 30 * k + (R() - .5) * 30 * k).toFixed(1)}" r="${2.4 * k}" fill="#fff"/>`;
+  return sh(d);
+}
+function flowerBed(x, y, se, R) {
+  const base = se === 'winter' ? '#f4f6ff' : se === 'autumn' ? '#c9934a' : '#7cc89a';
+  let d = `<ellipse cx="${x}" cy="${y}" rx="44" ry="16" fill="${base}"/><ellipse cx="${x}" cy="${y - 2}" rx="40" ry="13" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="4 5"/>`;
+  const FC = { spring: ['#ff9fc4', '#fff3a8', '#ffd0e6', '#ffffff'], summer: ['#ff8fc0', '#ffd84a', '#8ecbff', '#c79bff'], autumn: ['#f08a3a', '#ffd84a', '#c0603e', '#f4b43c'], winter: ['#cfe8ff', '#ffffff', '#e3d6ff', '#ffffff'] }[se];
+  for (let i = 0; i < 12; i++) { const a = R() * 6.283, r = Math.sqrt(R()); d += `<circle cx="${(x + Math.cos(a) * 34 * r).toFixed(1)}" cy="${(y - 2 + Math.sin(a) * 10 * r).toFixed(1)}" r="${se === 'winter' ? 3.6 : 3.2}" fill="${FC[i % 4]}"/>`; }
+  return d;
+}
+function lampArt(x, y, day) { return `<g class="shd" transform="translate(0 3)"><path d="M${x} ${y} V${y - 40}" stroke="#000" stroke-width="3"/></g><path d="M${x} ${y} V${y - 40}" stroke="#5a4a7a" stroke-width="3"/><circle cx="${x}" cy="${y - 44}" r="${day ? 5 : 13}" fill="#fff3b0" opacity="${day ? .9 : .35}"/><circle cx="${x}" cy="${y - 44}" r="5" fill="#fff8d6"/>`; }
+function benchArt(x, y) { return `<g class="shd" transform="translate(0 3)"><rect x="${x - 18}" y="${y - 14}" width="36" height="12" rx="3" fill="#000"/></g><rect x="${x - 18}" y="${y - 6}" width="36" height="5" rx="2.5" fill="#d9c4a6"/><rect x="${x - 18}" y="${y - 16}" width="36" height="5" rx="2.5" fill="#e8d6ba"/><rect x="${x - 15}" y="${y - 2}" width="3" height="8" fill="#8a6a50"/><rect x="${x + 12}" y="${y - 2}" width="3" height="8" fill="#8a6a50"/>`; }
+function windmillArt(x, y, se) {
+  const snow = se === 'winter';
+  let d = `<path d="M${x - 26} ${y} L${x - 16} ${y - 90} L${x + 16} ${y - 90} L${x + 26} ${y}Z" fill="#fff4e6"/><path d="M${x - 20} ${y - 94} L${x} ${y - 116} L${x + 20} ${y - 94}Z" fill="${snow ? '#ffffff' : '#e2557e'}"/><rect x="${x - 7}" y="${y - 26}" width="14" height="26" rx="7" fill="#8a5a3c"/><circle cx="${x}" cy="${y - 60}" r="6" fill="#8ecbff" stroke="#fff" stroke-width="2"/>`;
+  for (let i = 0; i < 4; i++) d += `<g transform="rotate(${20 + i * 90} ${x} ${y - 94})"><path d="M${x} ${y - 94} L${x - 8} ${y - 160} L${x + 8} ${y - 160}Z" fill="#fff" stroke="#d9c4e8" stroke-width="2"/><path d="M${x - 5} ${y - 120} H${x + 5} M${x - 6} ${y - 140} H${x + 6}" stroke="#d9c4e8" stroke-width="1.5"/></g>`;
+  return `<g class="shd" transform="translate(0 5)"><path d="M${x - 26} ${y} L${x - 16} ${y - 90} L${x + 16} ${y - 90} L${x + 26} ${y}Z" fill="#000"/></g>` + d + `<circle cx="${x}" cy="${y - 94}" r="6" fill="#5a4a7a"/>`;
+}
+function lighthouseArt(x, y, day) {
+  let d = `<g class="shd" transform="translate(0 5)"><path d="M${x - 20} ${y} L${x - 12} ${y - 110} L${x + 12} ${y - 110} L${x + 20} ${y}Z" fill="#000"/></g>`;
+  d += `<path d="M${x - 20} ${y} L${x - 12} ${y - 110} L${x + 12} ${y - 110} L${x + 20} ${y}Z" fill="#fff"/>`;
+  [0, 1, 2].forEach(i => d += `<path d="M${x - 19 + i * 2.6} ${y - 14 - i * 32} L${x - 17 + i * 2.6} ${y - 30 - i * 32} L${x + 17 - i * 2.6} ${y - 30 - i * 32} L${x + 19 - i * 2.6} ${y - 14 - i * 32}Z" fill="#ff7aa8"/>`);
+  d += `<rect x="${x - 16}" y="${y - 118}" width="32" height="8" rx="2" fill="#5a4a7a"/><rect x="${x - 10}" y="${y - 136}" width="20" height="18" rx="3" fill="#fff3b0"/><path d="M${x - 13} ${y - 136} L${x} ${y - 152} L${x + 13} ${y - 136}Z" fill="#e2557e"/>`;
+  if (!day) d += `<path d="M${x} ${y - 127} L${x - 120} ${y - 150} L${x - 120} ${y - 104}Z" fill="#fff3b0" opacity=".18"/><circle cx="${x}" cy="${y - 127}" r="20" fill="#fff3b0" opacity=".35"/>`;
+  return d;
+}
+function sceneryItems(se, day) {
+  const R = rnd(77), it = [];
+  const trees = [[96, 616, .9], [148, 652, .75], [900, 612, .85], [846, 650, .7], [120, 900, 1], [176, 948, .8], [880, 900, .95], [826, 950, .8], [378, 940, .8], [622, 940, .8], [340, 1120, .85], [660, 1120, .85], [430, 1150, .65], [570, 1150, .65], [395, 720, .6], [605, 720, .6]];
+  trees.forEach(([x, y, k]) => it.push({ y, html: treeArt(x, y, k, se, R) }));
+  [[500, 952], [300, 900], [700, 900], [500, 1160]].forEach(([x, y]) => it.push({ y, html: flowerBed(x, y, se, R) }));
+  [[360, 780], [640, 780], [372, 980], [628, 980], [500, 930]].forEach(([x, y]) => it.push({ y, html: lampArt(x, y, day) }));
+  [[440, 760], [560, 760], [130, 1000], [870, 1000]].forEach(([x, y]) => it.push({ y, html: benchArt(x, y) }));
+  it.push({ y: 720, html: windmillArt(70, 720, se) });
+  it.push({ y: 730, html: lighthouseArt(935, 730, day) });
+  return it;
+}
 const PAIR_LINES = ['Cùng cố gắng nha! 💪', 'Gặp cậu vui ghê! 💕', 'Hôm nay tập tới đâu rồi?', 'Chung kết cùng toả sáng nhé ✨', 'Cậu xinh quá đi! 🥰', 'Đi chơi tiếp không? 🎈'];
 function placeSVG(p, day) {
   const x = p.x, y = p.y, pc = (d, f) => `<g class="shd" transform="translate(0 4)">${d}</g>${d}`;
@@ -559,6 +674,35 @@ function placeSVG(p, day) {
     const tbl = (tx, ty, c) => pc(`<path d="M${tx} ${ty - 34} V${ty}" stroke="#8a6a50" stroke-width="2.5"/><path d="M${tx - 22} ${ty - 30} Q${tx} ${ty - 48} ${tx + 22} ${ty - 30}Z" fill="${c}"/><ellipse cx="${tx}" cy="${ty}" rx="16" ry="5" fill="#fff"/><circle cx="${tx - 20}" cy="${ty + 6}" r="5" fill="#f3d48a"/><circle cx="${tx + 20}" cy="${ty + 6}" r="5" fill="#f3d48a"/>`);
     s += tbl(x - 86, y + 18, '#8ecbff') + tbl(x + 86, y + 16, '#c79bff');
   }
+  if (p.id === 'stage') {
+    s += `<ellipse cx="${x}" cy="${y + 8}" rx="122" ry="50" fill="#efe4ff"/><ellipse cx="${x}" cy="${y + 8}" rx="122" ry="50" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 7"/>`;
+    let k = `<path d="M${x - 80} ${y - 6} h160 v14 h-160z" fill="#7a5fd0"/><ellipse cx="${x}" cy="${y - 6}" rx="80" ry="16" fill="#c9b2ff"/><ellipse cx="${x}" cy="${y - 8}" rx="72" ry="12" fill="#f4eeff"/>`;
+    k += `<path d="M${x - 78} ${y - 8} V${y - 92} Q${x} ${y - 128} ${x + 78} ${y - 92} V${y - 8}" fill="none" stroke="#f3d48a" stroke-width="7"/>`;
+    k += `<path d="M${x - 74} ${y - 90} Q${x - 50} ${y - 60} ${x - 60} ${y - 12} L${x - 74} ${y - 12}Z" fill="#e2557e"/><path d="M${x + 74} ${y - 90} Q${x + 50} ${y - 60} ${x + 60} ${y - 12} L${x + 74} ${y - 12}Z" fill="#e2557e"/>`;
+    k += `<path d="M${x - 74} ${y - 92} Q${x} ${y - 70} ${x + 74} ${y - 92} Q${x} ${y - 122} ${x - 74} ${y - 92}Z" fill="#ff8fc0"/>` + star5(x, y - 112, 11, '#ffd95a', '#fff6c8', 0);
+    k += `<path d="M${x} ${y - 10} V${y - 44}" stroke="#4a3a6a" stroke-width="2.5"/><ellipse cx="${x}" cy="${y - 47}" rx="4" ry="5.5" fill="#4a3a6a"/>`;
+    k += `<path d="M${x - 50} ${y - 80} L${x - 24} ${y - 10} L${x - 4} ${y - 10}Z" fill="#fff3b0" opacity="${day ? .25 : .45}"/><path d="M${x + 50} ${y - 80} L${x + 24} ${y - 10} L${x + 4} ${y - 10}Z" fill="#fff3b0" opacity="${day ? .25 : .45}"/>`;
+    s += pc(k);
+    for (let i = 0; i < 6; i++) s += `<circle cx="${x - 60 + i * 24}" cy="${y + 24 + (i % 2) * 6}" r="5" fill="${['#ff9fc4', '#8ecbff', '#fff3a8'][i % 3]}"/>`;
+  } else if (p.id === 'ferris') {
+    s += `<ellipse cx="${x}" cy="${y + 8}" rx="118" ry="46" fill="#ffe9f6"/><ellipse cx="${x}" cy="${y + 8}" rx="118" ry="46" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+    const wy = y - 92, R0 = 70;
+    let k = `<path d="M${x - 40} ${y} L${x} ${wy} L${x + 40} ${y}" stroke="#b9a6e0" stroke-width="7" fill="none" stroke-linejoin="round"/><circle cx="${x}" cy="${wy}" r="${R0}" fill="none" stroke="#f3d48a" stroke-width="5"/><circle cx="${x}" cy="${wy}" r="${R0 - 12}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7"/>`;
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, x2 = x + Math.cos(a) * R0, y2 = wy + Math.sin(a) * R0; k += `<path d="M${x} ${wy} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#fff" stroke-width="1.6" opacity=".8"/>`; k += `<rect x="${(x2 - 9).toFixed(1)}" y="${(y2 + 2).toFixed(1)}" width="18" height="14" rx="4" fill="${['#ff8fc0', '#8ecbff', '#fff3a8', '#9fe6c2', '#c79bff'][i % 5]}" stroke="#fff" stroke-width="1.5"/>`; }
+    k += `<circle cx="${x}" cy="${wy}" r="9" fill="#fff3a8" stroke="#f3d48a" stroke-width="3"/>` + star5(x, wy, 5, '#ffd95a', '#fff', 1);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; k += `<circle cx="${(x + Math.cos(a) * (R0 + 1)).toFixed(1)}" cy="${(wy + Math.sin(a) * (R0 + 1)).toFixed(1)}" r="2.4" fill="#fff8d6"/>`; }
+    s += pc(k);
+    s += `<rect x="${x - 24}" y="${y - 6}" width="48" height="16" rx="4" fill="#7a5fd0"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff3b0" font-family="Be Vietnam Pro,sans-serif">VÉ</text>`;
+  } else if (p.id === 'lake') {
+    const wc = season() === 'winter' ? ['#cfe6ff', '#e8f4ff'] : day ? ['#6fc8f5', '#9fe0ff'] : ['#4fa8e6', '#7fc8f2'];
+    s += `<ellipse cx="${x}" cy="${y + 10}" rx="124" ry="52" fill="#b8d8c8"/><ellipse cx="${x}" cy="${y + 8}" rx="112" ry="44" fill="${wc[0]}"/><ellipse cx="${x - 20}" cy="${y + 2}" rx="70" ry="22" fill="${wc[1]}" opacity=".6"/>`;
+    for (let i = 0; i < 5; i++) s += `<path d="M${x - 70 + i * 32} ${y + 14 + (i % 2) * 10} q6 -4 12 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".8"/>`;
+    [[x - 70, y + 20], [x + 66, y + 24], [x + 84, y - 4]].forEach(([lx, ly]) => s += `<ellipse cx="${lx}" cy="${ly}" rx="10" ry="4.5" fill="#4fbf8f"/><circle cx="${lx + 3}" cy="${ly - 2}" r="2.6" fill="#ffb3d6"/>`);
+    let k = `<path d="M${x + 10} ${y + 4} q22 10 44 0 l-4 10 q-18 6 -36 0z" fill="#fff"/><path d="M${x + 16} ${y + 4} q2 -26 14 -30 q10 -2 8 10 q-2 6 -8 6" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M${x + 38} ${y - 16} l7 2 l-7 3z" fill="#ffb03a"/><circle cx="${x + 34}" cy="${y - 19}" r="1.5" fill="#2a1420"/><path d="M${x + 24} ${y} q10 -10 22 -4" stroke="#ffd0e6" stroke-width="5" fill="none"/>`;
+    k += `<path d="M${x - 120} ${y - 4} h70 v8 h-70z" fill="#c9a07a"/>${[0, 1, 2, 3].map(i => `<rect x="${x - 116 + i * 20}" y="${y + 4}" width="4" height="12" fill="#8a6a50"/>`).join('')}`;
+    s += pc(k);
+    for (let i = 0; i < 4; i++) s += `<path d="M${x + 96 + i * 5} ${y + 24} q-2 -18 2 -30" stroke="#5fa86a" stroke-width="2.4" fill="none"/><ellipse cx="${x + 98 + i * 5}" cy="${y - 4}" rx="2.2" ry="5" fill="#8a5a3c"/>`;
+  }
   s += `<g><rect x="${x - 66}" y="${y + 44}" width="132" height="24" rx="12" fill="#12052e" opacity=".3"/><rect x="${x - 66}" y="${y + 41}" width="132" height="24" rx="12" fill="#fffdfb"/><text x="${x}" y="${y + 58}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="12.5" fill="#2b1450">${p.name}</text></g>`;
   return `<g class="place" data-p="${p.id}">${s}</g>`;
 }
@@ -566,8 +710,8 @@ function gardenPos(i, n) { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / n; 
 function islandSVG() {
   const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night;
   const R = rnd(2026), cx = IW.cx, cy = IW.cy, icy = IW.icy, IRX = IW.rx, IRY = IW.ry, day = pd === 'day' || pd === 'dawn';
-  const GR = day ? ['#c4f0d8', '#86d3ae', '#4fae8c'] : ['#8fe0c8', '#4fb39e', '#2a7f80'];
-  let s = `<svg class="isl-base" viewBox="0 50 1000 1040" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
+  const SE = season(now), GR = { spring: ['#e2f8e6', '#a6e0bb', '#6cc095'], summer: ['#c4f0d8', '#86d3ae', '#4fae8c'], autumn: ['#f8e0a8', '#e0b266', '#bb843f'], winter: ['#ffffff', '#e2e8fc', '#b6c0ec'] }[SE];
+  let s = `<svg class="isl-base" viewBox="-20 40 1040 1260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
   s += `<defs>
     <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
     <radialGradient id="iunder"><stop offset="0" stop-color="#d9a6ff" stop-opacity=".6"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient>
@@ -578,10 +722,10 @@ function islandSVG() {
     <linearGradient id="ipath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#f3d9ff"/></linearGradient>
     <linearGradient id="ipet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6f0"/><stop offset=".6" stop-color="#d9a6ff"/><stop offset="1" stop-color="#9a6ae0"/></linearGradient>
     <linearGradient id="ipet2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffc2e6"/></linearGradient>
-    <radialGradient id="ifade" cx="50%" cy="52%" r="60%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="imask"><rect width="1000" height="1100" fill="url(#ifade)"/></mask></defs>`;
-  s += `<g mask="url(#imask)"><g transform="scale(2.5 2.4)">${skySVG(pd, R, 'I', 300)}</g></g>`;
-  s += `<ellipse cx="${cx}" cy="${icy + 30}" rx="600" ry="440" fill="url(#iback)"/>`;
-  s += `<ellipse cx="${cx}" cy="${icy + 360}" rx="340" ry="90" fill="url(#iunder)"/>`;
+    <radialGradient id="ifade" cx="50%" cy="52%" r="60%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="imask"><rect x="-20" width="1040" height="1320" fill="url(#ifade)"/></mask></defs>`;
+  s += `<g mask="url(#imask)"><g transform="translate(-20 0) scale(2.6 3)">${skySVG(pd, R, 'I', 300)}</g></g>`;
+  s += `<ellipse cx="${cx}" cy="${icy + 30}" rx="680" ry="580" fill="url(#iback)"/>`;
+  s += `<ellipse cx="${cx}" cy="${icy + 470}" rx="380" ry="100" fill="url(#iunder)"/>`;
   // các tầng đảo xếp chồng (kiểu bánh kem)
   const disc = (ty, rx, ry, h, k) => {
     const side = `M${cx - rx} ${ty} A${rx} ${ry} 0 0 0 ${cx + rx} ${ty} L${cx + rx} ${ty + h} A${rx} ${ry} 0 0 1 ${cx - rx} ${ty + h}Z`;
@@ -590,14 +734,14 @@ function islandSVG() {
     for (let i = 0; i < k; i++) { const t = (i + .5) / k, a = Math.PI * t, x = cx - Math.cos(a) * rx * .97, y = ty + Math.sin(a) * ry + h * (.35 + (i % 2) * .3); d += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#ffe7a3" opacity=".25"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff6d8"/>`; }
     return d;
   };
-  s += disc(icy + 190, 250, 120, 46, 7) + `<ellipse cx="${cx}" cy="${icy + 190}" rx="250" ry="120" fill="#7a5fd0"/>`;
-  s += disc(icy + 96, 370, 214, 48, 10) + `<ellipse cx="${cx}" cy="${icy + 96}" rx="370" ry="214" fill="#8a6ee0"/>`;
-  s += disc(icy, IRX, IRY, 52, 14);
+  s += disc(icy + 250, 290, 150, 46, 8) + `<ellipse cx="${cx}" cy="${icy + 250}" rx="290" ry="150" fill="#7a5fd0"/>`;
+  s += disc(icy + 125, 420, 290, 50, 11) + `<ellipse cx="${cx}" cy="${icy + 125}" rx="420" ry="290" fill="#8a6ee0"/>`;
+  s += disc(icy, IRX, IRY, 56, 16);
   // pha lê treo dưới đảo
-  [[-190, 960, '#8ee8f5', 30], [-80, 1016, '#e3a6ff', 38], [50, 1026, '#ffd6f0', 34], [170, 970, '#8ee8f5', 28], [110, 1000, '#fff3c4', 22], [-140, 994, '#c9b2ff', 24]].forEach(([dx, y, c, h]) => {
+  [[-210, 1150, '#8ee8f5', 30], [-90, 1206, '#e3a6ff', 38], [50, 1216, '#ffd6f0', 34], [190, 1160, '#8ee8f5', 28], [120, 1190, '#fff3c4', 22], [-150, 1184, '#c9b2ff', 24]].forEach(([dx, y, c, h]) => {
     s += `<circle cx="${cx + dx}" cy="${y + h * .4}" r="${h * .9}" fill="${c}" opacity=".22"/><path d="M${cx + dx - 9} ${y - 10} L${cx + dx + 9} ${y - 10} L${cx + dx} ${y + h}Z" fill="${c}"/><path d="M${cx + dx - 9} ${y - 10} L${cx + dx} ${y - 10} L${cx + dx} ${y + h}Z" fill="#fff" opacity=".45"/>`;
   });
-  s += `<g opacity=".95">${cloud(170, 1010, 1.8, P.cloud[0])}${cloud(820, 985, 1.5, P.cloud[1])}${cloud(500, 1070, 2, P.cloud[0])}</g>`;
+  s += `<g opacity=".95">${cloud(150, 1200, 1.9, P.cloud[0])}${cloud(860, 1170, 1.6, P.cloud[1])}${cloud(500, 1260, 2.1, P.cloud[0])}</g>`;
   // mặt đảo
   s += `<ellipse cx="${cx}" cy="${icy}" rx="${IRX}" ry="${IRY}" fill="url(#itop)"/>`;
   s += `<ellipse cx="${cx}" cy="${icy}" rx="${IRX - 4}" ry="${IRY - 4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>`;
@@ -607,7 +751,7 @@ function islandSVG() {
   // vị trí 8 khu vườn
   const gs = S.gardens.filter(g => TS[g.sbd]);
   const pos = gs.map((g, i) => Object.assign({ g }, gardenPos(i, gs.length)));
-  PLACES.forEach(p => s += `<path d="M${cx} ${cy + 30} Q${(cx + p.x) / 2} ${(cy + p.y) / 2 + 40} ${p.x} ${p.y}" stroke="#fff3c4" stroke-opacity=".3" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M${cx} ${cy + 30} Q${(cx + p.x) / 2} ${(cy + p.y) / 2 + 40} ${p.x} ${p.y}" stroke="#fff8e6" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="2 16" opacity=".9"/>`);
+  PLACES.forEach(p => { const f = p.from ? PLACES.find(q => q.id === p.from) : null, ax = f ? f.x : cx, ay = f ? f.y + 30 : cy + 30; s += `<path d="M${ax} ${ay} Q${(ax + p.x) / 2} ${(ay + p.y) / 2 + 30} ${p.x} ${p.y}" stroke="#fff3c4" stroke-opacity=".3" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M${ax} ${ay} Q${(ax + p.x) / 2} ${(ay + p.y) / 2 + 30} ${p.x} ${p.y}" stroke="#fff8e6" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="2 16" opacity=".9"/>`; });
   // lối đi phát sáng
   pos.forEach(p => s += `<path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#fff3c4" stroke-opacity=".25" stroke-width="30" stroke-linecap="round"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#3a2a8a" stroke-opacity=".25" stroke-width="18" stroke-linecap="round" transform="translate(0 3)"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="url(#ipath)" stroke-width="16" stroke-linecap="round"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 14" stroke-linecap="round" opacity=".9"/>`);
   // đài sen pha lê ở giữa (Tháp Sao)
@@ -623,7 +767,7 @@ function islandSVG() {
   lotus += `<g transform="translate(${cx - 86} ${cy - 54}) scale(.34)">${window.CHIBI.mi('happy')}</g>`;
   lotus += `<rect x="${cx - 70}" y="${cy + 25}" width="140" height="30" rx="15" fill="#3a2a8a" opacity=".35"/><rect x="${cx - 70}" y="${cy + 22}" width="140" height="30" rx="15" fill="#fffdfb"/><text x="${cx}" y="${cy + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="15" fill="#2b1450">✦ Tháp Sao MIRAE</text>`;
   const center = `<g id="isMi" style="cursor:pointer">${lotus}</g>`;
-  const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }], PLACES.map(p => ({ y: p.y, html: placeSVG(p, day) }))).sort((a, b) => a.y - b.y);
+  const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }], PLACES.map(p => ({ y: p.y, html: placeSVG(p, day) })), sceneryItems(SE, day)).sort((a, b) => a.y - b.y);
   s += items.map(i => i.html).join('');
   s += `</svg>`;
   return s;
@@ -657,7 +801,7 @@ function statusTag(g, now, cond, st) {
 /* ---------- chuyển động trên đảo: nhân vật đi dạo, pháo hoa, camera ---------- */
 const WALK_LINES = ['Đi đọc lời chúc nè! 💌', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
 const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [], TAGS = [], camDirty = true;
-const CAM_FULL = [0, 50, 1000, 1040];
+const CAM_FULL = [-20, 40, 1040, 1260];
 function islandKey() { const now = S.now + (Date.now() - S._recv); return period(now) + '|' + S.gardens.map(g => { const c = condition(g, now); return [g.sbd, g.total, (g.hang || []).length, c.fed, JSON.stringify(g.equip || '')].join(','); }).join(';'); }
 /* Lớp HTML cho nhân vật & nhãn: trình duyệt chỉ dịch chuyển (GPU), không phải vẽ lại cả đảo */
 function islandLayersHTML() {
@@ -686,12 +830,34 @@ let CSPR = null, RSPR = null, GLSPR = null;
 function cloudSprite() { if (CSPR) return CSPR; const c = document.createElement('canvas'); c.width = 180; c.height = 80; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.95)'; [[50, 50, 26], [82, 38, 32], [118, 46, 26], [140, 56, 18], [30, 60, 16]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 6.3); x.fill(); }); x.fillRect(30, 50, 115, 24); x.fillStyle = 'rgba(210,225,255,.55)'; x.fillRect(30, 66, 115, 8); return CSPR = c; }
 function raySprite() { if (RSPR) return RSPR; const c = document.createElement('canvas'); c.width = c.height = 360; const x = c.getContext('2d'), g = x.createRadialGradient(180, 180, 10, 180, 180, 180); g.addColorStop(0, 'rgba(255,248,200,.9)'); g.addColorStop(1, 'rgba(255,248,200,0)'); x.fillStyle = g; x.translate(180, 180); for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(-14, -180); x.lineTo(14, -180); x.closePath(); x.fill(); } return RSPR = c; }
 function glintSprite() { if (GLSPR) return GLSPR; const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.translate(20, 20); x.beginPath(); for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.moveTo(0, 0); x.quadraticCurveTo(2, -2, 0, -19); x.quadraticCurveTo(-2, -2, 0, 0); } x.fill(); const g = x.createRadialGradient(0, 0, 0, 0, 0, 8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-8, -8, 16, 16); return GLSPR = c; }
+const FSPR = {};
+function fallSprite(kind, c) {
+  const key = kind + c; if (FSPR[key]) return FSPR[key];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); x.translate(24, 24);
+  if (kind === 'petal') { x.fillStyle = ['#ffc2dc', '#ffd6e8', '#ffb0cf'][c]; x.beginPath(); x.moveTo(0, -18); x.bezierCurveTo(16, -12, 14, 12, 0, 18); x.bezierCurveTo(-14, 12, -16, -12, 0, -18); x.fill(); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(-4, -4, 4, 8, -.4, 0, 6.3); x.fill(); }
+  else if (kind === 'leaf') { x.fillStyle = ['#ff8a3d', '#e2552e', '#f2b134'][c]; x.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * .62, r = i % 2 ? 13 : 20; x.lineTo(Math.cos(a) * r, Math.sin(a) * r + 4); x.lineTo(Math.cos(a + .31) * 8, Math.sin(a + .31) * 8 + 4); } x.lineTo(0, 14); x.closePath(); x.fill(); x.strokeStyle = 'rgba(120,50,20,.6)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, 20); x.lineTo(0, -10); x.stroke(); }
+  else if (kind === 'snow') { const g = x.createRadialGradient(0, 0, 0, 0, 0, 22); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 22, 0, 6.3); x.fill(); }
+  else { x.fillStyle = ['#ffd0ec', '#cfe8ff', '#fff3a8'][c]; [[-1, 1], [1, 1]].forEach(([sx]) => { x.beginPath(); x.ellipse(sx * 9, -4, 10, 13, sx * .5, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(sx * 7, 9, 7, 8, sx * .3, 0, 6.3); x.fill(); }); x.fillStyle = '#4a3a6a'; x.fillRect(-1.5, -12, 3, 24); }
+  return FSPR[key] = cv;
+}
 function skyFx(x, w, h, now, dt, st, sun, cy0, ra) {
   const t = now / 1000, pd = period(S ? S.now + (Date.now() - S._recv) : Date.now()), day = pd === 'day' || pd === 'dawn';
   if (day) {
     const rs = Math.min(w, h) * .55; x.save(); x.globalAlpha = (ra || .28) + .06 * Math.sin(t * .8); x.translate(w * sun[0], h * sun[1]); x.rotate(t * .06); x.drawImage(raySprite(), -rs, -rs, rs * 2, rs * 2); x.restore();
     if (!st.cl) st.cl = Array.from({ length: 4 }, (_, i) => ({ x: Math.random() * w, y: h * ((cy0 || .06) + i * (cy0 ? .025 : .07) + Math.random() * .03), s: .45 + Math.random() * .5, v: 6 + Math.random() * 10 }));
     for (const c of st.cl) { c.x += c.v * dt; const cw = 180 * c.s * Math.max(.6, w / 900); if (c.x > w + 20) c.x = -cw - 20; x.globalAlpha = .55 + c.s * .3; x.drawImage(cloudSprite(), c.x, c.y, cw, cw * .44); }
+  }
+  // hạt rơi theo mùa: hoa đào (xuân), lá phong (thu), tuyết (đông), bướm nhỏ (hạ)
+  const se = season(), kind = { spring: 'petal', autumn: 'leaf', winter: 'snow', summer: 'fly' }[se];
+  if (!st.fall || st.fall.kind !== kind) { const n = kind === 'snow' ? 46 : kind === 'fly' ? 8 : 26; st.fall = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, v: .4 + Math.random() * .8, ph: Math.random() * 6.3, r: Math.random() * 6.3, z: .6 + Math.random() * .8, c: Math.floor(Math.random() * 3) })); st.fall.kind = kind; }
+  const sc = Math.max(.7, Math.min(1.6, w / 700));
+  for (const p of st.fall) {
+    if (kind === 'fly') { p.x += Math.cos(t * .7 + p.ph) * 30 * dt; p.y += Math.sin(t * 1.3 + p.ph * 2) * 22 * dt; if (p.x < -20) p.x = w + 10; if (p.x > w + 20) p.x = -10; if (p.y < h * .2) p.y = h * .2; if (p.y > h * .9) p.y = h * .9; }
+    else { const sp = kind === 'snow' ? 26 : 34; p.y += (sp + 22 * p.v) * dt * sc; p.x += (Math.sin(t * (kind === 'snow' ? .8 : 1.4) + p.ph) * (kind === 'snow' ? 10 : 22) + (kind === 'snow' ? 0 : 8)) * dt * sc; p.r += (kind === 'snow' ? 0 : 1.6 * p.v) * dt; if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; } if (p.x > w + 14) p.x = -10; }
+    const z = (kind === 'snow' ? 7 : kind === 'fly' ? 16 : 13) * p.z * sc;
+    x.save(); x.globalAlpha = kind === 'snow' ? .9 : kind === 'fly' ? .95 : .85; x.translate(p.x, p.y);
+    if (kind === 'fly') x.scale(Math.abs(Math.sin(t * 9 + p.ph)) * .7 + .3, 1); else x.rotate(p.r);
+    x.drawImage(fallSprite(kind, p.c), -z / 2, -z / 2, z, z); x.restore();
   }
   // lấp lánh: ngôi sao 4 cánh loé lên rồi tắt
   st.gl = st.gl || []; if (now > (st.nextGl || 0)) { st.nextGl = now + (day ? 260 : 160) + Math.random() * 220; st.gl.push({ x: w * (.1 + Math.random() * .8), y: h * (.15 + Math.random() * .7), t0: now, z: 8 + Math.random() * 12 }); }
@@ -951,7 +1117,7 @@ function gardenFx() {
   sc.appendChild(GFX.c);
   const r = sc.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
   if (GFX.w !== r.width) { GFX.w = r.width; GFX.h = r.height; GFX.c.width = r.width * d; GFX.c.height = r.height * d; GFX.x.setTransform(d, 0, 0, d, 0, 0); GFX.p = Array.from({ length: 26 }, () => mote(r.width, r.height, true)); }
-  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; if (now - (GFX.t || 0) < 30) { GFX.raf = requestAnimationFrame(loop); return; } const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h); skyFx(x, w, h, now, dt, GFX, [.86, .16]);
+  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; if (now - (GFX.t || 0) < 30) { GFX.raf = requestAnimationFrame(loop); return; } const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h); skyFx(x, w, h, now, dt, GFX, [.86, .16], 0, .16);
     for (const p of GFX.p) { p.y -= p.vy * dt * .7; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .3; if (p.y < -10) Object.assign(p, mote(w, h, false)); const a = .3 + .7 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2); x.globalAlpha = a; if (p.k) { x.fillStyle = `rgb(${p.c})`; starPath(x, p, p.r * 2.4); } else { const z = p.r * 8; x.drawImage(sprite(p.c), p.x - z / 2, p.y - z / 2, z, z); } } x.globalAlpha = 1;
     GFX.raf = requestAnimationFrame(loop); }; GFX.raf = requestAnimationFrame(loop); }
 }
@@ -959,7 +1125,7 @@ function gardenFx() {
 /* ---------- cửa hàng & tủ đồ ---------- */
 let shopTab = 'decor', shopPrevEq = null, shopSel = '';
 function tsPreview() { return shopPrevEq && $('mShop').classList.contains('on') ? { equip: shopPrevEq } : null; }
-function cloneEq(g) { const e = equipOf(g); return { decor: Object.assign({}, e.decor), outfit: e.outfit, head: e.head, hand: e.hand, back: e.back, pos: JSON.parse(JSON.stringify(e.pos || {})), look: Object.assign({}, e.look) }; }
+function cloneEq(g) { const e = equipOf(g); return { decor: Object.assign({}, e.decor), outfit: e.outfit, head: e.head, hand: e.hand, back: e.back, bg: e.bg, pos: JSON.parse(JSON.stringify(e.pos || {})), look: Object.assign({}, e.look) }; }
 function isOn(eq, it) { return it.kind === 'decor' ? eq.decor[it.slot] === it.id : eq[it.slot] === it.id; }
 function setOn(eq, it, on) {
   if (it.kind === 'decor') { if (on) eq.decor[it.slot] = it.id; else eq.decor[it.slot] = ''; }
@@ -1025,7 +1191,7 @@ function renderShop() {
   const { st } = stageOf(g.total), owned = g.owned || [], eq = cloneEq(g);
   $('shopCoins').textContent = '⭐ ' + (g.coins || 0) + ' xu';
   const selIt = shopSel && window.SHOP.by[shopSel];
-  const pv = shopTab === 'arrange' ? 'full' : selIt && /^sky|garland/.test(selIt.slot) ? 'top' : true;
+  const pv = shopTab === 'arrange' || shopTab === 'bg' ? 'full' : selIt && /^sky|garland/.test(selIt.slot) ? 'top' : true;
   $('shopPrev').classList.toggle('arr', shopTab === 'arrange');
   $('shopPrev').innerHTML = sceneSVG(g, { big: true, prev: pv, equip: shopPrevEq, ex: 'happy' });
   if (shopTab === 'arrange') { renderArrange(g); return; }
@@ -1043,7 +1209,8 @@ async function shopClick(id) {
   const eq = cloneEq(g);
   if (shopSel !== id) { // lần chạm đầu: xem thử
     shopSel = id; shopPrevEq = cloneEq(g); setOn(shopPrevEq, it, true); renderShop(); window.SOUND && SOUND.play('click');
-    if (!own) toast(it.st > st ? `Món này mở khi cây ${STAGES[it.st].toLowerCase()} – đang xem thử thôi nha` : `Xem thử ${it.name} – chạm lần nữa để mua (⭐ ${it.price})`, 2600);
+    if (it.kind === 'bg') toast(isOn(eq, it) ? 'Đang dùng phông nền này' : `Xem thử phông ${it.name} – chạm lần nữa để dùng (miễn phí)`, 2200);
+    else if (!own) toast(it.st > st ? `Món này mở khi cây ${STAGES[it.st].toLowerCase()} – đang xem thử thôi nha` : `Xem thử ${it.name} – chạm lần nữa để mua (⭐ ${it.price})`, 2600);
     else if (!isOn(eq, it)) toast('Chạm lần nữa để dùng món này', 1800); else toast('Chạm lần nữa để cất món này', 1800);
     return;
   }
@@ -1339,8 +1506,12 @@ $('miBtn').onclick = () => {
 $('miClose').onclick = () => $('miPanel').classList.remove('on');
 document.querySelectorAll('.cambtn[data-m]').forEach(b => b.onclick = () => { if (focusS) { focusS = ''; $('popcard').classList.remove('on'); renderMembers(); } camMode(b.dataset.m); });
 $('pauseBtn').onclick = () => { const p = document.body.classList.toggle('paused'); $('pauseBtn').textContent = p ? 'Tiếp tục' : 'Tạm dừng'; $('pauseBtn').classList.toggle('on', p); if (!p && !isoRAF) isoRAF = requestAnimationFrame(isoLoop); };
-function dnLabel() { const v = load('vs_time') || 'auto'; $('dnBtn').textContent = v === 'day' ? '☀️ Ngày' : v === 'night' ? '🌙 Đêm' : '🌗 Tự động'; }
-$('dnBtn').onclick = () => { const v = load('vs_time') || 'auto', n = v === 'auto' ? 'day' : v === 'day' ? 'night' : 'auto'; save('vs_time', n === 'auto' ? null : n); dnLabel(); renderHub._k = ''; renderHub(); toast(n === 'auto' ? 'Trời đổi theo giờ thật 🌗' : n === 'day' ? 'Chuyển sang ban ngày ☀️' : 'Chuyển sang ban đêm 🌙'); };
+function dnLabel() { const v = load('vs_season'), se = season(); $('dnBtn').textContent = `${SEASON_IC[se]} Mùa ${SEASON_NAME[se].toLowerCase()}${SEASONS.indexOf(v) < 0 ? ' · tự động' : ''}`; }
+$('dnBtn').onclick = () => {
+  const v = load('vs_season'), i = SEASONS.indexOf(v), n = i < 0 ? SEASONS[(SEASONS.indexOf(season()) + 1) % 4] : i === 3 ? null : SEASONS[i + 1];
+  save('vs_season', n); save('vs_time', null); dnLabel(); renderHub._k = ''; renderHub(); if (route) { refresh._k = ''; renderGarden(true); }
+  toast(n ? `${SEASON_IC[n]} Chuyển sang mùa ${SEASON_NAME[n].toLowerCase()}` : `${SEASON_IC[season()]} Mùa theo lịch thật`);
+};
 dnLabel();
 function sndLabel() { const b = $('sndBtn'); if (b) { const o = window.SOUND && SOUND.isOn(); b.textContent = o ? '🎵' : '🔇'; b.title = o ? 'Tắt nhạc & âm thanh' : 'Bật nhạc & âm thanh'; b.classList.toggle('off', !o); } }
 if ($('sndBtn')) { $('sndBtn').onclick = () => { SOUND.setOn(!SOUND.isOn()); sndLabel(); toast(SOUND.isOn() ? '🎵 Đã bật nhạc nền' : '🔇 Đã tắt âm thanh', 1600); }; sndLabel(); }
@@ -1379,7 +1550,7 @@ async function refresh(first) {
   // cập nhật cảnh khi trạng thái hiển thị thay đổi (giai đoạn/bọ/khát)
   if (route) { const g = gardenOf(route), key = sceneKey(g); if (key !== refresh._k) { refresh._k = key; renderGarden(); } if (g && NOTES[route] && NOTES[route]._total !== g.total) loadNotes(route); }
 }
-function sceneKey(g) { if (!g) return ''; const c = condition(g, S.now); return [g.total, JSON.stringify((g.hang || [])[0] || ''), c.bugs, c.dry, c.wet, c.fed, JSON.stringify(g.deco)].join('|'); }
+function sceneKey(g) { if (!g) return ''; const c = condition(g, S.now); return [season(S.now), g.total, JSON.stringify((g.hang || [])[0] || ''), c.bugs, c.dry, c.wet, c.fed, JSON.stringify(g.deco)].join('|'); }
 async function init() {
   setStatus();
   if (tsCode) { const r = await api({ action: 'login', code: tsCode }, true); if (r.ok) { tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco }; } else if (r.code === 'BAD_CODE') logoutTS(); }
