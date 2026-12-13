@@ -392,12 +392,13 @@ function shortName(n) { return n.length <= 15 ? n : n.split(' ').slice(-2).join(
 function islandSVG() {
   const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night, G = ISLE_G[pd] || ISLE_G.night;
   const R = rnd(2026), cx = 400, cy = 480;
-  let s = `<svg viewBox="0 0 800 860" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
+  let s = `<svg viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
   s += `<defs><filter id="ipp" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".5"/></filter>
     <filter id="iol" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="2" stdDeviation="1.5" flood-color="#12052e" flood-opacity=".55" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="iunder"><stop offset="0" stop-color="#c79bff" stop-opacity=".55"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient></defs>`;
-  s += `<g transform="scale(2 1.955)">${skySVG(pd, R, 'I', 300)}</g>`;
+    <radialGradient id="iunder"><stop offset="0" stop-color="#c79bff" stop-opacity=".55"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ifade" cx="50%" cy="52%" r="60%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="imask"><rect width="800" height="860" fill="url(#ifade)"/></mask></defs>`;
+  s += `<g mask="url(#imask)"><g transform="scale(2 1.955)">${skySVG(pd, R, 'I', 300)}</g></g>`;
   s += `<g class="isle">`;
   // ánh sáng dưới đảo + mây
   s += `<ellipse cx="${cx}" cy="760" rx="300" ry="90" fill="url(#iunder)" class="glow"/>`;
