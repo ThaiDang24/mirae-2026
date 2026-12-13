@@ -38,7 +38,6 @@ let tsInfo = null;          // {sbd,name,msg,deco}
 let left = null, limit = null;
 const DEVICE = load('vs_dev') || (() => { const d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); save('vs_dev', d); return d; })();
 let queue = [], qTimer = 0, sending = false;
-let tsDecoSel = null;
 
 function load(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -65,7 +64,7 @@ function mockDB() {
   let db = load('vs_mock');
   if (!db) {
     db = { gardens: {}, players: {}, status: 'MO' };
-    ORDER.forEach((s, i) => db.gardens[s] = { sbd: s, name: TS[s].name, lop: TS[s].lop, water: 0, fert: 0, bug: 0, total: [5, 28, 70, 150, 300, 12, 95, 210][i], lastW: Date.now() - [20, 50, 30, 10, 60, 0, 240, 25][i] * MIN, lastF: Date.now() - [99, 10, 99, 99, 15, 99, 99, 99][i] * MIN, lastB: Date.now() - [10, 100, 30, 50, 20, 0, 140, 5][i] * MIN, msg: i === 2 ? 'Cảm ơn mọi người đã ghé vườn của Chi nha! 💜' : '', deco: null, code: 'MR' + s + 'AB' });
+    ORDER.forEach((s, i) => db.gardens[s] = { sbd: s, name: TS[s].name, lop: TS[s].lop, water: 0, fert: 0, bug: 0, total: [5, 28, 70, 150, 300, 12, 95, 210][i], lastW: Date.now() - [20, 50, 30, 10, 60, 0, 240, 25][i] * MIN, lastF: Date.now() - [99, 10, 99, 99, 15, 99, 99, 99][i] * MIN, lastB: Date.now() - [10, 100, 30, 50, 20, 0, 140, 5][i] * MIN, msg: i === 2 ? 'Cảm ơn mọi người đã ghé vườn của Chi nha! 💜' : '', coins: [40, 75, 160, 230, 520, 30, 140, 300][i], owned: [[], ['kite'], ['moon', 'bench', 'cat'], ['bunting', 'swing', 'fountain', 'hoodie', 'bow'], ['planet', 'lanterns', 'windmill', 'gazebo', 'lotus', 'heartarch', 'starlamp', 'piano', 'xmastree', 'fox', 'stargown', 'crown', 'wand', 'wings', 'jars', 'petals'], [], ['tent', 'bike', 'aodai', 'flowerclip'], ['balloon', 'well', 'tulips', 'picnic', 'cake', 'dog', 'hanbok', 'beret', 'bouquet']][i], equip: [null, { decor: { skyB: 'kite' } }, { decor: { skyA: 'moon', backR: 'bench', pet: 'cat' } }, { decor: { garland: 'bunting', backL: 'swing', backR: 'fountain' }, outfit: 'hoodie', head: 'bow' }, { decor: { skyA: 'planet', garland: 'lanterns', backL: 'windmill', backR: 'gazebo', pond: 'lotus', arch: 'heartarch', post: 'starlamp', frontL: 'piano', frontR: 'xmastree', pet: 'fox', base: 'jars', path: 'petals' }, outfit: 'stargown', head: 'crown', hand: 'wand', back: 'wings' }, null, { decor: { backL: 'tent', frontL: 'bike' }, outfit: 'aodai', head: 'flowerclip' }, { decor: { skyB: 'balloon', backR: 'well', base: 'tulips', frontL: 'picnic', frontR: 'cake', pet: 'dog' }, outfit: 'hanbok', head: 'beret', hand: 'bouquet' }][i], code: 'MR' + s + 'AB' });
     save('vs_mock', db);
   }
   return db;
@@ -76,11 +75,13 @@ function mockCall(p) {
   const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 1, contestant: 3 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), now });
   if (p.action === 'state') return stateOut();
   if (p.action === 'me') { const pl = db.players[p.id]; const lim = p.id.indexOf('TS') === 0 ? 3 : 1; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim, slot: sl.name, next: sl.next }; }
-  if (p.action === 'login' || p.action === 'decor' || (p.action === 'care' && p.code)) {
+  if (p.action === 'login' || p.action === 'decor' || p.action === 'buy' || p.action === 'equip' || (p.action === 'care' && p.code)) {
     const g = ORDER.map(s => db.gardens[s]).find(x => x.code === String(p.code || '').toUpperCase());
     if (!g) return { ok: false, code: 'BAD_CODE' };
-    if (p.action === 'login') return { ok: true, sbd: g.sbd, name: g.name, msg: g.msg, deco: g.deco };
-    if (p.action === 'decor') { g.msg = String(p.msg || '').slice(0, 140); g.deco = Array.isArray(p.deco) ? p.deco : null; save('vs_mock', db); return { ok: true }; }
+    if (p.action === 'login') return { ok: true, sbd: g.sbd, name: g.name, msg: g.msg };
+    if (p.action === 'decor') { g.msg = String(p.msg || '').slice(0, 140); save('vs_mock', db); return { ok: true }; }
+    if (p.action === 'buy') { const it = window.SHOP.by[p.id]; if (!it) return { ok: false, code: 'BAD_ITEM' }; g.owned = g.owned || []; if (g.owned.indexOf(it.id) >= 0 || it.price === 0) return { ok: false, code: 'OWNED' }; if (stageOf(g.total).st < it.st) return { ok: false, code: 'LOCKED' }; if ((g.coins || 0) < it.price) return { ok: false, code: 'NO_COINS' }; g.coins -= it.price; g.owned.push(it.id); const e = g.equip || {}; e.decor = e.decor || {}; if (it.kind === 'decor') e.decor[it.slot] = it.id; else e[it.slot] = it.id; g.equip = e; save('vs_mock', db); return { ok: true, coins: g.coins, owned: g.owned, equip: g.equip }; }
+    if (p.action === 'equip') { g.equip = p.equip; save('vs_mock', db); return { ok: true, equip: g.equip }; }
     p.id = 'TS' + g.sbd;
   }
   if (p.action === 'care') {
@@ -89,9 +90,11 @@ function mockCall(p) {
     const pl = db.players[p.id] || { day, used: 0 }; if (pl.day !== day) { pl.day = day; pl.used = 0; }
     const n = Math.min(p.acts.length, lim - pl.used); if (n <= 0) return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next };
     const g = db.gardens[p.sbd];
-    p.acts.slice(0, n).forEach(a => { g[a] += 1; g.total += 1; if (a === 'water') g.lastW = now; if (a === 'fert') g.lastF = now; if (a === 'bug') g.lastB = now; });
+    const st0 = stageOf(g.total).st;
+    p.acts.slice(0, n).forEach(a => { g[a] += 1; g.total += 1; g.coins = (g.coins || 0) + 1; if (a === 'water') g.lastW = now; if (a === 'fert') g.lastF = now; if (a === 'bug') g.lastB = now; });
+    let bonus = 0; for (let k = st0 + 1; k <= stageOf(g.total).st; k++) bonus += [0, 30, 50, 80, 120][k]; g.coins += bonus;
     pl.used += n; db.players[p.id] = pl; save('vs_mock', db);
-    return { ok: true, done: n, left: lim - pl.used, limit: lim, slot: sl.name, next: sl.next, garden: Object.assign({}, g), now };
+    return { ok: true, done: n, left: lim - pl.used, limit: lim, slot: sl.name, next: sl.next, bonus, garden: Object.assign({}, g, { code: undefined }), now };
   }
   return { ok: false, code: 'BAD_REQ' };
 }
@@ -248,28 +251,81 @@ function plantSVG(g, hue, cond) {
   return s;
 }
 
-/* Nội thất trang trí */
+/* Nội thất trang trí (theo vị trí đặt) */
 function decorSVG(id, hue) {
-  const fl = hsl(hue, 90, 74);
+  const fl = hsl(hue, 90, 74), fl2 = hsl(hue, 80, 62);
+  const sp = (x, y, r, c, d) => `<path class="tw" style="animation-delay:-${d || 0}s" d="${sparkPath(x, y, r)}" fill="${c || '#fff'}"/>`;
   switch (id) {
+    /* bầu trời */
     case 'moon': return `<g><circle cx="345" cy="150" r="46" fill="#fff3c4" opacity=".12" class="glow"/><circle cx="345" cy="150" r="26" fill="#fff6d8"/><circle cx="356" cy="144" r="24" fill="#22125a" opacity=".55"/></g>`;
+    case 'comet': return `<g class="drift"><path d="M300 170 Q340 140 370 118" stroke="#cfe8ff" stroke-width="10" stroke-linecap="round" opacity=".35"/><path d="M310 164 Q340 142 370 118" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><circle cx="372" cy="116" r="9" fill="#fff6d8"/><circle cx="372" cy="116" r="18" fill="#cfe8ff" opacity=".3" class="glow"/></g>`;
+    case 'planet': return `<g class="bob2"><circle cx="345" cy="150" r="22" fill="${fl}"/><circle cx="338" cy="143" r="7" fill="#fff" opacity=".35"/><ellipse cx="345" cy="152" rx="38" ry="9" fill="none" stroke="#ffe7a3" stroke-width="4" transform="rotate(-14 345 152)"/></g>`;
+    case 'balloon': return `<g class="bob2"><path d="M62 112 C40 112 38 150 62 168 C86 150 84 112 62 112Z" fill="${fl}"/><path d="M62 112 C54 120 54 156 62 168 C70 156 70 120 62 112Z" fill="#fff3c4"/><path d="M54 166 L56 178 M70 166 L68 178" stroke="#7a5640" stroke-width="1.4"/><rect x="54" y="178" width="16" height="11" rx="2" fill="#b07a4a"/></g>`;
+    case 'kite': return `<g class="drift"><path d="M70 110 L88 132 L70 160 L52 132Z" fill="${fl}"/><path d="M70 110 V160 M52 132 H88" stroke="#fff" stroke-width="1.5"/><path d="M70 160 q-8 14 4 24 q10 10 0 24" stroke="#fff" stroke-width="1.5" fill="none"/>${[176, 192, 206].map((y, i) => `<path d="M${68 + (i % 2) * 6} ${y} l5 -3 v6z" fill="${i % 2 ? '#ffd6f0' : '#fff3c4'}"/>`).join('')}</g>`;
+    case 'whale': return `<g class="drift"><path d="M28 150 Q40 118 84 124 Q112 128 118 146 Q122 152 112 156 Q80 166 44 160 Q30 158 28 150Z" fill="#cfe2ff"/><path d="M28 150 L12 136 L16 156Z" fill="#cfe2ff"/><circle cx="104" cy="140" r="2.6" fill="#2a1440"/><path d="M60 156 q14 4 30 0" stroke="#a9c3f0" stroke-width="2" fill="none"/><path d="M92 120 q-2 -12 6 -16 M96 120 q6 -10 12 -8" stroke="#cfe8ff" stroke-width="2" fill="none"/></g>`;
+    case 'rainbow': return `<g opacity=".8">${['#ff9fb4', '#ffd36b', '#fff3a8', '#9fe6c2', '#8ecbff', '#c79bff'].map((c, i) => `<path d="M${30 + i * 7} 330 A${170 - i * 7} ${150 - i * 7} 0 0 1 ${370 - i * 7} 330" stroke="${c}" stroke-width="7" fill="none"/>`).join('')}</g>`;
     case 'lights': { let s = `<path d="M0 116 Q100 162 200 122 Q300 162 400 116" stroke="#6b5a9a" stroke-width="1.6" fill="none"/>`; for (let i = 0; i < 15; i++) { const tx = 14 + i * 26, ty = tx < 200 ? 116 + Math.sin(tx / 200 * Math.PI) * 30 : 122 + Math.sin((tx - 200) / 200 * Math.PI) * 28; s += `<circle cx="${tx}" cy="${ty + 4}" r="4" fill="${['#ffe7a3', fl, '#8ee8f5'][i % 3]}" class="tw" style="animation-delay:-${(i * .27).toFixed(2)}s"/>`; } return s; }
-    case 'arch': return `<g><path d="M182 380 V236 a80 80 0 0 1 160 0 V380" stroke="#8a6ab8" stroke-width="7" fill="none"/>${Array.from({ length: 16 }, (_, i) => { const a = Math.PI + i / 15 * Math.PI, cx = 262 + Math.cos(a) * 80, cy = 236 + Math.sin(a) * 80; return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${i % 2 ? fl : '#ffd6f0'}"/>`; }).join('')}${[262, 292, 322, 352].map(yy => `<circle cx="182" cy="${yy}" r="6" fill="${fl}"/><circle cx="342" cy="${yy + 10}" r="6" fill="#ffd6f0"/>`).join('')}</g>`;
+    case 'bunting': { let s = `<path d="M0 116 Q100 162 200 122 Q300 162 400 116" stroke="#6b5a9a" stroke-width="1.6" fill="none"/>`; for (let i = 0; i < 16; i++) { const tx = 6 + i * 25, ty = tx < 200 ? 116 + Math.sin(tx / 200 * Math.PI) * 30 : 122 + Math.sin((tx - 200) / 200 * Math.PI) * 28; s += `<path d="M${tx - 8} ${ty} h16 l-8 16z" fill="${['#ff9fb4', '#fff3a8', '#8ecbff', fl][i % 4]}"/>`; } return s; }
+    case 'lanterns': { let s = `<path d="M0 116 Q100 162 200 122 Q300 162 400 116" stroke="#6b5a9a" stroke-width="1.6" fill="none"/>`; for (let i = 0; i < 8; i++) { const tx = 24 + i * 50, ty = tx < 200 ? 116 + Math.sin(tx / 200 * Math.PI) * 30 : 122 + Math.sin((tx - 200) / 200 * Math.PI) * 28; s += `<g class="swg" style="transform-origin:${tx}px ${ty}px;animation-delay:-${i * .4}s"><path d="M${tx} ${ty} v5" stroke="#6b5a9a"/><circle cx="${tx}" cy="${ty + 14}" r="14" fill="#ffb07a" opacity=".22" class="glow"/><ellipse cx="${tx}" cy="${ty + 14}" rx="8" ry="10" fill="#ff7a5a"/><rect x="${tx - 4}" y="${ty + 3}" width="8" height="3" fill="#ffd36b"/></g>`; } return s; }
+    /* góc trái */
     case 'swing': return `<g><path d="M14 170 h44" stroke="#8a6ab8" stroke-width="6" stroke-linecap="round"/><path d="M14 170 V372 M58 170 V372" stroke="#8a6ab8" stroke-width="4"/><g class="swg" style="transform-origin:36px 172px"><path d="M24 172 V318 M48 172 V318" stroke="#d9c7ff" stroke-width="1.8"/><rect x="18" y="316" width="36" height="7" rx="3" fill="${fl}"/></g></g>`;
-    case 'pond': return `<g><ellipse cx="62" cy="362" rx="60" ry="14" fill="#2f5ca8"/><ellipse cx="62" cy="360" rx="52" ry="10" fill="#5fa8e6" opacity=".85"/><ellipse cx="40" cy="360" rx="7" ry="3" fill="#7fd6a6"/><circle cx="42" cy="358" r="2.5" fill="#ffd6f0"/>${[52, 78, 96].map((px, i) => `<path class="tw" style="animation-delay:-${i * .7}s" d="${sparkPath(px, 358 + (i % 2) * 3, 3.5)}" fill="#fff"/>`).join('')}</g>`;
-    case 'telescope': return `<g transform="translate(126 -24)"><path d="M190 328 L176 362 M190 328 L204 362 M190 328 V362" stroke="#b9a6e0" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-28 190 322)"><rect x="166" y="314" width="48" height="14" rx="6" fill="#efe6ff"/><rect x="208" y="312" width="12" height="18" rx="4" fill="${fl}"/><rect x="160" y="317" width="8" height="8" rx="2" fill="#b9a6e0"/></g></g>`;
+    case 'telescope': return `<g transform="translate(-148 -10)"><path d="M190 328 L176 362 M190 328 L204 362 M190 328 V362" stroke="#b9a6e0" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-28 190 322)"><rect x="166" y="314" width="48" height="14" rx="6" fill="#efe6ff"/><rect x="208" y="312" width="12" height="18" rx="4" fill="${fl}"/><rect x="160" y="317" width="8" height="8" rx="2" fill="#b9a6e0"/></g></g>`;
+    case 'windmill': return `<g><path d="M30 372 L36 250 h12 L54 372Z" fill="#efe6ff"/><path d="M36 300 h12 v18 h-12z" fill="${fl2}"/><path d="M34 252 l8 -12 l8 12z" fill="${fl}"/><g class="spin" style="transform-origin:42px 256px">${[0, 1, 2, 3].map(k => `<path d="M42 256 L${42 + Math.cos(k * 1.5708) * 46} ${256 + Math.sin(k * 1.5708) * 46} L${42 + Math.cos(k * 1.5708 + .35) * 40} ${256 + Math.sin(k * 1.5708 + .35) * 40}Z" fill="#fff8fd" stroke="#cbbde8"/>`).join('')}</g><circle cx="42" cy="256" r="4" fill="#8a6ab8"/></g>`;
+    case 'tent': return `<g><path d="M6 372 L46 300 L86 372Z" fill="${fl}"/><path d="M46 300 L36 372 h20Z" fill="#2b1a5a" opacity=".7"/><path d="M46 300 L56 372" stroke="#fff" stroke-width="2"/><path d="M46 300 v-10 l10 4 l-10 4" fill="#ffe7a3"/>${sp(70, 330, 4, '#fff3c4', 1)}</g>`;
+    /* góc phải */
     case 'bench': return `<g><rect x="294" y="344" width="64" height="6" rx="3" fill="#cbbde8"/><rect x="294" y="358" width="64" height="7" rx="3" fill="#b7a7d8"/><rect x="300" y="365" width="5" height="13" fill="#8e7cb8"/><rect x="347" y="365" width="5" height="13" fill="#8e7cb8"/></g>`;
+    case 'fountain': return `<g><ellipse cx="332" cy="370" rx="40" ry="11" fill="#b9a6e0"/><ellipse cx="332" cy="366" rx="34" ry="8" fill="#7fc8f0"/><rect x="327" y="332" width="10" height="34" fill="#efe6ff"/><ellipse cx="332" cy="332" rx="18" ry="5" fill="#efe6ff"/><path d="M332 330 q-14 -26 -24 -2 M332 330 q14 -26 24 -2 M332 330 v-20" stroke="#bfefff" stroke-width="3" fill="none" class="glow"/>${sp(312, 350, 3, '#fff', .3)}${sp(352, 344, 3, '#fff', 1.1)}</g>`;
+    case 'well': return `<g><ellipse cx="330" cy="372" rx="26" ry="7" fill="#9a86c8"/><path d="M304 372 v-26 h52 v26" fill="#cbbde8"/><path d="M304 346 h52" stroke="#efe6ff" stroke-width="5"/><path d="M308 346 V302 M352 346 V302" stroke="#8e7cb8" stroke-width="4"/><path d="M298 306 L330 284 L362 306Z" fill="${fl2}"/><circle cx="330" cy="358" r="14" fill="#8ee8f5" opacity=".25" class="glow"/>${sp(330, 330, 4, '#fff3c4', .5)}</g>`;
+    case 'fairyhouse': return `<g><rect x="306" y="328" width="48" height="46" rx="8" fill="#fff3dc"/><path d="M296 334 Q330 270 364 334Z" fill="#e2555e"/>${[[312, 316], [330, 300], [346, 318], [322, 326]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="4" fill="#fff"/>`).join('')}<path d="M322 374 v-18 a8 8 0 0 1 16 0 v18z" fill="#b07a4a"/><circle cx="345" cy="346" r="6" fill="#ffe7a3"/><circle cx="345" cy="346" r="12" fill="#ffe7a3" opacity=".3" class="glow"/></g>`;
+    case 'gazebo': return `<g><ellipse cx="330" cy="374" rx="44" ry="8" fill="#b9a6e0"/><path d="M294 374 V318 M366 374 V318 M318 374 V322 M342 374 V322" stroke="#efe6ff" stroke-width="4"/><path d="M284 320 Q330 262 376 320Z" fill="${fl}"/><path d="M284 320 Q330 312 376 320" stroke="#fff" stroke-width="3" fill="none"/><path d="M330 272 v-10" stroke="#efe6ff" stroke-width="3"/>${star5(330, 258, 7, '#ffd95a', '#fff6c8', 1, 'tw2')}</g>`;
+    /* hồ */
+    case 'pond': return `<g><ellipse cx="62" cy="362" rx="60" ry="14" fill="#2f5ca8"/><ellipse cx="62" cy="360" rx="52" ry="10" fill="#5fa8e6" opacity=".85"/><ellipse cx="40" cy="360" rx="7" ry="3" fill="#7fd6a6"/><circle cx="42" cy="358" r="2.5" fill="#ffd6f0"/>${[52, 78, 96].map((px, i) => `<path class="tw" style="animation-delay:-${i * .7}s" d="${sparkPath(px, 358 + (i % 2) * 3, 3.5)}" fill="#fff"/>`).join('')}</g>`;
+    case 'lotus': return `<g><ellipse cx="62" cy="362" rx="60" ry="14" fill="#2f7a8a"/><ellipse cx="62" cy="360" rx="52" ry="10" fill="#5fc0c8" opacity=".85"/>${[[34, 360], [70, 356], [92, 364]].map(([a, b], i) => `<ellipse cx="${a}" cy="${b}" rx="9" ry="3.5" fill="#6fd29a"/><path d="M${a - 5} ${b - 1} q5 -10 10 0 q-5 -4 -10 0z" fill="${i % 2 ? '#ffd6f0' : '#ff9fc4'}"/>`).join('')}</g>`;
+    /* quanh cây */
+    case 'arch': return `<g><path d="M182 380 V236 a80 80 0 0 1 160 0 V380" stroke="#8a6ab8" stroke-width="7" fill="none"/>${Array.from({ length: 16 }, (_, i) => { const a = Math.PI + i / 15 * Math.PI, cx = 262 + Math.cos(a) * 80, cy = 236 + Math.sin(a) * 80; return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${i % 2 ? fl : '#ffd6f0'}"/>`; }).join('')}${[262, 292, 322, 352].map(yy => `<circle cx="182" cy="${yy}" r="6" fill="${fl}"/><circle cx="342" cy="${yy + 10}" r="6" fill="#ffd6f0"/>`).join('')}</g>`;
+    case 'heartarch': return `<g><path d="M262 230 C232 180 172 200 186 260 C194 300 230 330 262 360 C294 330 330 300 338 260 C352 200 292 180 262 230Z" fill="none" stroke="#ff8fc0" stroke-width="8"/>${Array.from({ length: 14 }, (_, i) => { const t = i / 13, a = Math.PI * (1 + t); return `<circle cx="${(262 + Math.cos(a) * 74).toFixed(1)}" cy="${(250 + Math.sin(a) * 50).toFixed(1)}" r="5" fill="${i % 2 ? '#fff' : '#ffd6f0'}"/>`; }).join('')}<path d="M182 380 V262 M342 380 V262" stroke="#ff8fc0" stroke-width="5"/></g>`;
+    /* cột đèn */
     case 'lantern': return `<g><path d="M382 372 V286" stroke="#4a3a6a" stroke-width="4"/><path d="M382 288 h-14" stroke="#4a3a6a" stroke-width="3"/><circle cx="366" cy="304" r="24" fill="#ffb07a" opacity=".2" class="glow"/><ellipse cx="366" cy="304" rx="11" ry="14" fill="#ff8a6a"/><path d="M359 296 q7 8 0 16 M373 296 q-7 8 0 16" stroke="#e8664a" stroke-width="1.2" fill="none"/><rect x="361" y="288" width="10" height="4" fill="#c9a24a"/></g>`;
+    case 'starlamp': return `<g><path d="M378 374 V278" stroke="#efe6ff" stroke-width="5"/><ellipse cx="378" cy="374" rx="10" ry="3" fill="#cbbde8"/><circle cx="378" cy="268" r="26" fill="#ffe7a3" opacity=".3" class="glow"/>${star5(378, 268, 13, '#ffd95a', '#fff6c8', 2, 'tw2')}</g>`;
+    case 'signpost': return `<g><path d="M372 374 V300" stroke="#9a6a4a" stroke-width="5"/><rect x="340" y="296" width="56" height="24" rx="5" fill="#fff8fd" stroke="#9a6a4a" stroke-width="2"/><text x="368" y="313" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="10" fill="#c23b86">Vườn Sao</text></g>`;
+    /* gốc cây */
     case 'mushroom': return [[188, 378, .8], [346, 388, .9], [364, 394, .6]].map(([mx, my, k]) => `<g><circle cx="${mx}" cy="${my - 10 * k}" r="${16 * k}" fill="#8ee8f5" opacity=".18" class="glow"/><rect x="${mx - 3 * k}" y="${my - 10 * k}" width="${6 * k}" height="${10 * k}" rx="2" fill="#f2eaff"/><path d="M${mx - 11 * k} ${my - 9 * k} a${11 * k} ${9 * k} 0 0 1 ${22 * k} 0z" fill="#8ee8f5"/><circle cx="${mx - 4 * k}" cy="${my - 13 * k}" r="${1.8 * k}" fill="#fff"/><circle cx="${mx + 4 * k}" cy="${my - 11 * k}" r="${1.4 * k}" fill="#fff"/></g>`).join('');
-    case 'table': return `<g><ellipse cx="40" cy="398" rx="26" ry="7" fill="#efe6ff"/><rect x="37" y="398" width="6" height="22" fill="#b9a6e0"/><ellipse cx="40" cy="421" rx="12" ry="3" fill="#b9a6e0"/><rect x="30" y="388" width="10" height="9" rx="2" fill="#fff"/><path d="M40 390 q4 0 4 3 q0 3 -4 3" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M33 384 q2 -4 0 -7 M37 384 q2 -4 0 -7" stroke="#fff" stroke-width="1.2" fill="none" opacity=".6"/><circle cx="52" cy="393" r="5" fill="${fl}"/><rect x="72" y="404" width="16" height="6" rx="3" fill="#cbbde8"/><rect x="77" y="410" width="5" height="12" fill="#8e7cb8"/></g>`;
-    case 'pots': return [[204, 406, '#ffd6f0'], [290, 422, fl]].map(([px, py, c]) => `<g><path d="M${px - 11} ${py - 10} h22 l-3 16 h-16z" fill="#c98a6a"/><rect x="${px - 13}" y="${py - 13}" width="26" height="5" rx="2" fill="#e0a07e"/><circle cx="${px - 6}" cy="${py - 18}" r="5" fill="${c}"/><circle cx="${px + 5}" cy="${py - 20}" r="5.5" fill="${c}"/><circle cx="${px}" cy="${py - 25}" r="5" fill="${c}"/><circle cx="${px}" cy="${py - 20}" r="2.2" fill="#fff3b0"/></g>`).join('');
+    case 'pots': return [[204, 406, '#ffd6f0'], [312, 410, fl]].map(([px, py, c]) => `<g><path d="M${px - 11} ${py - 10} h22 l-3 16 h-16z" fill="#c98a6a"/><rect x="${px - 13}" y="${py - 13}" width="26" height="5" rx="2" fill="#e0a07e"/><circle cx="${px - 6}" cy="${py - 18}" r="5" fill="${c}"/><circle cx="${px + 5}" cy="${py - 20}" r="5.5" fill="${c}"/><circle cx="${px}" cy="${py - 25}" r="5" fill="${c}"/><circle cx="${px}" cy="${py - 20}" r="2.2" fill="#fff3b0"/></g>`).join('');
+    case 'tulips': return [196, 206, 216, 306, 316, 326].map((tx, i) => `<path d="M${tx} 404 v-14" stroke="#3f9c6a" stroke-width="2"/><path d="M${tx - 5} 390 q0 -10 5 -8 q5 -2 5 8 q-5 4 -10 0z" fill="${['#ff8fc0', '#fff3a8', fl][i % 3]}"/>`).join('');
+    case 'jars': return [[200, 404], [318, 408]].map(([jx, jy], i) => `<g><circle cx="${jx}" cy="${jy - 10}" r="16" fill="#fff3b0" opacity=".25" class="glow"/><rect x="${jx - 9}" y="${jy - 20}" width="18" height="20" rx="5" fill="rgba(220,240,255,.55)" stroke="#fff" stroke-width="1.5"/><rect x="${jx - 7}" y="${jy - 24}" width="14" height="5" rx="2" fill="#b07a4a"/>${sp(jx - 3, jy - 12, 2.5, '#fff3b0', i)}${sp(jx + 3, jy - 7, 2, '#fff3b0', i + .7)}</g>`).join('');
+    /* lối đi */
     case 'stones': return [[222, 412, 13], [244, 426, 15], [218, 438, 14]].map(([sx, sy, r]) => `<ellipse cx="${sx}" cy="${sy}" rx="${r}" ry="${r * .42}" fill="#b4a3dc"/><ellipse cx="${sx - 2}" cy="${sy - 1}" rx="${r * .6}" ry="${r * .22}" fill="#d6cbf0"/>`).join('');
+    case 'planks': return [[214, 408], [226, 420], [216, 432]].map(([px, py]) => `<rect x="${px}" y="${py}" width="38" height="9" rx="3" fill="#c99a6e" transform="rotate(-8 ${px} ${py})"/><path d="M${px + 4} ${py + 4} h30" stroke="#a8784e" stroke-width="1" transform="rotate(-8 ${px} ${py})"/>`).join('');
+    case 'petals': return Array.from({ length: 16 }, (_, i) => { const px = 206 + (i * 37 % 60), py = 396 + (i * 23 % 44); return `<ellipse cx="${px}" cy="${py}" rx="4" ry="2.4" fill="${i % 2 ? '#ffd6f0' : '#ff9fc4'}" transform="rotate(${i * 40} ${px} ${py})"/>`; }).join('');
+    /* phía trước trái */
+    case 'table': return `<g><ellipse cx="40" cy="398" rx="26" ry="7" fill="#efe6ff"/><rect x="37" y="398" width="6" height="22" fill="#b9a6e0"/><ellipse cx="40" cy="421" rx="12" ry="3" fill="#b9a6e0"/><rect x="30" y="388" width="10" height="9" rx="2" fill="#fff"/><path d="M40 390 q4 0 4 3 q0 3 -4 3" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="52" cy="393" r="5" fill="${fl}"/><rect x="72" y="404" width="16" height="6" rx="3" fill="#cbbde8"/><rect x="77" y="410" width="5" height="12" fill="#8e7cb8"/></g>`;
+    case 'picnic': return `<g><path d="M6 420 L22 392 H86 L76 420Z" fill="#fff"/>${[0, 1, 2, 3].map(k => `<path d="M${8 + k * 18} 420 L${24 + k * 16} 392" stroke="#ff8fc0" stroke-width="5" opacity=".7"/>`).join('')}<path d="M14 406 H82" stroke="#ff8fc0" stroke-width="5" opacity=".7"/><rect x="50" y="384" width="24" height="16" rx="3" fill="#c99a6e"/><path d="M52 384 q10 -12 20 0" stroke="#a8784e" stroke-width="2.5" fill="none"/><circle cx="32" cy="398" r="5" fill="#ff5a6a"/></g>`;
+    case 'piano': return `<g><path d="M8 392 h70 l6 12 h-82z" fill="#2a2440"/><rect x="8" y="382" width="70" height="12" rx="3" fill="#3a3456"/><rect x="12" y="394" width="62" height="6" fill="#fff"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${15 + i * 7.5}" y="394" width="3" height="4" fill="#2a2440"/>`).join('')}<path d="M14 404 v18 M76 404 v18" stroke="#2a2440" stroke-width="3"/><text x="70" y="378" font-size="12" fill="#ffe7a3" class="tw">♪</text></g>`;
+    case 'bike': return `<g fill="none" stroke-width="3"><circle cx="22" cy="412" r="11" stroke="#4a3a6a"/><circle cx="72" cy="412" r="11" stroke="#4a3a6a"/><path d="M22 412 L40 392 L62 392 L72 412 M40 392 L50 412 L62 392 M40 392 l-4 -8 h8 M62 392 l2 -10 h8" stroke="${fl2}"/><path d="M64 384 h12 v6 h-12z" fill="#c99a6e" stroke="none"/></g>`;
+    /* phía trước phải */
     case 'guoc': return `<g transform="translate(296 14)"><rect x="30" y="378" width="44" height="26" rx="4" fill="#d9ccf5"/><rect x="26" y="372" width="52" height="8" rx="3" fill="#efe6ff"/><ellipse cx="52" cy="360" rx="36" ry="22" fill="#cfe8ff" opacity=".25" class="glow"/><image href="img/guoc.webp" x="24" y="330" width="58" height="46"/></g>`;
+    case 'mailbox': return `<g><path d="M350 420 V392" stroke="#9a6a4a" stroke-width="5"/><path d="M332 392 v-16 a12 12 0 0 1 24 0 v16z" fill="${fl}"/><path d="M356 376 v-12 h10 v6 h-10" fill="#e2555e"/><rect x="336" y="380" width="14" height="3" rx="1" fill="#fff"/></g>`;
+    case 'cake': return `<g><rect x="326" y="400" width="44" height="18" rx="4" fill="#fff3dc"/><rect x="332" y="386" width="32" height="16" rx="4" fill="#ffd6f0"/><path d="M326 404 q11 6 22 0 q11 6 22 0" stroke="#ff8fc0" stroke-width="3" fill="none"/><rect x="346" y="374" width="4" height="12" fill="#8ecbff"/><ellipse cx="348" cy="371" rx="3" ry="5" fill="#ffd36b" class="glow"/><circle cx="340" cy="388" r="3" fill="#e2394a"/></g>`;
+    case 'crystal': return `<g><path d="M332 418 h36 l-6 -10 h-24z" fill="#9a86c8"/><circle cx="350" cy="390" r="30" fill="#c79bff" opacity=".2" class="glow"/><circle cx="350" cy="392" r="18" fill="rgba(200,180,255,.55)" stroke="#fff" stroke-width="2"/><ellipse cx="344" cy="386" rx="5" ry="7" fill="#fff" opacity=".55"/>${sp(356, 396, 4, '#fff3c4', .4)}</g>`;
+    case 'gift': return `<g><rect x="328" y="396" width="34" height="24" rx="3" fill="${fl}"/><rect x="326" y="390" width="38" height="8" rx="2" fill="${fl2}"/><path d="M345 390 v30" stroke="#fff3a8" stroke-width="5"/><path d="M345 390 q-14 -14 -16 -2 q8 4 16 2 q14 -14 16 -2 q-8 4 -16 2" fill="#fff3a8"/></g>`;
+    case 'xmastree': return `<g><path d="M346 300 L376 350 h-60Z M346 326 L382 384 h-72Z M346 354 L388 412 h-84Z" fill="#2f9a6a"/><rect x="340" y="412" width="12" height="10" fill="#7a5640"/>${star5(346, 298, 9, '#ffd95a', '#fff6c8', 0, 'tw2')}${[[332, 370, '#ff8fc0'], [362, 364, '#fff3a8'], [346, 340, '#8ecbff'], [324, 400, '#ffd36b'], [370, 396, '#ff8fc0'], [348, 386, '#fff']].map(([a, b, c], i) => `<circle cx="${a}" cy="${b}" r="3.5" fill="${c}" class="tw" style="animation-delay:-${i * .3}s"/>`).join('')}</g>`;
+    /* thú cưng */
+    case 'cat': return `<g class="petb"><ellipse cx="196" cy="428" rx="14" ry="4" fill="#12052e" opacity=".3"/><ellipse cx="196" cy="418" rx="13" ry="9" fill="#f6b56b"/><circle cx="186" cy="408" r="9" fill="#f6b56b"/><path d="M179 403 l2 -9 l6 6z M193 403 l-2 -9 l-6 6z" fill="#f6b56b"/><circle cx="183" cy="408" r="1.6" fill="#2a1420"/><circle cx="189" cy="408" r="1.6" fill="#2a1420"/><path d="M209 416 q10 -4 6 -14" stroke="#f6b56b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="186" cy="411" r="1" fill="#ff8fa0"/></g>`;
+    case 'bunny': return `<g class="petb"><ellipse cx="196" cy="428" rx="13" ry="4" fill="#12052e" opacity=".3"/><ellipse cx="196" cy="418" rx="12" ry="10" fill="#fff"/><circle cx="188" cy="406" r="8" fill="#fff"/><path d="M184 400 q-4 -16 2 -16 q4 0 2 16z M190 400 q2 -16 7 -14 q3 2 -3 15z" fill="#fff" stroke="#ffd6e6" stroke-width="1.5"/><circle cx="186" cy="406" r="1.5" fill="#2a1420"/><circle cx="208" cy="420" r="3.5" fill="#fff"/><circle cx="190" cy="409" r="1" fill="#ff8fa0"/></g>`;
+    case 'dog': return `<g class="petb"><ellipse cx="196" cy="428" rx="14" ry="4" fill="#12052e" opacity=".3"/><ellipse cx="198" cy="418" rx="13" ry="9" fill="#e9c08a"/><circle cx="186" cy="408" r="9" fill="#e9c08a"/><ellipse cx="179" cy="408" rx="4" ry="7" fill="#a8784e"/><ellipse cx="193" cy="408" rx="4" ry="7" fill="#a8784e"/><circle cx="184" cy="407" r="1.6" fill="#2a1420"/><circle cx="189" cy="407" r="1.6" fill="#2a1420"/><circle cx="186.5" cy="411" r="1.8" fill="#2a1420"/><path d="M211 414 q6 -6 4 -10" stroke="#e9c08a" stroke-width="4" fill="none" stroke-linecap="round" class="wig"/></g>`;
+    case 'chick': return `<g class="petb"><ellipse cx="194" cy="428" rx="10" ry="3" fill="#12052e" opacity=".3"/><circle cx="194" cy="416" r="10" fill="#ffe066"/><circle cx="190" cy="413" r="1.5" fill="#2a1420"/><path d="M184 416 l-5 2 l5 2z" fill="#ff9a3a"/><path d="M200 414 q6 -2 4 4" fill="#ffd23a"/><path d="M194 406 q2 -6 5 -3" stroke="#ffd23a" stroke-width="2" fill="none"/></g>`;
+    case 'fox': return `<g class="petb"><ellipse cx="196" cy="428" rx="15" ry="4" fill="#12052e" opacity=".3"/><path d="M206 422 q22 -2 14 -22 q-4 10 -14 12z" fill="#f08a3a"/><path d="M220 400 q-2 6 -6 8" stroke="#fff" stroke-width="4" stroke-linecap="round"/><ellipse cx="198" cy="418" rx="12" ry="9" fill="#f08a3a"/><path d="M178 410 l2 -12 l6 6 l6 -6 l2 12 q-8 8 -16 0z" fill="#f08a3a"/><path d="M181 410 q5 6 10 0 q-5 -2 -10 0z" fill="#fff"/><circle cx="183" cy="406" r="1.4" fill="#2a1420"/><circle cx="189" cy="406" r="1.4" fill="#2a1420"/></g>`;
   }
   return '';
 }
-const BACK_DECO = ['moon', 'lights', 'swing', 'pond', 'telescope', 'arch', 'bench'];
-const FRONT_DECO = ['mushroom', 'lantern', 'stones', 'pots', 'table', 'guoc'];
+const SLOT_ORDER_BACK = ['garland', 'backL', 'backR', 'pond', 'arch'];
+const SLOT_ORDER_FRONT = ['post', 'base', 'path', 'frontL', 'frontR', 'pet'];
+function equipOf(g, opts) {
+  const e = (opts && opts.equip) || g.equip || {};
+  const dec = Object.assign({}, window.SHOP.FREE.decor, e.decor || {});
+  Object.keys(dec).forEach(k => { if (!dec[k]) delete dec[k]; });
+  return { decor: dec, outfit: e.outfit || 'uniform', head: e.head || '', hand: e.hand || '', back: e.back || '' };
+}
 
 /* Biểu cảm mặc định theo tình trạng vườn */
 function moodOf(g, now) {
@@ -306,6 +362,7 @@ function frontGrass(R, hue, gc) {
 function period(now) {
   const q = (location.search.match(/time=(\w+)/) || [])[1];
   if (q) return q;
+  const ov = load('vs_time'); if (ov === 'day' || ov === 'night') return ov;
   const h = (new Date(now).getUTCHours() + 7) % 24 + new Date(now).getUTCMinutes() / 60;
   if (h >= 5 && h < 7) return 'dawn';
   if (h >= 7 && h < 17) return 'day';
@@ -350,23 +407,24 @@ function sceneSVG(g, opts) {
   const t = TS[g.sbd], hue = t.hue, now = (S && S.now ? S.now + (Date.now() - S._recv) : Date.now());
   const cond = condition(g, now), { st } = stageOf(g.total);
   const R = rnd(+g.sbd * 31 + 3), U = (opts.big ? 'G' : 'h') + g.sbd, pd = period(now), P = SKY[pd] || SKY.night;
-  let s = `<svg viewBox="${opts.big ? '0 80 400 360' : '0 100 400 340'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
+  let s = `<svg viewBox="${opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
   s += `<defs><filter id="pp${U}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".55"/></filter>
     <filter id="ol${U}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="3" stdDeviation="2" flood-color="#12052e" flood-opacity=".6" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="th${U}"><stop offset="0" stop-color="${hsl(hue, 100, 82)}" stop-opacity=".85"/><stop offset=".5" stop-color="${hsl(hue, 95, 72)}" stop-opacity=".35"/><stop offset="1" stop-color="${hsl(hue, 95, 72)}" stop-opacity="0"/></radialGradient></defs>`;
   s += skySVG(pd, R, U, hue);
+  { const e0 = equipOf(g, opts); if (e0.decor.skyC) s += decorSVG(e0.decor.skyC, hue); }
   s += paperLayer('M0 300 Q80 252 160 286 T320 270 T400 282 V440 H0z', P.hills[0], 4);
   s += paperLayer('M0 330 Q100 302 200 324 T400 318 V440 H0z', P.hills[1], 4);
   s += paperLayer('M0 352 Q200 332 400 352 V440 H0z', P.hills[2], 4);
   s += paperLayer('M0 380 Q200 366 400 384 V440 H0z', P.hills[3], 3);
   s += paperLayer('M200 440 Q238 414 246 388 h24 Q276 414 262 440z', P.path, 2);
-  const unlocked = DECOR.filter(d => d[3] <= st).map(d => d[0]);
-  const show = (opts.deco || g.deco || unlocked).filter(d => unlocked.indexOf(d) >= 0);
+  const EQ = equipOf(g, opts), DE = EQ.decor;
+  if (DE.skyA) s += decorSVG(DE.skyA, hue);
+  if (DE.skyB) s += decorSVG(DE.skyB, hue);
   s += `<g filter="url(#pp${U})">`;
-  BACK_DECO.filter(d => show.indexOf(d) >= 0 && d !== 'moon' && d !== 'lights').forEach(d => s += decorSVG(d, hue));
+  SLOT_ORDER_BACK.forEach(k => { if (DE[k] && k !== 'garland') s += decorSVG(DE[k], hue); });
   s += `</g>`;
-  if (show.indexOf('moon') >= 0 && pd !== 'day') s += decorSVG('moon', hue);
-  if (show.indexOf('lights') >= 0) s += decorSVG('lights', hue);
+  if (DE.garland) s += decorSVG(DE.garland, hue);
   // quầng sáng sau Cây Sao
   const H = [30, 70, 110, 150, 185][st], cyT = 384 - H * 1.1;
   s += `<ellipse cx="262" cy="${cyT}" rx="${60 + st * 22}" ry="${56 + st * 20}" fill="url(#th${U})" class="glow"/>`;
@@ -374,9 +432,9 @@ function sceneSVG(g, opts) {
   if (st >= 2) { s += `<g class="orbit" style="transform-origin:262px ${cyT}px">`; for (let i = 0; i < 4 + st; i++) { const a = i / (4 + st) * 6.283, rx = 44 + st * 18, ry = 30 + st * 12; s += `<path class="tw" style="animation-delay:-${(i * .4).toFixed(1)}s" d="${sparkPath(262 + Math.cos(a) * rx, cyT + Math.sin(a) * ry, 3.5 + (i % 3))}" fill="${['#fff', '#ffe7a3', hsl(hue, 100, 88)][i % 3]}"/>`; } s += `</g>`; }
   let [ex, pose] = opts.ex ? [opts.ex, opts.pose || 'idle'] : moodOf(g, now);
   if (!opts.big && ex === 'surprised') ex = 'normal';
-  s += `<g id="charWrap" transform="translate(122 418)" filter="url(#pp${U})"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U)}</g></g>`;
+  s += `<g id="charWrap" transform="translate(122 418)" filter="url(#pp${U})"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U, EQ)}</g></g>`;
   s += `<g filter="url(#pp${U})">`;
-  FRONT_DECO.filter(d => show.indexOf(d) >= 0).forEach(d => s += decorSVG(d, hue));
+  SLOT_ORDER_FRONT.forEach(k => { if (DE[k]) s += decorSVG(DE[k], hue); });
   s += `</g>`;
   s += frontGrass(rnd(+g.sbd * 13 + 5), hue, P.grass);
   const nf = (pd === 'day' ? 2 : 4) + st * (pd === 'day' ? 1 : 3);
@@ -431,6 +489,7 @@ function islandSVG() {
   // vẽ theo chiều sâu
   const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }]).sort((a, b) => a.y - b.y);
   s += items.map(i => i.html).join('');
+  s += `<g id="walkers">` + pos.map(p => { const g = p.g, [ex] = moodOf(g, now); return `<g class="walker" data-s="${g.sbd}" data-x="${(p.x - 38).toFixed(1)}" data-y="${(p.y + 12).toFixed(1)}" transform="translate(${(p.x - 38).toFixed(1)} ${(p.y + 12).toFixed(1)})"><g class="wk" filter="url(#ipp)"><g class="wkf" transform="scale(.32)">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd, equipOf(g))}</g></g><g class="wb" opacity="0"><rect x="-60" y="-104" width="120" height="26" rx="13" fill="#fff"/><path d="M-6 -79 l6 7 l6 -7z" fill="#fff"/><text x="0" y="-86" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#2b1450"></text></g></g>`; }).join('') + `</g><g id="fw"></g>`;
   for (let i = 0; i < 14; i++) { const x = cx - 330 + R() * 660, y = cy - 200 + R() * 380; s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#fff3b0" opacity=".3"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.6" fill="#fff8d0"/></g></g>`; }
   s += `</g></svg>`;
   return s;
@@ -445,12 +504,97 @@ function plotSVG(p, now) {
   for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; s += `<rect x="${(x + Math.cos(a) * 78 - 2.5).toFixed(1)}" y="${(y + Math.sin(a) * 44 - 12).toFixed(1)}" width="5" height="13" rx="2" fill="#fff8fd" stroke="#12052e" stroke-opacity=".25"/>`; }
   s += `<ellipse cx="${x + 22}" cy="${y - 40}" rx="${26 + st * 7}" ry="${24 + st * 7}" fill="${hsl(hue, 95, 75)}" opacity=".3" class="glow"/>`;
   s += `<g filter="url(#iol)" transform="translate(${(x + 22 - 262 * k).toFixed(1)} ${(y + 4 - 384 * k).toFixed(1)}) scale(${k})">${plantSVG(g, hue, cond)}</g>`;
-  const [ex] = moodOf(g, now);
-  s += `<g filter="url(#ipp)" transform="translate(${x - 38} ${y + 12}) scale(.32)"><g class="bob">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd)}</g></g>`;
+  { const tg = statusTag(g, now, cond, st); if (tg) s += `<g class="floaty" style="animation-delay:-${(+g.sbd % 5) * .4}s"><g filter="url(#ipp)"><rect x="${x + 22 - tg.w / 2}" y="${y - 130 - st * 14}" width="${tg.w}" height="24" rx="12" fill="${tg.bg}"/><text x="${x + 22}" y="${y - 113 - st * 14}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="${tg.fg}">${tg.t}</text></g></g>`; }
   s += `<g filter="url(#ipp)"><rect x="${x - 82}" y="${y + 24}" width="164" height="42" rx="8" fill="#fff8fd"/><text x="${x}" y="${y + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="16.5" fill="#2b1450">${esc(shortName(t.name))}</text><text x="${x}" y="${y + 59}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#c23b86">SBD ${g.sbd} · ${STAGE_IC[st]} ${STAGES[st]}</text></g>`;
   s += `<ellipse cx="${x}" cy="${y - 10}" rx="96" ry="84" fill="transparent"/>`;
   s += `</g>`;
   return s;
+}
+
+
+function statusTag(g, now, cond, st) {
+  const recent = Math.max(g.lastW || 0, g.lastF || 0, g.lastB || 0);
+  let t = null;
+  if (cond.bugs >= 1) t = ['🐞 Có sâu kìa!', '#ffe0e6', '#b0213a'];
+  else if (cond.dry) t = ['💧 Cây khát nước', '#dff4ff', '#1d5f8a'];
+  else if (recent && now - recent < 15 * MIN) t = ['💚 Vừa được chăm', '#e4f8ee', '#1d7a4e'];
+  else if (cond.fed) t = ['✨ Vừa bón phân', '#fff1c9', '#8a5a00'];
+  else if (st === 4) t = ['⭐ Đang kết quả', '#fff1c9', '#8a5a00'];
+  else if (st === 0) t = ['🌰 Chờ chăm sóc', '#f1e8ff', '#5a3a9a'];
+  if (!t) return null;
+  return { t: t[0], bg: t[1], fg: t[2], w: t[0].length * 7.2 + 22 };
+}
+/* ---------- chuyển động trên đảo: nhân vật đi dạo, pháo hoa, camera ---------- */
+const WALK_LINES = ['Đi tưới cây nè! 💧', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
+const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [];
+const CAM_FULL = [0, 150, 800, 710];
+function islandInit() {
+  const svg = $('island').querySelector('svg'); if (!svg) return;
+  if (camVB) svg.setAttribute('viewBox', camVB.join(' '));
+  svg.querySelectorAll('.walker').forEach(el => {
+    const sb = el.dataset.s, hx = +el.dataset.x, hy = +el.dataset.y;
+    const w = WK[sb] || (WK[sb] = { st: 'home', t0: performance.now(), wait: 2000 + Math.random() * 7000, x: hx, y: hy });
+    w.hx = hx; w.hy = hy; w.el = el; w.f = el.querySelector('.wkf'); w.b = el.querySelector('.wb'); w.k = el.querySelector('.wk');
+    if (w.st === 'home') { w.x = hx; w.y = hy; }
+  });
+  if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop);
+}
+function isoLoop(now) {
+  isoRAF = 0;
+  if (route || !$('island') || document.hidden) return;
+  const svg = $('island').querySelector('svg'); if (!svg) return;
+  const ids = Object.keys(WK);
+  ids.forEach(sb => {
+    const w = WK[sb]; if (!w.el || !w.el.isConnected) return;
+    const el = now - w.t0;
+    if (w.st === 'home' && el > w.wait) {
+      // chọn điểm đến: Tháp Sao hoặc vườn bên cạnh
+      const other = ids[(ids.indexOf(sb) + (Math.random() < .5 ? 1 : ids.length - 1)) % ids.length];
+      const toTower = Math.random() < .55 || !WK[other];
+      const a = Math.random() * 6.283;
+      w.tx = toTower ? 400 - 38 + Math.cos(a) * 70 : WK[other].hx + 50; w.ty = toTower ? 480 + 12 + Math.abs(Math.sin(a)) * 30 + 8 : WK[other].hy - 6;
+      w.sx = w.x; w.sy = w.y; w.st = 'go'; w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
+      say(w, Math.random() < .6 ? WALK_LINES[Math.floor(Math.random() * WALK_LINES.length)] : '');
+    } else if (w.st === 'go' || w.st === 'back') {
+      const p = Math.min(1, el / w.dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      w.x = w.sx + (w.tx - w.sx) * e; w.y = w.sy + (w.ty - w.sy) * e;
+      const dir = w.tx < w.sx ? -1 : 1;
+      w.f.setAttribute('transform', `scale(${(.32 * dir).toFixed(2)} .32) translate(0 ${(-Math.abs(Math.sin(now / 110)) * 10).toFixed(1)})`);
+      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = 1800 + Math.random() * 2500; } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; w.f.setAttribute('transform', 'scale(.32)'); } }
+    } else if (w.st === 'stay' && el > w.wait) {
+      w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
+    }
+    w.el.setAttribute('transform', `translate(${w.x.toFixed(1)} ${w.y.toFixed(1)})`);
+    if (w.sayUntil && now > w.sayUntil) { w.b.setAttribute('opacity', 0); w.sayUntil = 0; }
+  });
+  // pháo hoa (đêm, hoàng hôn) trên Tháp Sao
+  const pd = period(S ? S.now + (Date.now() - S._recv) : Date.now());
+  if (pd !== 'day' && now > fwNext) { fwNext = now + 2600 + Math.random() * 3500; firework(svg, 260 + Math.random() * 280, 190 + Math.random() * 90); }
+  FW = FW.filter(f => { const t = (now - f.t0) / 1400; if (t >= 1) { f.g.remove(); return false; } f.parts.forEach((c, i) => { const a = i / f.parts.length * 6.283, r = 10 + t * 70; c.setAttribute('cx', (f.x + Math.cos(a) * r).toFixed(1)); c.setAttribute('cy', (f.y + Math.sin(a) * r + t * t * 30).toFixed(1)); c.setAttribute('opacity', (1 - t).toFixed(2)); }); return true; });
+  // camera bay vòng quanh
+  if (camAnim) { const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e); svg.setAttribute('viewBox', camVB.map(v => v.toFixed(1)).join(' ')); if (p >= 1) { const cb = camAnim.cb; camAnim = null; if (cb) cb(); } }
+  else if (tourT && now > tourT) { tourStep(); }
+  isoRAF = requestAnimationFrame(isoLoop);
+}
+function say(w, text) { if (!text) return; w.b.querySelector('text').textContent = text; const wdt = text.length * 7 + 24; const r = w.b.querySelector('rect'); r.setAttribute('width', wdt); r.setAttribute('x', -wdt / 2); w.b.setAttribute('opacity', 1); w.sayUntil = performance.now() + 2600; }
+function firework(svg, x, y) {
+  const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'), parts = [];
+  const cols = ['#ffe7a3', '#ff9fc4', '#8ee8f5', '#c79bff', '#fff'], c0 = cols[Math.floor(Math.random() * cols.length)];
+  for (let i = 0; i < 16; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 2.6); c.setAttribute('fill', i % 3 ? c0 : '#fff'); g.appendChild(c); parts.push(c); }
+  (svg.querySelector('#fw') || svg).appendChild(g); FW.push({ g, parts, x, y, t0: performance.now() });
+}
+function camTo(b, d, cb) { const a = camVB || CAM_FULL; camAnim = { a: a.slice(), b, d: d || 900, t0: performance.now(), cb }; if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop); }
+let tourIdx = 0;
+function tourStep() {
+  const ids = Object.keys(WK); if (!ids.length) return;
+  const w = WK[ids[tourIdx % ids.length]]; tourIdx++;
+  camTo([w.hx + 38 - 190, w.hy - 175, 380, 340], 1600, () => { tourT = performance.now() + 2200; });
+  tourT = 0;
+  say(w, pick(LINES.hi));
+}
+function camMode(m) {
+  document.querySelectorAll('.cambtn[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  if (m === 'tour') { tourIdx = 0; tourStep(); } else { tourT = 0; camTo(CAM_FULL, 900); }
 }
 
 /* ---------- giao diện ---------- */
@@ -474,14 +618,14 @@ function meBar() {
 }
 function renderHub() {
   const grid = $('grid'); if (!S) return;
-  const isl = $('island'); if (isl) { isl.innerHTML = islandSVG(); }
+  const isl = $('island'); if (isl) { isl.querySelector('.isl-svg').innerHTML = islandSVG(); islandInit(); }
   grid.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => {
     const { st } = stageOf(g.total);
     const rot = ((+g.sbd * 37) % 5 - 2) * .45;
     return `<div class="gcard" tabindex="0" data-s="${g.sbd}" style="--r:${rot.toFixed(2)}deg"><div class="sv">${sceneSVG(g)}</div><div class="cap paper torn" data-a="4"><div class="nm">${esc(TS[g.sbd].name)}</div><div class="meta"><span class="sbd">SBD ${g.sbd}</span><span class="stage">${STAGE_IC[st]} ${STAGES[st]}</span></div></div></div>`;
   }).join('');
   tornAll(grid);
-  if (isl && !isl._b) { isl._b = 1; isl.addEventListener('click', e => { const p = e.target.closest && e.target.closest('.plot'); if (p) return go(p.dataset.s); if (e.target.closest && e.target.closest('#isMi')) $('miBtn').click(); }); isl.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.plot'); if (p && e.key === 'Enter') go(p.dataset.s); }); }
+  if (isl && !isl._b) { isl._b = 1; isl.addEventListener('click', e => { const p = e.target.closest && (e.target.closest('.plot') || e.target.closest('.walker')); if (p) { const w = WK[p.dataset.s]; tourT = 0; if (w) return camTo([w.hx + 38 - 150, w.hy - 140, 300, 270], 550, () => { go(p.dataset.s); camVB = null; }); return go(p.dataset.s); } if (e.target.closest && e.target.closest('#isMi')) $('miBtn').click(); }); isl.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.plot'); if (p && e.key === 'Enter') go(p.dataset.s); }); }
   grid.querySelectorAll('.gcard').forEach(c => { c.onclick = () => go(c.dataset.s); c.onkeydown = e => { if (e.key === 'Enter') go(c.dataset.s); }; });
   meBar();
 }
@@ -508,25 +652,65 @@ function renderGarden(keepScene) {
   const mine = tsInfo && tsInfo.sbd === g.sbd;
   $('tsBox').style.display = mine ? 'block' : 'none';
   $('tsLink').style.display = tsInfo ? 'none' : 'inline';
-  if (mine) renderDecos(g, st);
+  if (mine && document.activeElement !== $('tsMsg')) $('tsMsg').value = tsInfo.msg != null ? tsInfo.msg : (g.msg || '');
+  $('gCoins').innerHTML = `⭐ Xu của vườn: <b>${g.coins || 0}</b>`;
 }
-function renderDecos(g, st) {
-  const unlocked = DECOR.filter(d => d[3] <= st).map(d => d[0]);
-  if (tsDecoSel == null) tsDecoSel = g.deco ? g.deco.slice() : unlocked.slice();
-  $('decos').innerHTML = DECOR.map(d => {
-    const lock = d[3] > st, on = !lock && tsDecoSel.indexOf(d[0]) >= 0;
-    return `<button class="deco${on ? ' on' : ''}" data-d="${d[0]}" ${lock ? 'disabled title="Mở khoá ở giai đoạn ' + STAGES[d[3]] + '"' : ''}><span class="e">${lock ? '🔒' : d[1]}</span>${d[2]}</button>`;
-  }).join('');
-  $('decos').querySelectorAll('.deco').forEach(b => b.onclick = () => {
-    const d = b.dataset.d, i = tsDecoSel.indexOf(d);
-    if (i >= 0) tsDecoSel.splice(i, 1); else tsDecoSel.push(d);
-    b.classList.toggle('on');
-    const gg = Object.assign({}, g, { deco: tsDecoSel.slice() });
-    $('scene').innerHTML = sceneSVG(gg, { big: true, act: lastAct });
-  });
-  if (document.activeElement !== $('tsMsg')) $('tsMsg').value = tsInfo.msg != null ? tsInfo.msg : (g.msg || '');
+/* ---------- cửa hàng & tủ đồ ---------- */
+let shopTab = 'decor', shopPrevEq = null, shopSel = '';
+function tsPreview() { return shopPrevEq && $('mShop').classList.contains('on') ? { equip: shopPrevEq } : null; }
+function cloneEq(g) { const e = equipOf(g); return { decor: Object.assign({}, e.decor), outfit: e.outfit, head: e.head, hand: e.hand, back: e.back }; }
+function isOn(eq, it) { return it.kind === 'decor' ? eq.decor[it.slot] === it.id : eq[it.slot] === it.id; }
+function setOn(eq, it, on) {
+  if (it.kind === 'decor') { if (on) eq.decor[it.slot] = it.id; else eq.decor[it.slot] = ''; }
+  else eq[it.slot] = on ? it.id : (it.slot === 'outfit' ? 'uniform' : '');
 }
-
+function openShop() {
+  const g = gardenOf(tsInfo && tsInfo.sbd); if (!g) return;
+  shopPrevEq = cloneEq(g); shopSel = '';
+  $('mShop').classList.add('on'); renderShop();
+}
+function renderShop() {
+  const g = gardenOf(tsInfo.sbd); if (!g) return;
+  const { st } = stageOf(g.total), owned = g.owned || [], eq = cloneEq(g);
+  $('shopCoins').textContent = '⭐ ' + (g.coins || 0) + ' xu';
+  $('shopPrev').innerHTML = sceneSVG(g, { big: true, prev: true, equip: shopPrevEq, ex: 'happy' });
+  const items = window.SHOP.all.filter(i => i.kind === shopTab);
+  const slots = []; items.forEach(i => { if (slots.indexOf(i.slot) < 0) slots.push(i.slot); });
+  $('shopList').innerHTML = slots.map(sl => `<div class="slothd">${window.SHOP.SLOT_NAME[sl]}</div><div class="items">` + items.filter(i => i.slot === sl).map(i => {
+    const own = i.price === 0 || owned.indexOf(i.id) >= 0, on = isOn(eq, i), lock = !own && i.st > st;
+    const tag = on ? 'Đang dùng' : own ? 'Dùng' : lock ? `🔒 ${STAGES[i.st]}` : `⭐ ${i.price}`;
+    return `<button class="item${own ? ' own' : ''}${on ? ' on' : ''}${lock ? ' lock' : ''}${shopSel === i.id ? ' sel' : ''}" data-id="${i.id}"><div class="e">${i.ic}</div><div class="n">${esc(i.name)}</div><span class="p">${tag}</span></button>`;
+  }).join('') + `</div>`).join('');
+}
+async function shopClick(id) {
+  const g = gardenOf(tsInfo.sbd), it = window.SHOP.by[id]; if (!g || !it) return;
+  const { st } = stageOf(g.total), owned = g.owned || [], own = it.price === 0 || owned.indexOf(id) >= 0;
+  const eq = cloneEq(g);
+  if (shopSel !== id) { // lần chạm đầu: xem thử
+    shopSel = id; shopPrevEq = cloneEq(g); setOn(shopPrevEq, it, true); renderShop();
+    if (!own) toast(it.st > st ? `Món này mở khi cây ${STAGES[it.st].toLowerCase()} – đang xem thử thôi nha` : `Xem thử ${it.name} – chạm lần nữa để mua (⭐ ${it.price})`, 2600);
+    else if (!isOn(eq, it)) toast('Chạm lần nữa để dùng món này', 1800); else toast('Chạm lần nữa để cất món này', 1800);
+    return;
+  }
+  if (!own) {
+    if (it.st > st) { toast(`Cần cây ${STAGES[it.st].toLowerCase()} mới mua được nha 🌱`); return; }
+    if ((g.coins || 0) < it.price) { toast(`Chưa đủ xu – cần ⭐ ${it.price}, vườn đang có ⭐ ${g.coins || 0}`); return; }
+    const r = await api({ action: 'buy', code: tsCode, id }, true);
+    if (!r.ok) { toast(r.code === 'NO_COINS' ? 'Chưa đủ xu ⭐' : r.code === 'LOCKED' ? 'Món này chưa mở khoá' : 'Chưa mua được, thử lại nhé'); return; }
+    g.coins = r.coins; g.owned = r.owned; g.equip = r.equip;
+    toast(`🎉 Đã mua ${it.name}!`); burst(innerWidth / 2, innerHeight * .35, 50);
+  } else {
+    setOn(eq, it, !isOn(eq, it));
+    g.equip = eq;
+    const r = await api({ action: 'equip', code: tsCode, equip: eq }, true);
+    if (!r.ok) toast('Chưa lưu được, thử lại nhé'); else if (r.equip) g.equip = r.equip;
+  }
+  shopSel = ''; shopPrevEq = cloneEq(g); renderShop(); renderGarden();
+}
+$('shopList').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) shopClick(b.dataset.id); });
+document.querySelectorAll('#mShop .tab').forEach(t => t.onclick = () => { document.querySelectorAll('#mShop .tab').forEach(x => x.classList.toggle('on', x === t)); shopTab = t.dataset.t; renderShop(); });
+$('shopOpen').onclick = openShop;
+$('mShop').addEventListener('click', e => { if (e.target === $('mShop') || e.target.closest('[data-close]')) { shopPrevEq = null; renderGarden(); } });
 
 /* ---------- phản ứng của nhân vật ---------- */
 const LINES = {
@@ -544,7 +728,8 @@ function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 let reactT = 0, bubT = 0;
 function setChar(ex, pose) {
   const w = $('scene').querySelector('#charWrap .bob'); if (!w || !route) return;
-  w.innerHTML = window.CHIBI.chibi(route, ex, pose, 'G' + route);
+  const gg = gardenOf(route);
+  w.innerHTML = window.CHIBI.chibi(route, ex, pose, 'G' + route, gg ? equipOf(gg, tsPreview()) : null);
 }
 function bubble(text, ms) {
   let b = $('bubble');
@@ -579,8 +764,7 @@ function onRoute() {
   route = m && TS[m[1]] ? m[1] : '';
   $('hub').style.display = route ? 'none' : 'block';
   $('garden').style.display = route ? 'block' : 'none';
-  tsDecoSel = null;
-  if (route) { renderGarden(); window.scrollTo(0, 0); setTimeout(greet, 450); } else renderHub();
+  if (route) { renderGarden(); window.scrollTo(0, 0); const gd = $('garden'); gd.classList.remove('enter'); void gd.offsetWidth; gd.classList.add('enter'); setTimeout(greet, 550); } else { renderHub(); }
 }
 $('back').onclick = () => go('');
 
@@ -594,7 +778,7 @@ function doCare(kind, btn) {
   // cập nhật tạm thời
   if (left != null) left--;
   const now = S.now + (Date.now() - S._recv);
-  g[kind] = (g[kind] || 0) + 1; g.total++;
+  g[kind] = (g[kind] || 0) + 1; g.total++; g.coins = (g.coins || 0) + 1;
   if (kind === 'water') g.lastW = now; if (kind === 'fert') g.lastF = now; if (kind === 'bug') g.lastB = now;
   S.totalAll++;
   const before = btn ? btn.getBoundingClientRect() : null;
@@ -621,10 +805,11 @@ async function flush() {
     left = r.left; limit = r.limit; if (r.slot) slotSrv = { name: r.slot, next: r.next };
     const g = gardenOf(sbd);
     if (g && r.garden) Object.assign(g, r.garden);
+    if (r.bonus) { toast(`🎁 Vườn nhận thưởng +${r.bonus} ⭐ vì cây lớn!`, 3200); }
     if (r.done < batch.length) toast(`Bạn đã dùng hết lượt buổi ${slotName()} 🌙`);
   } else {
     const g = gardenOf(sbd);
-    if (g) { g.total -= batch.length; S.totalAll -= batch.length; batch.forEach(k => g[k]--); }
+    if (g) { g.total -= batch.length; g.coins = Math.max(0, (g.coins || 0) - batch.length); S.totalAll -= batch.length; batch.forEach(k => g[k]--); }
     if (r.code === 'NO_TURNS' || r.code === 'DEVICE_LIMIT') { left = 0; if (r.slot) { slotSrv = { name: r.slot, next: r.next }; } toast(`Hết lượt buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); }
     else if (r.code === 'CLOSED') { S.status = 'DONG'; toast('Vườn đang tạm đóng 🌙'); }
     else if (r.code === 'BAD_ID' || r.code === 'BAD_NAME') { me = null; save('vs_me', null); openJoin(); }
@@ -665,6 +850,7 @@ function animCare(kind) {
     if (alive) requestAnimationFrame(step); else parts.forEach(p => p.el.remove());
   }
   requestAnimationFrame(step);
+  { const c = document.createElement('div'); c.className = 'coinfly'; c.textContent = '+1 ⭐'; c.style.left = '58%'; c.style.top = '42%'; $('scene').appendChild(c); setTimeout(() => c.remove(), 1300); }
   const r = svg.getBoundingClientRect();
   setTimeout(() => burst(r.left + r.width * .62, r.top + r.height * .7, kind === 'fert' ? 26 : 12), kind === 'water' ? 700 : 200);
 }
@@ -709,9 +895,9 @@ function logoutTS() { tsCode = ''; tsInfo = null; save('vs_code', null); left = 
 $('tsSave').onclick = async () => {
   $('tsSave').disabled = true;
   const msg = $('tsMsg').value.trim();
-  const r = await api({ action: 'decor', code: tsCode, msg, deco: tsDecoSel }, true);
+  const r = await api({ action: 'decor', code: tsCode, msg }, true);
   $('tsSave').disabled = false;
-  if (r.ok) { const g = gardenOf(tsInfo.sbd); if (g) { g.msg = msg; g.deco = tsDecoSel ? tsDecoSel.slice() : null; } tsInfo.msg = msg; renderGarden(); toast('Đã lưu khu vườn ✨'); burst(innerWidth / 2, innerHeight / 2, 40); }
+  if (r.ok) { const g = gardenOf(tsInfo.sbd); if (g) g.msg = msg; tsInfo.msg = msg; renderGarden(); toast('Đã lưu lời nhắn ✨'); burst(innerWidth / 2, innerHeight / 2, 40); }
   else toast(r.code === 'BAD_CODE' ? 'Mã thí sinh không đúng' : 'Chưa lưu được, thử lại nhé');
 };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.remove('on'));
@@ -728,7 +914,7 @@ const FAQ = [
   { q: 'Chơi thế nào?', k: ['choi', 'cach', 'huong dan', 'lam sao', 'bat dau'], a: () => 'Bạn chọn một khu vườn ở trang chính, rồi bấm 💧 Tưới nước, ✨ Bón phân hoặc 🐞 Bắt sâu. Mỗi lần bấm là 1 lượt chăm, giúp Cây Sao của vườn đó lớn lên. Lần đầu chăm, Mi sẽ hỏi mã sinh viên (khách mời nhập số điện thoại) và họ tên của bạn nha!' },
   { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han', 'buoi'], a: () => `Mỗi buổi bạn có ${lim().audience} lượt chăm: buổi sáng (5:00–11:59), buổi chiều (12:00–17:59) và buổi tối (18:00–4:59) – tức ${lim().audience * 3} lượt mỗi ngày. Lượt buổi nào dùng trong buổi đó nha. Thí sinh có ${lim().contestant} lượt mỗi buổi. Bây giờ đang là buổi ${slotName()} 🌙` },
   { q: 'Cây lớn như thế nào?', k: ['lon', 'giai doan', 'qua', 'no', 'cay sao', 'ket qua', 'hat'], a: () => { const t = thr(); return `Cây Sao lớn qua 5 giai đoạn theo tổng lượt chăm của cả vườn: 🌰 Hạt sao → 🌱 Nảy mầm (${t[0]} lượt) → 🌿 Cây non (${t[1]}) → ✨ Ra nụ sao (${t[2]}) → ⭐ Kết quả sao (${t[3]}). Sau đó chăm thêm thì cây càng sai quả!`; } },
-  { q: 'Mở khoá nội thất?', k: ['trang tri', 'noi that', 'mo khoa', 'den', 'guoc', 'ban tra', 'kinh thien van', 'ho', 'xich du'], a: () => 'Nội thất mở theo giai đoạn cây: 🌱 Nảy mầm có đèn lồng, chậu hoa, lối đá · 🌿 Cây non có ghế đá, hồ sao, dây đèn, nấm phát sáng · ✨ Ra nụ có bàn trà, xích đu, cổng hoa, kính thiên văn · ⭐ Kết quả có guốc pha lê và trăng. Thí sinh có thể chọn bày món nào trong vườn mình.' },
+  { q: 'Xu sao dùng để làm gì?', k: ['xu', 'tien', 'mua', 'cua hang', 'shop', 'trang tri', 'noi that', 'trang phuc', 'quan ao', 'do'], a: () => 'Mỗi lượt chăm tặng khu vườn 1 ⭐ xu. Mỗi lần Cây Sao lên giai đoạn mới, vườn được thưởng thêm 30–120 ⭐. Thí sinh dùng xu trong 🛍️ Cửa hàng để mua đồ trang trí vườn (khinh khí cầu, đài phun nước, nhà nấm, thú cưng…) và trang phục cho nhân vật (áo dài, hanbok, váy công chúa, vương miện…). Có món phải chờ cây lớn mới mở khoá nha!' },
   { q: 'Sao cây bị rũ, có sâu?', k: ['ru', 'heo', 'khat', 'sau', 'bo', 'buon', 'kho'], a: () => 'Cây cần được chăm đều tay: quá 3 tiếng không ai tưới thì cây khát và rũ xuống, cứ khoảng 45 phút không ai bắt sâu là bọ rùa bò lên lá. Bón phân xong cây sẽ lấp lánh một lúc. Ghé vườn và chăm giúp nha!' },
   { q: 'Có tính điểm cuộc thi không?', k: ['diem', 'tinh', 'giai', 'xep hang', 'binh chon', 'thang'], a: () => 'Không nha! Vườn Sao chỉ là mini game cho vui, không tính vào điểm hay kết quả cuộc thi MIRAE 2026. Bình chọn chính thức làm riêng ở Chung kết 💜' },
   { q: 'Thí sinh đăng nhập sao?', k: ['thi sinh', 'ma', 'dang nhap', 'loi nhan'], a: () => 'Mỗi thí sinh nhận một mã khu vườn riêng từ BTC. Vào vườn của mình, bấm "Bạn là thí sinh? Đăng nhập khu vườn" ở cuối, nhập mã là có thể chăm vườn, viết lời nhắn và bày nội thất.' },
@@ -753,6 +939,10 @@ $('miBtn').onclick = () => {
   if (on) setTimeout(() => $('miIn').focus(), 100);
 };
 $('miClose').onclick = () => $('miPanel').classList.remove('on');
+document.querySelectorAll('.cambtn[data-m]').forEach(b => b.onclick = () => camMode(b.dataset.m));
+function dnLabel() { const v = load('vs_time') || 'auto'; $('dnBtn').textContent = v === 'day' ? '☀️ Ban ngày' : v === 'night' ? '🌙 Ban đêm' : '🌗 Tự động'; }
+$('dnBtn').onclick = () => { const v = load('vs_time') || 'auto', n = v === 'auto' ? 'day' : v === 'day' ? 'night' : 'auto'; save('vs_time', n === 'auto' ? null : n); dnLabel(); renderHub(); toast(n === 'auto' ? 'Trời đổi theo giờ thật 🌗' : n === 'day' ? 'Chuyển sang ban ngày ☀️' : 'Chuyển sang ban đêm 🌙'); };
+dnLabel();
 $('miForm').onsubmit = e => { e.preventDefault(); const q = $('miIn').value.trim(); if (!q) return; $('miIn').value = ''; miSay(q, 'me'); $('miSvg2').innerHTML = window.CHIBI.mi('think'); setTimeout(() => { miSay(miAnswer(q)); $('miSvg2').innerHTML = window.CHIBI.mi('wink'); }, 450); };
 function miTip(t, ms) { const e = $('miTip'); e.textContent = t; e.classList.add('on'); clearTimeout(miTip._t); miTip._t = setTimeout(() => e.classList.remove('on'), ms || 5000); }
 if (!load('vs_seenMi')) { setTimeout(() => miTip('Hi! Mình là Mi ✨ Có gì thắc mắc cứ chạm vào mình nha!', 6000), 1500); save('vs_seenMi', 1); }

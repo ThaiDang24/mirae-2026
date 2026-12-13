@@ -21,6 +21,12 @@ const THI_SINH = [
   ['15', 'Hoàng Quỳnh Mai', 'TAKT16A'],
 ];
 const DECOR = ['lantern', 'bench', 'pond', 'lights', 'swing', 'arch', 'guoc', 'moon'];
+/** Danh mục cửa hàng (khớp vuon/catalog.js): mã → [vị trí, giá, giai đoạn tối thiểu, 1=trang trí/0=trang phục] */
+const CATALOG = {"moon":["skyA",60,0,1],"comet":["skyA",150,3,1],"planet":["skyA",120,2,1],"balloon":["skyB",90,1,1],"kite":["skyB",40,0,1],"whale":["skyB",180,3,1],"rainbow":["skyC",120,2,1],"lights":["garland",30,0,1],"bunting":["garland",30,0,1],"lanterns":["garland",60,1,1],"swing":["backL",70,1,1],"windmill":["backL",110,2,1],"tent":["backL",70,1,1],"telescope":["backL",80,1,1],"bench":["backR",30,0,1],"fountain":["backR",130,2,1],"well":["backR",100,2,1],"fairyhouse":["backR",150,3,1],"gazebo":["backR",160,3,1],"pond":["pond",60,1,1],"lotus":["pond",90,2,1],"arch":["arch",70,1,1],"heartarch":["arch",110,2,1],"lantern":["post",0,0,1],"starlamp":["post",50,1,1],"signpost":["post",40,0,1],"table":["frontL",50,1,1],"picnic":["frontL",40,0,1],"piano":["frontL",170,3,1],"bike":["frontL",80,1,1],"guoc":["frontR",120,2,1],"mailbox":["frontR",30,0,1],"cake":["frontR",60,1,1],"crystal":["frontR",140,3,1],"gift":["frontR",35,0,1],"xmastree":["frontR",90,1,1],"stones":["path",0,0,1],"planks":["path",40,1,1],"petals":["path",45,1,1],"pots":["base",0,0,1],"mushroom":["base",30,0,1],"tulips":["base",30,0,1],"jars":["base",45,1,1],"cat":["pet",80,1,1],"bunny":["pet",80,1,1],"dog":["pet",80,1,1],"chick":["pet",50,0,1],"fox":["pet",120,2,1],"uniform":["outfit",0,0,0],"cardigan":["outfit",60,0,0],"hoodie":["outfit",60,0,0],"sundress":["outfit",70,0,0],"overall":["outfit",70,0,0],"aodai":["outfit",90,1,0],"sailor":["outfit",90,1,0],"hanbok":["outfit",120,1,0],"coat":["outfit",90,1,0],"kimono":["outfit",120,2,0],"gown":["outfit",160,2,0],"stargown":["outfit",220,3,0],"bow":["head",25,0,0],"flowerclip":["head",25,0,0],"starclip":["head",30,0,0],"catears":["head",40,0,0],"bunnyears":["head",40,0,0],"beret":["head",45,0,0],"strawhat":["head",45,0,0],"santa":["head",40,0,0],"headphones":["head",60,1,0],"witch":["head",70,1,0],"tiara":["head",140,2,0],"halo":["head",120,2,0],"crown":["head",200,3,0],"balloonh":["hand",30,0,0],"book":["hand",25,0,0],"bouquet":["hand",40,0,0],"lightstick":["hand",40,0,0],"umbrella":["hand",50,1,0],"wand":["hand",60,1,0],"backpack":["back",40,0,0],"fairywings":["back",110,1,0],"cape":["back",130,2,0],"wings":["back",150,2,0]};
+const FREE_EQUIP = { decor: { post: 'lantern', path: 'stones', base: 'pots' }, outfit: 'uniform' };
+const STAGE_BONUS = [0, 30, 50, 80, 120];
+const START_COINS = 50;
+const COL = { coins: 13, owned: 14, equip: 15 }; // 0-based: N, O, P
 const KIND = { water: 4, fert: 5, bug: 6 }; // cột (0-based) trong Vuon
 const LAST = { water: 8, fert: 9, bug: 10 };
 
@@ -59,15 +65,18 @@ function config_() {
 }
 
 function gardens_(withCode) {
-  const v = sh_('Vuon').getDataRange().getValues().slice(1);
+  const v = sh_('Vuon').getRange(1, 1, Math.max(2, sh_('Vuon').getLastRow()), 16).getValues().slice(1);
   return v.filter(r => r[0] !== '').map((r, i) => {
-    let deco = null;
+    let deco = null, owned = [], equip = null;
     try { deco = r[12] ? JSON.parse(r[12]) : null; } catch (e) { deco = null; }
+    try { owned = r[COL.owned] ? JSON.parse(r[COL.owned]) : []; } catch (e) { owned = []; }
+    try { equip = r[COL.equip] ? JSON.parse(r[COL.equip]) : null; } catch (e) { equip = null; }
     const g = {
       row: i + 2, sbd: sbd_(r[0]), name: r[1], lop: r[2],
       water: +r[4] || 0, fert: +r[5] || 0, bug: +r[6] || 0, total: +r[7] || 0,
       lastW: +r[8] || 0, lastF: +r[9] || 0, lastB: +r[10] || 0,
       msg: String(r[11] || ''), deco: deco,
+      coins: r[COL.coins] === '' ? START_COINS : (+r[COL.coins] || 0), owned: owned, equip: equip,
     };
     if (withCode) g.code = key_(r[3]);
     return g;
@@ -139,6 +148,8 @@ function doPost(e) {
     if (b.action === 'care') return json_(care_(b));
     if (b.action === 'login') return json_(login_(b));
     if (b.action === 'decor') return json_(decor_(b));
+    if (b.action === 'buy') return json_(buy_(b));
+    if (b.action === 'equip') return json_(equip_(b));
     return json_({ ok: false, code: 'BAD_REQ' });
   } catch (err) {
     return json_({ ok: false, code: 'BUSY', msg: String(err) });
@@ -186,9 +197,14 @@ function care_(b) {
     const vs = sh_('Vuon'), gs = gardens_(false), g = gs.find(x => x.sbd === sbd);
     if (!g) return { ok: false, code: 'BAD_SBD' };
     const row = vs.getRange(g.row, 1, 1, 11).getValues()[0], now = Date.now();
+    const before = (+row[4] || 0) + (+row[5] || 0) + (+row[6] || 0);
     done.forEach(a => { row[KIND[a]] = (+row[KIND[a]] || 0) + 1; row[LAST[a]] = now; });
     row[7] = (+row[4] || 0) + (+row[5] || 0) + (+row[6] || 0);
     vs.getRange(g.row, 5, 1, 7).setValues([row.slice(4, 11)]);
+    const stOf = t => { let k = 0; while (k < cfg.thresholds.length && t >= cfg.thresholds[k]) k++; return k; };
+    let bonus = 0; for (let k = stOf(before) + 1; k <= stOf(row[7]); k++) bonus += STAGE_BONUS[k] || 0;
+    const coins = (g.coins || 0) + done.length + bonus;
+    vs.getRange(g.row, COL.coins + 1).setValue(coins);
 
     const prow = ["'" + id, name, "'" + day, used + n, totalP + n, "'" + device];
     if (r) ps.getRange(r, 1, 1, 6).setValues([prow]);
@@ -197,8 +213,8 @@ function care_(b) {
     if (device && !isTS) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + n), 21600); }
     c.remove('state');
     const sl = slot_();
-    return { ok: true, done: n, left: lim - used - n, limit: lim, slot: sl.name, next: sl.next,
-      garden: { sbd: sbd, water: +row[4], fert: +row[5], bug: +row[6], total: row[7], lastW: +row[8] || 0, lastF: +row[9] || 0, lastB: +row[10] || 0 }, now: now };
+    return { ok: true, done: n, left: lim - used - n, limit: lim, slot: sl.name, next: sl.next, bonus: bonus,
+      garden: { sbd: sbd, water: +row[4], fert: +row[5], bug: +row[6], total: row[7], lastW: +row[8] || 0, lastF: +row[9] || 0, lastB: +row[10] || 0, coins: coins }, now: now };
   } finally { lock.releaseLock(); }
 }
 
@@ -217,10 +233,61 @@ function decor_(b) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(8000)) return { ok: false, code: 'BUSY' };
   try {
-    sh_('Vuon').getRange(g.row, 12, 1, 2).setValues([[msg, deco ? JSON.stringify(deco) : '']]);
+    sh_('Vuon').getRange(g.row, 12).setValue(msg);
     CacheService.getScriptCache().remove('state');
   } finally { lock.releaseLock(); }
   return { ok: true };
+}
+
+function stageNow_(g) { const t = config_().thresholds; let k = 0; while (k < t.length && g.total >= t[k]) k++; return k; }
+function cleanEquip_(e, owned) {
+  e = e || {}; const out = { decor: {}, outfit: 'uniform', head: '', hand: '', back: '' };
+  const ok = id => CATALOG[id] && (CATALOG[id][1] === 0 || owned.indexOf(id) >= 0);
+  Object.keys(e.decor || {}).forEach(sl => { const id = e.decor[sl]; if (id === '') out.decor[sl] = ''; else if (ok(id) && CATALOG[id][0] === sl && CATALOG[id][3] === 1) out.decor[sl] = id; });
+  ['outfit', 'head', 'hand', 'back'].forEach(sl => { const id = e[sl]; if (id && ok(id) && CATALOG[id][0] === sl) out[sl] = id; });
+  return out;
+}
+function buy_(b) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { ok: false, code: 'BUSY' };
+  try {
+    const g = gardens_(true).find(x => x.code && x.code === key_(b.code));
+    if (!g) return { ok: false, code: 'BAD_CODE' };
+    const it = CATALOG[String(b.id || '')];
+    if (!it) return { ok: false, code: 'BAD_ITEM' };
+    if (it[1] === 0 || g.owned.indexOf(b.id) >= 0) return { ok: false, code: 'OWNED' };
+    if (stageNow_(g) < it[2]) return { ok: false, code: 'LOCKED' };
+    if (g.coins < it[1]) return { ok: false, code: 'NO_COINS' };
+    const owned = g.owned.concat([b.id]), coins = g.coins - it[1];
+    const e = cleanEquip_(g.equip || FREE_EQUIP, owned);
+    if (it[3] === 1) e.decor[it[0]] = b.id; else e[it[0]] = b.id;
+    sh_('Vuon').getRange(g.row, COL.coins + 1, 1, 3).setValues([[coins, JSON.stringify(owned), JSON.stringify(e)]]);
+    CacheService.getScriptCache().remove('state');
+    return { ok: true, coins: coins, owned: owned, equip: e };
+  } finally { lock.releaseLock(); }
+}
+function equip_(b) {
+  const g = gardens_(true).find(x => x.code && x.code === key_(b.code));
+  if (!g) return { ok: false, code: 'BAD_CODE' };
+  const e = cleanEquip_(b.equip, g.owned);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { ok: false, code: 'BUSY' };
+  try {
+    sh_('Vuon').getRange(g.row, COL.equip + 1).setValue(JSON.stringify(e));
+    CacheService.getScriptCache().remove('state');
+  } finally { lock.releaseLock(); }
+  return { ok: true, equip: e };
+}
+
+/** Chạy 1 lần: thêm cột Xu / Đồ đã mua / Trang bị cho cửa hàng. */
+function capNhatCuaHang() {
+  const vs = sh_('Vuon'), n = vs.getLastRow() - 1;
+  vs.getRange(1, 14, 1, 3).setValues([['Xu', 'Đồ đã mua', 'Trang bị']]);
+  if (n > 0) {
+    const tot = vs.getRange(2, 8, n, 1).getValues();
+    vs.getRange(2, 14, n, 3).setValues(tot.map(t => [START_COINS + (+t[0] || 0), '[]', JSON.stringify(FREE_EQUIP)]));
+  }
+  CacheService.getScriptCache().removeAll(['cfg', 'state']);
 }
 
 /* ---------- hàm điều khiển (chọn hàm rồi bấm Chạy) ---------- */
@@ -245,10 +312,13 @@ function capNhatCauHinh() {
   CacheService.getScriptCache().removeAll(['cfg', 'state']);
 }
 
-/** Xoá toàn bộ lượt chăm, đưa 8 vườn về hạt giống (giữ mã thí sinh, lời nhắn, trang trí). */
+/** Xoá toàn bộ lượt chăm, đưa 8 vườn về hạt giống, xu về mức khởi đầu, xoá đồ đã mua (giữ mã thí sinh, lời nhắn). */
 function xoaHetLuotCham() {
   const vs = sh_('Vuon'), n = vs.getLastRow() - 1;
-  if (n > 0) vs.getRange(2, 5, n, 7).setValues(Array.from({ length: n }, () => [0, 0, 0, 0, '', '', '']));
+  if (n > 0) {
+    vs.getRange(2, 5, n, 7).setValues(Array.from({ length: n }, () => [0, 0, 0, 0, '', '', '']));
+    vs.getRange(2, 14, n, 3).setValues(Array.from({ length: n }, () => [START_COINS, '[]', JSON.stringify(FREE_EQUIP)]));
+  }
   ['NguoiChoi', 'NhatKy'].forEach(t => { const s = sh_(t); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
   CacheService.getScriptCache().removeAll(['cfg', 'state']);
 }

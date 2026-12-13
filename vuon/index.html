@@ -207,6 +207,37 @@ footer{text-align:center;color:#bfb2e6;font-size:12px;margin-top:26px}
 .isle{animation:isl 7s ease-in-out infinite}@keyframes isl{50%{transform:translateY(-8px)}}
 .bob2{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
 .plot{cursor:pointer;outline:none}.plot .hl{opacity:0;transition:opacity .2s}.plot:hover .hl,.plot:focus .hl{opacity:1}
+.coins{margin-top:10px;display:flex;justify-content:center;align-items:center;gap:8px;font-weight:800;font-size:14px;color:#2b1450}
+.coins b{color:#c97a00;font-size:18px}
+.shopbtn{background:linear-gradient(90deg,#ffd95a,#ffb3e6)}
+.shopbox{width:min(680px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:12px 14px}
+.shophd{display:flex;align-items:center;gap:10px}.shophd h3{margin:0;flex:1}
+.wallet{background:#fff1c9;color:#8a5a00;font-weight:900;padding:6px 12px;border-radius:999px;box-shadow:0 2px 0 rgba(43,20,80,.15)}
+.x{background:none;border:0;font-size:26px;color:#2b1450;cursor:pointer;line-height:1}
+.shopprev{border-radius:10px;overflow:hidden;margin:8px 0;max-height:34vh;background:#24125e;position:relative}
+.shopprev{height:min(32vh,250px);flex:none}.shopprev svg{display:block;width:100%;height:100%}
+.tabs{display:flex;gap:6px;margin-bottom:6px}.tab{flex:1;border:0;border-radius:10px;padding:8px;font:inherit;font-weight:800;background:#efe4ff;color:#2b1450;cursor:pointer}.tab.on{background:#2b1450;color:#ffe7a3}
+.shoplist{overflow:auto;flex:1;min-height:120px;padding-right:2px}
+.slothd{font-weight:900;font-size:13px;color:#c23b86;margin:10px 2px 4px;text-transform:uppercase;letter-spacing:.06em}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:7px}
+.item{border:2px solid #e3d6f6;background:#fff;border-radius:12px;padding:7px 4px 6px;text-align:center;cursor:pointer;font:inherit;color:#2b1450;position:relative}
+.item .e{font-size:26px;line-height:1.1}.item .n{font-size:11.5px;font-weight:800;line-height:1.25;margin:3px 0 4px;min-height:2.5em}
+.item .p{font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 6px;background:#fff1c9;color:#8a5a00;display:inline-block}
+.item.own .p{background:#e4f8ee;color:#1d7a4e}.item.on{border-color:#e0a83a;background:#fffaf0;box-shadow:0 0 0 3px rgba(243,212,138,.35)}.item.on .p{background:#2b1450;color:#ffe7a3}
+.item.lock{opacity:.5}.item.sel{outline:3px dashed #c79bff;outline-offset:1px}
+.shopnote{font-size:12px;color:#6a4b99;margin-top:8px}
+.coinfly{position:absolute;font-weight:900;color:#ffd95a;text-shadow:0 2px 0 #2b1450;font-size:20px;pointer-events:none;animation:coinfly 1.2s ease-out forwards;z-index:4}
+@keyframes coinfly{to{transform:translateY(-60px);opacity:0}}
+.petb{animation:bob 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.flap{animation:flap 1.4s ease-in-out infinite;transform-origin:0 -64px}@keyframes flap{50%{transform:scaleX(.88)}}
+.camctl{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;z-index:3}
+.cambtn{border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:800;background:#fff8fd;color:#2b1450;box-shadow:0 3px 0 rgba(10,2,30,.35);cursor:pointer;white-space:nowrap}
+.cambtn.on{background:#2b1450;color:#ffe7a3}
+.floaty{animation:floaty 2.6s ease-in-out infinite}@keyframes floaty{50%{transform:translateY(-6px)}}
+.walker{cursor:pointer}
+@media(max-width:480px){.cambtn{padding:6px 9px;font-size:11.5px}}
+#garden.enter .scene{animation:zin .55s cubic-bezier(.2,.9,.3,1.2)}#garden.enter .panel{animation:pin .5s .1s both}
+@keyframes zin{from{transform:scale(.6) translateY(40px);opacity:0}}@keyframes pin{from{transform:translateY(30px);opacity:0}}
 </style>
 </head>
 <body>
@@ -226,7 +257,8 @@ footer{text-align:center;color:#bfb2e6;font-size:12px;margin-top:26px}
       <p class="sub">8 thí sinh – 8 khu vườn dưới bầu trời cực quang. Ghé thăm, tưới nước, bón phân, bắt sâu để Cây Sao của từng khu vườn lớn lên và kết những quả sao lấp lánh trước Chung kết!</p>
       <div class="me" id="meBar"></div>
     </header>
-    <div class="island" id="island"></div>
+    <div class="island" id="island"><div class="isl-svg"></div>
+      <div class="camctl"><button class="cambtn on" data-m="full">🌐 Toàn cảnh</button><button class="cambtn" data-m="tour">✈️ Bay vòng quanh</button><button class="cambtn" id="dnBtn">🌗 Tự động</button></div></div>
     <div class="kicker" style="text-align:center;margin-top:18px">Danh sách khu vườn</div>
     <div class="grid" id="grid"></div>
     <div class="howto">
@@ -254,13 +286,13 @@ footer{text-align:center;color:#bfb2e6;font-size:12px;margin-top:26px}
         <div class="need" id="gNeed"></div>
         <div class="turns" id="turns"></div>
         <div id="gMsg"></div>
+        <div class="coins" id="gCoins"></div>
         <div class="tsbox" id="tsBox" style="display:none">
           <h3>🌟 Khu vườn của bạn</h3>
-          <label style="font-size:13px;font-weight:800">Lời nhắn gửi khán giả</label>
+          <button class="btn shopbtn" id="shopOpen" style="width:100%">🛍️ Cửa hàng &amp; tủ đồ</button>
+          <label style="font-size:13px;font-weight:800;display:block;margin-top:12px">Lời nhắn gửi khán giả</label>
           <textarea id="tsMsg" rows="3" maxlength="140" placeholder="Cảm ơn mọi người đã ghé thăm vườn của mình…"></textarea>
-          <div style="font-size:13px;font-weight:800;margin-top:10px">Trang trí (mở khoá theo giai đoạn cây)</div>
-          <div class="decos" id="decos"></div>
-          <button class="btn" id="tsSave" style="width:100%">Lưu khu vườn</button>
+          <button class="btn ghost" id="tsSave" style="width:100%;margin-top:8px">Lưu lời nhắn</button>
         </div>
         <div style="text-align:center;margin-top:12px"><button class="btnlink" id="tsLink">Bạn là thí sinh? Đăng nhập khu vườn</button></div>
       </div>
@@ -288,6 +320,13 @@ footer{text-align:center;color:#bfb2e6;font-size:12px;margin-top:26px}
   <div class="row"><button class="btn ghost" data-close>Huỷ</button><button class="btn" id="tOk">Đăng nhập</button></div>
 </div></div>
 
+<div class="modal" id="mShop"><div class="mbox paper shopbox">
+  <div class="shophd"><h3>🛍️ Cửa hàng Vườn Sao</h3><span class="wallet" id="shopCoins"></span><button class="x" data-close aria-label="Đóng">×</button></div>
+  <div class="shopprev" id="shopPrev"></div>
+  <div class="tabs"><button class="tab on" data-t="decor">🏡 Trang trí vườn</button><button class="tab" data-t="wear">👗 Trang phục</button></div>
+  <div class="shoplist" id="shopList"></div>
+  <p class="shopnote">Mỗi lượt chăm tặng vườn 1 ⭐. Cây lên giai đoạn mới được thưởng thêm ⭐. Chạm món đồ để xem thử, mua xong là tự mặc/bày luôn.</p>
+</div></div>
 <div class="toast" id="toast"></div>
 <button id="miBtn" aria-label="Hỏi trợ lý Mi"><svg viewBox="-58 -54 116 116" id="miSvg"></svg><span class="nm">Mi</span></button>
 <div id="miTip"></div>
@@ -301,7 +340,8 @@ footer{text-align:center;color:#bfb2e6;font-size:12px;margin-top:26px}
 
 <script src="../config.js?v=24"></script>
 <script src="config.js?v=2"></script>
-<script src="chibi.js?v=2"></script>
-<script src="game.js?v=7"></script>
+<script src="catalog.js?v=1"></script>
+<script src="chibi.js?v=3"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
