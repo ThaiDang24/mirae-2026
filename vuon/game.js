@@ -1,0 +1,773 @@
+/* Vườn Sao MIRAE 2026 – game chăm vườn của 8 thí sinh */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const CFG = window.GAME_CONFIG || {};
+const VC = window.VOTE_CONFIG || {};
+const API = (CFG.API_URL || '').trim();
+const MOCK = API.indexOf('http') !== 0;
+
+/* ---------- dữ liệu thí sinh ---------- */
+const TS = {
+  '01': { name: 'Bùi Thị Diệu Hương', lop: 'TAKT15B', hue: 335, hair: '#3a1a12', longHair: true, bottom: 'pants', w: 420, h: 397 },
+  '02': { name: 'Nguyễn Thùy Dương', lop: 'TAKT15B', hue: 275, hair: '#1c1a1d', longHair: true, bottom: 'pants', w: 420, h: 387 },
+  '05': { name: 'Vũ Quỳnh Chi', lop: 'TAKT15B', hue: 200, hair: '#241c20', longHair: true, bottom: 'pants', w: 420, h: 399 },
+  '06': { name: 'Cao Thị Duyên', lop: 'TAKT15B', hue: 20, hair: '#4a2a22', longHair: false, bottom: 'jeans', w: 420, h: 362 },
+  '07': { name: 'Lò Lan Anh', lop: 'TAKT16A', hue: 255, hair: '#181619', longHair: true, bottom: 'skirt', w: 420, h: 374 },
+  '09': { name: 'Tiêu Kim Ngân', lop: 'TAKT16B', hue: 160, hair: '#231a18', longHair: false, bottom: 'jeans', w: 420, h: 358 },
+  '10': { name: 'Lê Phương Nhi', lop: 'TAKT16B', hue: 315, hair: '#2a1712', longHair: true, bottom: 'pants', w: 420, h: 438 },
+  '15': { name: 'Hoàng Quỳnh Mai', lop: 'TAKT16A', hue: 42, hair: '#5a3220', longHair: true, bottom: 'pants', w: 420, h: 412 },
+};
+const ORDER = ['01', '02', '05', '06', '07', '09', '10', '15'];
+const STAGES = ['Hạt sao', 'Nảy mầm', 'Cây non', 'Ra nụ sao', 'Kết quả sao'];
+const STAGE_IC = ['🌰', '🌱', '🌿', '✨', '⭐'];
+const DECOR = [
+  ['lantern', '🏮', 'Đèn lồng', 1], ['pots', '🪴', 'Chậu hoa', 1], ['stones', '🪨', 'Lối đá', 1],
+  ['bench', '🪑', 'Ghế đá', 2], ['pond', '💠', 'Hồ sao', 2], ['lights', '✨', 'Dây đèn', 2], ['mushroom', '🍄', 'Nấm phát sáng', 2],
+  ['table', '☕', 'Bàn trà', 3], ['swing', '🎠', 'Xích đu', 3], ['arch', '🌺', 'Cổng hoa', 3], ['telescope', '🔭', 'Kính thiên văn', 3],
+  ['guoc', '👠', 'Guốc pha lê', 4], ['moon', '🌙', 'Trăng', 4],
+];
+const MIN = 60000;
+
+/* ---------- trạng thái ---------- */
+let S = null;               // state từ server
+let route = '';             // '' | sbd
+let me = load('vs_me') || null;         // {id,name}
+let tsCode = load('vs_code') || '';     // mã thí sinh
+let tsInfo = null;          // {sbd,name,msg,deco}
+let left = null, limit = null;
+const DEVICE = load('vs_dev') || (() => { const d = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); save('vs_dev', d); return d; })();
+let queue = [], qTimer = 0, sending = false;
+let tsDecoSel = null;
+
+function load(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function toast(t, ms) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
+
+/* ---------- API (thật hoặc chế độ thử) ---------- */
+function mockDB() {
+  let db = load('vs_mock');
+  if (!db) {
+    db = { gardens: {}, players: {}, status: 'MO' };
+    ORDER.forEach((s, i) => db.gardens[s] = { sbd: s, name: TS[s].name, lop: TS[s].lop, water: 0, fert: 0, bug: 0, total: [5, 28, 70, 150, 300, 12, 95, 210][i], lastW: Date.now() - [20, 50, 30, 10, 60, 0, 240, 25][i] * MIN, lastF: Date.now() - [99, 10, 99, 99, 15, 99, 99, 99][i] * MIN, lastB: Date.now() - [10, 100, 30, 50, 20, 0, 140, 5][i] * MIN, msg: i === 2 ? 'Cảm ơn mọi người đã ghé vườn của Chi nha! 💜' : '', deco: null, code: 'MR' + s + 'AB' });
+    save('vs_mock', db);
+  }
+  return db;
+}
+function mockCall(p) {
+  const db = mockDB(), now = Date.now(), day = new Date().toDateString();
+  const thresholds = [20, 60, 140, 260];
+  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 10, contestant: 25 }, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), now });
+  if (p.action === 'state') return stateOut();
+  if (p.action === 'me') { const pl = db.players[p.id]; const lim = p.id.indexOf('TS') === 0 ? 25 : 10; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim }; }
+  if (p.action === 'login' || p.action === 'decor' || (p.action === 'care' && p.code)) {
+    const g = ORDER.map(s => db.gardens[s]).find(x => x.code === String(p.code || '').toUpperCase());
+    if (!g) return { ok: false, code: 'BAD_CODE' };
+    if (p.action === 'login') return { ok: true, sbd: g.sbd, name: g.name, msg: g.msg, deco: g.deco };
+    if (p.action === 'decor') { g.msg = String(p.msg || '').slice(0, 140); g.deco = Array.isArray(p.deco) ? p.deco : null; save('vs_mock', db); return { ok: true }; }
+    p.id = 'TS' + g.sbd;
+  }
+  if (p.action === 'care') {
+    if (db.status !== 'MO') return { ok: false, code: 'CLOSED' };
+    const lim = p.id.indexOf('TS') === 0 ? 25 : 10;
+    const pl = db.players[p.id] || { day, used: 0 }; if (pl.day !== day) { pl.day = day; pl.used = 0; }
+    const n = Math.min(p.acts.length, lim - pl.used); if (n <= 0) return { ok: false, code: 'NO_TURNS', left: 0 };
+    const g = db.gardens[p.sbd];
+    p.acts.slice(0, n).forEach(a => { g[a] += 1; g.total += 1; if (a === 'water') g.lastW = now; if (a === 'fert') g.lastF = now; if (a === 'bug') g.lastB = now; });
+    pl.used += n; db.players[p.id] = pl; save('vs_mock', db);
+    return { ok: true, done: n, left: lim - pl.used, limit: lim, garden: Object.assign({}, g), now };
+  }
+  return { ok: false, code: 'BAD_REQ' };
+}
+async function api(p, post) {
+  if (MOCK) { await new Promise(r => setTimeout(r, 250)); return mockCall(JSON.parse(JSON.stringify(p))); }
+  let url = API, opt = {};
+  if (post) opt = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) };
+  else url += '?' + new URLSearchParams(p).toString();
+  for (let i = 0; i < 6; i++) {
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+      const r = await fetch(url, Object.assign({ signal: ctl.signal, redirect: 'follow' }, opt));
+      clearTimeout(to);
+      const j = await r.json();
+      if (j && j.code === 'BUSY') throw new Error('busy');
+      return j;
+    } catch (e) { await new Promise(r => setTimeout(r, 600 * Math.pow(1.7, i) + Math.random() * 500)); }
+  }
+  return { ok: false, code: 'NET' };
+}
+
+/* ---------- tính giai đoạn ---------- */
+function stageOf(total) {
+  const t = (S && S.thresholds && S.thresholds.length) ? S.thresholds : [20, 60, 140, 260];
+  let st = 0; while (st < t.length && total >= t[st]) st++;
+  const lo = st === 0 ? 0 : t[st - 1], hi = st < t.length ? t[st] : null;
+  const p = hi ? (total - lo) / (hi - lo) : Math.min(1, (total - lo) / Math.max(40, lo * .5));
+  return { st, p: Math.max(0, Math.min(1, p)), lo, hi, extra: hi ? 0 : Math.min(1, (total - lo) / Math.max(40, lo)) };
+}
+function condition(g, now) {
+  const st = stageOf(g.total).st;
+  const wet = g.lastW && now - g.lastW < 40 * MIN;
+  const dry = st > 0 && (!g.lastW || now - g.lastW > 3 * 60 * MIN);
+  const fed = g.lastF && now - g.lastF < 40 * MIN;
+  const bugs = st > 0 ? Math.max(0, Math.min(3, Math.floor((now - (g.lastB || 0)) / (45 * MIN)))) : 0;
+  return { wet, dry, fed, bugs };
+}
+
+/* ---------- vẽ khu vườn (SVG) ---------- */
+function hsl(h, s, l, a) { return a == null ? `hsl(${h} ${s}% ${l}%)` : `hsl(${h} ${s}% ${l}% / ${a})`; }
+function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+
+function plantSVG(g, hue, cond, big) {
+  const { st, p, extra } = stageOf(g.total);
+  const x = 262, y = 380, sc = (.86 + .14 * p) * 1.22;
+  const leaf = hsl(hue > 180 && hue < 300 ? 150 : 140, 55, cond.dry ? 34 : 42), leaf2 = hsl(150, 60, cond.dry ? 44 : 55);
+  const fl = hsl(hue, 90, 72), fl2 = hsl(hue, 95, 86);
+  let s = '';
+  // đất
+  s += `<ellipse cx="${x}" cy="${y + 4}" rx="46" ry="12" fill="${cond.wet ? '#3a2350' : '#6a4a6e'}"/>`;
+  s += `<ellipse cx="${x}" cy="${y + 1}" rx="36" ry="7" fill="${cond.wet ? '#4b2d66' : '#87628a'}"/>`;
+  if (cond.wet) s += `<ellipse cx="${x - 14}" cy="${y + 3}" rx="9" ry="2.4" fill="#bfefff" opacity=".7" class="glow"/>`;
+  let body = '';
+  if (st === 0) {
+    body += `<ellipse cx="${x}" cy="${y - 4}" rx="9" ry="7" fill="#c89a6a"/><ellipse cx="${x - 3}" cy="${y - 6}" rx="3" ry="2" fill="#f2d2a6"/>`;
+    body += `<circle cx="${x}" cy="${y - 6}" r="16" fill="${fl}" opacity=".18" class="glow"/>`;
+    if (p > .4) body += `<path d="M${x} ${y - 10} q2 -8 7 -10" stroke="${leaf2}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  } else if (st === 1) {
+    body += `<path d="M${x} ${y} C${x} ${y - 20} ${x + 2} ${y - 30} ${x} ${y - 40}" stroke="${leaf}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    body += `<path d="M${x} ${y - 36} c-18 -10 -30 -2 -32 6 c14 6 26 2 32 -6z" fill="${leaf2}"/><path d="M${x} ${y - 38} c16 -14 30 -8 33 0 c-12 8 -26 6 -33 0z" fill="${leaf}"/>`;
+  } else {
+    const H = st === 2 ? 95 : st === 3 ? 140 : 175;
+    body += `<path d="M${x} ${y} C${x - 6} ${y - H * .35} ${x + 8} ${y - H * .65} ${x} ${y - H}" stroke="#6b4a3a" stroke-width="${st === 2 ? 7 : 11}" fill="none" stroke-linecap="round"/>`;
+    const R = rnd(+g.sbd * 97 + 7);
+    const nLeaf = st === 2 ? 7 : 0;
+    for (let i = 0; i < nLeaf; i++) {
+      const t = .25 + i / nLeaf * .75, ly = y - H * t, side = i % 2 ? 1 : -1, len = 26 + R() * 10;
+      body += `<path d="M${x} ${ly} c${side * len * .5} -14 ${side * len} -10 ${side * len} 0 c${-side * len * .4} 8 ${-side * len * .8} 6 ${-side * len} 0z" fill="${i % 3 ? leaf : leaf2}"/>`;
+    }
+    if (st >= 3) {
+      const cy = y - H + 10, rw = st === 3 ? 62 : 82, rh = st === 3 ? 52 : 66;
+      const blobs = [[0, 0, 1], [-.55, .25, .7], [.55, .25, .72], [-.3, -.4, .65], [.35, -.38, .66], [0, .45, .7]];
+      body += blobs.map(([bx, by, br], i) => `<ellipse cx="${x + bx * rw}" cy="${cy + by * rh}" rx="${rw * .62 * br}" ry="${rh * .62 * br}" fill="${i % 2 ? leaf : leaf2}"/>`).join('');
+      const nF = st === 3 ? 9 : 14 + Math.round(extra * 12);
+      for (let i = 0; i < nF; i++) {
+        const a = R() * 6.283, rr = Math.sqrt(R()), fx = x + Math.cos(a) * rw * .8 * rr, fy = cy + Math.sin(a) * rh * .8 * rr;
+        if (st === 3) body += `<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="5" fill="${fl}"/><circle cx="${(fx - 1.5).toFixed(1)}" cy="${(fy - 1.5).toFixed(1)}" r="2" fill="${fl2}"/>`;
+        else body += star5(fx, fy, 8 + R() * 4, fl, fl2, i);
+      }
+      if (st === 4) body += `<ellipse cx="${x}" cy="${cy}" rx="${rw * 1.25}" ry="${rh * 1.2}" fill="${fl}" opacity=".16" class="glow"/>`;
+    }
+  }
+  s += `<g class="${cond.dry ? 'droop' : 'sway'}"><g transform="translate(${x} ${y}) scale(${sc.toFixed(3)}) translate(${-x} ${-y})">${body}</g></g>`;
+  // sâu
+  for (let i = 0; i < cond.bugs; i++) {
+    const bx = x + [-30, 26, -8][i], by = y - [40, 70, 100][i] * (st >= 3 ? 1.2 : st === 2 ? .8 : .45);
+    s += `<g class="wig"><ellipse cx="${bx}" cy="${by}" rx="8" ry="6.5" fill="#e8344c"/><path d="M${bx} ${by - 6.5} v13" stroke="#2a0a14" stroke-width="1.4"/><circle cx="${bx - 3.5}" cy="${by - 1}" r="1.6" fill="#2a0a14"/><circle cx="${bx + 3.5}" cy="${by + 2}" r="1.6" fill="#2a0a14"/><circle cx="${bx}" cy="${by - 7.5}" r="3" fill="#2a0a14"/></g>`;
+  }
+  // bón phân: lấp lánh
+  if (cond.fed) for (let i = 0; i < 8; i++) { const a = i * .785; s += `<path class="tw" style="animation-delay:-${(i * .3).toFixed(1)}s" d="${sparkPath(x + Math.cos(a) * 60, y - 70 + Math.sin(a) * 50, 5)}" fill="#ffe7a3"/>`; }
+  return s;
+}
+function star5(cx, cy, r, c1, c2, i, cls) {
+  let d = '';
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .48 : r; d += (k ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1); }
+  return `<path d="${d}Z" fill="${c1}" stroke="${c2}" stroke-width="${(r * .22).toFixed(1)}" stroke-linejoin="round"${cls ? ` class="${cls}" style="animation-delay:-${(i * .37 % 2.2).toFixed(2)}s"` : ''}/>`;
+}
+function sparkPath(x, y, r) { return `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`; }
+
+/* Cây Sao: quả là những ngôi sao */
+function plantSVG(g, hue, cond) {
+  const { st, p, extra } = stageOf(g.total);
+  const x = 262, y = 384, sc = (.86 + .14 * p) * 1.15;
+  const dry = cond.dry;
+  const lf = dry ? '#5f9f88' : '#2fd6a8', lf2 = dry ? '#7ab39c' : '#7ff5cf', can = dry ? '#3f7f74' : '#15a88f', can2 = dry ? '#4f9584' : '#2fcfae';
+  const fr = '#ffd95a', fr2 = '#fff6c8', frH = hsl(hue, 100, 78), bud = '#fff2c2';
+  let s = '';
+  s += `<ellipse cx="${x}" cy="${y + 4}" rx="48" ry="12" fill="${cond.wet ? '#3a2350' : '#6a4a6e'}"/>`;
+  s += `<ellipse cx="${x}" cy="${y + 1}" rx="38" ry="7" fill="${cond.wet ? '#4b2d66' : '#87628a'}"/>`;
+  if (cond.wet) s += `<ellipse cx="${x - 16}" cy="${y + 3}" rx="10" ry="2.4" fill="#bfefff" opacity=".7" class="glow"/>`;
+  let b = '';
+  if (st === 0) {
+    b += `<circle cx="${x}" cy="${y - 4}" r="20" fill="${fr}" opacity=".22" class="glow"/>` + star5(x, y - 4, 9, bud, fr, 0);
+    if (p > .45) b += `<path d="M${x} ${y - 12} q1 -9 7 -12" stroke="${lf2}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  } else if (st === 1) {
+    b += `<path d="M${x} ${y} C${x - 2} ${y - 18} ${x + 3} ${y - 30} ${x} ${y - 44}" stroke="${lf}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    b += `<path d="M${x} ${y - 30} c-18 -10 -30 -2 -32 6 c14 6 26 2 32 -6z" fill="${lf2}"/><path d="M${x} ${y - 34} c16 -14 30 -8 33 0 c-12 8 -26 6 -33 0z" fill="${lf}"/>`;
+    b += `<circle cx="${x}" cy="${y - 48}" r="12" fill="${fr}" opacity=".25" class="glow"/>` + star5(x, y - 48, 7, bud, fr, 1);
+  } else {
+    const H = st === 2 ? 100 : st === 3 ? 140 : 172;
+    b += `<path d="M${x - (st === 2 ? 4 : 9)} ${y} C${x - 8} ${y - H * .4} ${x + 8} ${y - H * .65} ${x} ${y - H}" stroke="#7a5640" stroke-width="${st === 2 ? 8 : 14}" fill="none" stroke-linecap="round"/>`;
+    if (st >= 3) b += `<path d="M${x + 2} ${y - H * .5} q24 -14 34 -34 M${x - 2} ${y - H * .62} q-22 -10 -32 -30" stroke="#7a5640" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    const R = rnd(+g.sbd * 97 + 7);
+    if (st === 2) {
+      for (let i = 0; i < 8; i++) {
+        const t = .2 + i / 8 * .8, ly = y - H * t, side = i % 2 ? 1 : -1, len = 28 + R() * 10;
+        b += `<path d="M${x} ${ly} c${side * len * .5} -16 ${side * len} -12 ${side * len} 0 c${-side * len * .4} 9 ${-side * len * .8} 7 ${-side * len} 0z" fill="${i % 3 ? lf : lf2}"/>`;
+      }
+      [[-18, -.55], [20, -.75], [0, -1.04]].forEach(([dx, t], i) => b += star5(x + dx, y + H * t, 5.5, bud, '#f3d48a', i));
+    } else {
+      const cy = y - H + 12, rw = st === 3 ? 66 : 86, rh = st === 3 ? 54 : 66;
+      const blobs = [[0, 0, 1], [-.6, .25, .72], [.6, .25, .74], [-.32, -.42, .68], [.36, -.4, .7], [0, .48, .7]];
+      b += blobs.map(([bx, by, br], i) => `<ellipse cx="${x + bx * rw}" cy="${cy + by * rh}" rx="${rw * .62 * br}" ry="${rh * .62 * br}" fill="${i % 2 ? can : can2}"/>`).join('');
+      b += `<ellipse cx="${x - rw * .3}" cy="${cy - rh * .3}" rx="${rw * .35}" ry="${rh * .2}" fill="#c8fff0" opacity=".55"/>`;
+      
+      const nF = st === 3 ? 9 : 12 + Math.round(extra * 12);
+      for (let i = 0; i < nF; i++) {
+        const a = R() * 6.283, rr = Math.sqrt(R()) * .85, fx = x + Math.cos(a) * rw * rr, fy = cy + Math.sin(a) * rh * rr;
+        if (st === 3) b += star5(fx, fy, 6, bud, '#e9c46a', i);
+        else {
+          const hang = fy > cy + rh * .2, sz = 9 + R() * 4;
+          if (hang) b += `<g class="swg" style="animation-delay:-${(R() * 3).toFixed(1)}s;transform-origin:${fx.toFixed(1)}px ${(fy - 12).toFixed(1)}px"><path d="M${fx.toFixed(1)} ${(fy - 12).toFixed(1)} V${(fy + 4).toFixed(1)}" stroke="${fr2}" stroke-width="1.2"/><circle cx="${fx.toFixed(1)}" cy="${(fy + 14).toFixed(1)}" r="${sz * 1.6}" fill="${fr}" opacity=".25"/>${star5(fx, fy + 14, sz, i % 3 === 2 ? frH : fr, fr2, i, 'tw2')}</g>`;
+          else b += `<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${sz * 1.5}" fill="${fr}" opacity=".22"/>` + star5(fx, fy, sz, i % 3 === 2 ? frH : fr, fr2, i, 'tw2');
+        }
+      }
+    }
+  }
+  s += `<g class="${dry ? 'droop' : 'sway'}"><g transform="translate(${x} ${y}) scale(${sc.toFixed(3)}) translate(${-x} ${-y})">${b}</g></g>`;
+  for (let i = 0; i < cond.bugs; i++) {
+    const bx = x + [-30, 28, -6][i], by = y - [44, 74, 104][i] * (st >= 3 ? 1.25 : st === 2 ? .85 : .45);
+    s += `<g class="wig"><ellipse cx="${bx}" cy="${by}" rx="8" ry="6.5" fill="#e8344c"/><path d="M${bx} ${by - 6.5} v13" stroke="#2a0a14" stroke-width="1.4"/><circle cx="${bx - 3.5}" cy="${by - 1}" r="1.6" fill="#2a0a14"/><circle cx="${bx + 3.5}" cy="${by + 2}" r="1.6" fill="#2a0a14"/><circle cx="${bx}" cy="${by - 7.5}" r="3" fill="#2a0a14"/></g>`;
+  }
+  if (cond.fed) for (let i = 0; i < 8; i++) { const a = i * .785; s += `<path class="tw" style="animation-delay:-${(i * .3).toFixed(1)}s" d="${sparkPath(x + Math.cos(a) * 64, y - 80 + Math.sin(a) * 54, 5)}" fill="#ffe7a3"/>`; }
+  return s;
+}
+
+/* Nội thất trang trí */
+function decorSVG(id, hue) {
+  const fl = hsl(hue, 90, 74);
+  switch (id) {
+    case 'moon': return `<g><circle cx="345" cy="150" r="46" fill="#fff3c4" opacity=".12" class="glow"/><circle cx="345" cy="150" r="26" fill="#fff6d8"/><circle cx="356" cy="144" r="24" fill="#22125a" opacity=".55"/></g>`;
+    case 'lights': { let s = `<path d="M0 116 Q100 162 200 122 Q300 162 400 116" stroke="#6b5a9a" stroke-width="1.6" fill="none"/>`; for (let i = 0; i < 15; i++) { const tx = 14 + i * 26, ty = tx < 200 ? 116 + Math.sin(tx / 200 * Math.PI) * 30 : 122 + Math.sin((tx - 200) / 200 * Math.PI) * 28; s += `<circle cx="${tx}" cy="${ty + 4}" r="4" fill="${['#ffe7a3', fl, '#8ee8f5'][i % 3]}" class="tw" style="animation-delay:-${(i * .27).toFixed(2)}s"/>`; } return s; }
+    case 'arch': return `<g><path d="M182 380 V236 a80 80 0 0 1 160 0 V380" stroke="#8a6ab8" stroke-width="7" fill="none"/>${Array.from({ length: 16 }, (_, i) => { const a = Math.PI + i / 15 * Math.PI, cx = 262 + Math.cos(a) * 80, cy = 236 + Math.sin(a) * 80; return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${i % 2 ? fl : '#ffd6f0'}"/>`; }).join('')}${[262, 292, 322, 352].map(yy => `<circle cx="182" cy="${yy}" r="6" fill="${fl}"/><circle cx="342" cy="${yy + 10}" r="6" fill="#ffd6f0"/>`).join('')}</g>`;
+    case 'swing': return `<g><path d="M14 170 h44" stroke="#8a6ab8" stroke-width="6" stroke-linecap="round"/><path d="M14 170 V372 M58 170 V372" stroke="#8a6ab8" stroke-width="4"/><g class="swg" style="transform-origin:36px 172px"><path d="M24 172 V318 M48 172 V318" stroke="#d9c7ff" stroke-width="1.8"/><rect x="18" y="316" width="36" height="7" rx="3" fill="${fl}"/></g></g>`;
+    case 'pond': return `<g><ellipse cx="62" cy="362" rx="60" ry="14" fill="#2f5ca8"/><ellipse cx="62" cy="360" rx="52" ry="10" fill="#5fa8e6" opacity=".85"/><ellipse cx="40" cy="360" rx="7" ry="3" fill="#7fd6a6"/><circle cx="42" cy="358" r="2.5" fill="#ffd6f0"/>${[52, 78, 96].map((px, i) => `<path class="tw" style="animation-delay:-${i * .7}s" d="${sparkPath(px, 358 + (i % 2) * 3, 3.5)}" fill="#fff"/>`).join('')}</g>`;
+    case 'telescope': return `<g transform="translate(126 -24)"><path d="M190 328 L176 362 M190 328 L204 362 M190 328 V362" stroke="#b9a6e0" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-28 190 322)"><rect x="166" y="314" width="48" height="14" rx="6" fill="#efe6ff"/><rect x="208" y="312" width="12" height="18" rx="4" fill="${fl}"/><rect x="160" y="317" width="8" height="8" rx="2" fill="#b9a6e0"/></g></g>`;
+    case 'bench': return `<g><rect x="294" y="344" width="64" height="6" rx="3" fill="#cbbde8"/><rect x="294" y="358" width="64" height="7" rx="3" fill="#b7a7d8"/><rect x="300" y="365" width="5" height="13" fill="#8e7cb8"/><rect x="347" y="365" width="5" height="13" fill="#8e7cb8"/></g>`;
+    case 'lantern': return `<g><path d="M382 372 V286" stroke="#4a3a6a" stroke-width="4"/><path d="M382 288 h-14" stroke="#4a3a6a" stroke-width="3"/><circle cx="366" cy="304" r="24" fill="#ffb07a" opacity=".2" class="glow"/><ellipse cx="366" cy="304" rx="11" ry="14" fill="#ff8a6a"/><path d="M359 296 q7 8 0 16 M373 296 q-7 8 0 16" stroke="#e8664a" stroke-width="1.2" fill="none"/><rect x="361" y="288" width="10" height="4" fill="#c9a24a"/></g>`;
+    case 'mushroom': return [[188, 378, .8], [346, 388, .9], [364, 394, .6]].map(([mx, my, k]) => `<g><circle cx="${mx}" cy="${my - 10 * k}" r="${16 * k}" fill="#8ee8f5" opacity=".18" class="glow"/><rect x="${mx - 3 * k}" y="${my - 10 * k}" width="${6 * k}" height="${10 * k}" rx="2" fill="#f2eaff"/><path d="M${mx - 11 * k} ${my - 9 * k} a${11 * k} ${9 * k} 0 0 1 ${22 * k} 0z" fill="#8ee8f5"/><circle cx="${mx - 4 * k}" cy="${my - 13 * k}" r="${1.8 * k}" fill="#fff"/><circle cx="${mx + 4 * k}" cy="${my - 11 * k}" r="${1.4 * k}" fill="#fff"/></g>`).join('');
+    case 'table': return `<g><ellipse cx="40" cy="398" rx="26" ry="7" fill="#efe6ff"/><rect x="37" y="398" width="6" height="22" fill="#b9a6e0"/><ellipse cx="40" cy="421" rx="12" ry="3" fill="#b9a6e0"/><rect x="30" y="388" width="10" height="9" rx="2" fill="#fff"/><path d="M40 390 q4 0 4 3 q0 3 -4 3" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M33 384 q2 -4 0 -7 M37 384 q2 -4 0 -7" stroke="#fff" stroke-width="1.2" fill="none" opacity=".6"/><circle cx="52" cy="393" r="5" fill="${fl}"/><rect x="72" y="404" width="16" height="6" rx="3" fill="#cbbde8"/><rect x="77" y="410" width="5" height="12" fill="#8e7cb8"/></g>`;
+    case 'pots': return [[204, 406, '#ffd6f0'], [290, 422, fl]].map(([px, py, c]) => `<g><path d="M${px - 11} ${py - 10} h22 l-3 16 h-16z" fill="#c98a6a"/><rect x="${px - 13}" y="${py - 13}" width="26" height="5" rx="2" fill="#e0a07e"/><circle cx="${px - 6}" cy="${py - 18}" r="5" fill="${c}"/><circle cx="${px + 5}" cy="${py - 20}" r="5.5" fill="${c}"/><circle cx="${px}" cy="${py - 25}" r="5" fill="${c}"/><circle cx="${px}" cy="${py - 20}" r="2.2" fill="#fff3b0"/></g>`).join('');
+    case 'stones': return [[222, 412, 13], [244, 426, 15], [218, 438, 14]].map(([sx, sy, r]) => `<ellipse cx="${sx}" cy="${sy}" rx="${r}" ry="${r * .42}" fill="#b4a3dc"/><ellipse cx="${sx - 2}" cy="${sy - 1}" rx="${r * .6}" ry="${r * .22}" fill="#d6cbf0"/>`).join('');
+    case 'guoc': return `<g transform="translate(296 14)"><rect x="30" y="378" width="44" height="26" rx="4" fill="#d9ccf5"/><rect x="26" y="372" width="52" height="8" rx="3" fill="#efe6ff"/><ellipse cx="52" cy="360" rx="36" ry="22" fill="#cfe8ff" opacity=".25" class="glow"/><image href="img/guoc.webp" x="24" y="330" width="58" height="46"/></g>`;
+  }
+  return '';
+}
+const BACK_DECO = ['moon', 'lights', 'swing', 'pond', 'telescope', 'arch', 'bench'];
+const FRONT_DECO = ['mushroom', 'lantern', 'stones', 'pots', 'table', 'guoc'];
+
+/* Biểu cảm mặc định theo tình trạng vườn */
+function moodOf(g, now) {
+  const c = condition(g, now), st = stageOf(g.total).st;
+  if (c.bugs >= 3) return ['surprised', 'idle'];
+  if (c.dry) return ['sad', 'idle'];
+  const last = Math.max(g.lastW || 0, g.lastF || 0, g.lastB || 0);
+  if (st > 0 && last && now - last > 8 * 60 * MIN) return ['sleepy', 'idle'];
+  if (st === 4) return ['happy', 'idle'];
+  return ['normal', 'idle'];
+}
+
+function paperLayer(d, fill, dy) { return `<path d="${d}" fill="#12052e" opacity=".45" transform="translate(0 ${dy || 4})"/><path d="${d}" fill="${fill}"/>`; }
+function cloud(x, y, k, fill) {
+  const d = `M${x - 40 * k} ${y} a${18 * k} ${18 * k} 0 0 1 ${22 * k} ${-16 * k} a${22 * k} ${22 * k} 0 0 1 ${40 * k} ${-6 * k} a${16 * k} ${16 * k} 0 0 1 ${26 * k} ${12 * k} a${12 * k} ${12 * k} 0 0 1 ${2 * k} ${22 * k} h${-90 * k}z`;
+  return paperLayer(d, fill, 3);
+}
+function frontGrass(R, hue, gc) {
+  gc = gc || ['#2f8f7a', '#45b393'];
+  let s = '', d1 = 'M0 440', d2 = 'M0 440';
+  for (let x = 0; x <= 400; x += 9) { const h = 10 + R() * 14; d1 += ` L${x} ${440 - h * .4} L${x + 4.5} ${440 - h} L${x + 9} ${440 - h * .4}`; }
+  d1 += ' L400 440Z';
+  for (let x = -4; x <= 404; x += 13) { const h = 6 + R() * 10; d2 += ` L${x} ${440 - h * .3} L${x + 6.5} ${440 - h} L${x + 13} ${440 - h * .3}`; }
+  d2 += ' L404 440Z';
+  s += paperLayer(d1, gc[0], 3) + paperLayer(d2, gc[1], 2);
+  const cols = ['#ffd6f0', '#fff3c4', '#cfe8ff', hsl(hue, 90, 78)];
+  for (let i = 0; i < 9; i++) {
+    const fx = 14 + i * 46 + R() * 16, fy = 428 + R() * 8, c = cols[i % 4];
+    s += `<g><circle cx="${fx}" cy="${fy + 2}" r="6.5" fill="#12052e" opacity=".35"/>${[0, 1, 2, 3, 4].map(k => { const a = k * 1.2566; return `<circle cx="${(fx + Math.cos(a) * 3.6).toFixed(1)}" cy="${(fy + Math.sin(a) * 3.6).toFixed(1)}" r="3.4" fill="${c}"/>`; }).join('')}<circle cx="${fx}" cy="${fy}" r="2" fill="#ffcf5a"/></g>`;
+  }
+  return s;
+}
+/* Ngày / đêm theo giờ Việt Nam (có thể thử bằng ?time=day|dawn|dusk|night) */
+function period(now) {
+  const q = (location.search.match(/time=(\w+)/) || [])[1];
+  if (q) return q;
+  const h = (new Date(now).getUTCHours() + 7) % 24 + new Date(now).getUTCMinutes() / 60;
+  if (h >= 5 && h < 7) return 'dawn';
+  if (h >= 7 && h < 17) return 'day';
+  if (h >= 17 && h < 19) return 'dusk';
+  return 'night';
+}
+const SKY = {
+  night: { sky: ['#0f0836', '#2a1a72', '#4a32a0'], hills: ['#3f2a8c', '#5238ad', '#6a4fc4', '#7a5fd0'], path: '#a594e0', cloud: ['#6d58b8', '#7d68c4'], grass: ['#2f8f7a', '#45b393'] },
+  dawn: { sky: ['#5c5cc4', '#b48ee0', '#ffc2d6'], hills: ['#8a6fc8', '#9a82d4', '#8fbfb4', '#79b3a0'], path: '#e9dcff', cloud: ['#ffe0ec', '#fff1f6'], grass: ['#3f9c84', '#5cbf9c'] },
+  day: { sky: ['#6fc0f0', '#a8dcf8', '#e6f6ff'], hills: ['#b7a6ea', '#9fd6c2', '#82c7a8', '#6cba98'], path: '#fff3dc', cloud: ['#ffffff', '#f4f0ff'], grass: ['#3f9c84', '#5cbf9c'] },
+  dusk: { sky: ['#3d2a8c', '#c0679e', '#ffb37a'], hills: ['#5e3c96', '#7a4ca6', '#8f5fb2', '#a272bf'], path: '#f2c6d8', cloud: ['#ffb0c4', '#ffcfa8'], grass: ['#2f8f7a', '#45b393'] },
+};
+function skySVG(p, R, U, hue) {
+  const P = SKY[p] || SKY.night;
+  let s = `<defs><linearGradient id="sk${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.sky[0]}"/><stop offset=".6" stop-color="${P.sky[1]}"/><stop offset="1" stop-color="${P.sky[2]}"/></linearGradient>
+    <radialGradient id="sun${U}"><stop offset="0" stop-color="#fff8d6"/><stop offset=".45" stop-color="#ffe9a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="au${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ee8f5" stop-opacity="0"/><stop offset=".7" stop-color="#8ee8f5" stop-opacity=".5"/><stop offset="1" stop-color="#d9c2ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="au2${U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79bff" stop-opacity="0"/><stop offset=".7" stop-color="#e3a6ff" stop-opacity=".45"/><stop offset="1" stop-color="#ffd6f0" stop-opacity="0"/></linearGradient></defs>`;
+  s += `<rect width="400" height="440" fill="url(#sk${U})"/>`;
+  const nStars = p === 'night' ? 34 : p === 'day' ? 0 : 12;
+  for (let i = 0; i < nStars; i++) s += `<circle cx="${(R() * 400).toFixed(0)}" cy="${(80 + R() * 200).toFixed(0)}" r="${(R() * 1.5 + .5).toFixed(1)}" fill="#fff" class="tw" style="animation-delay:-${(R() * 2.2).toFixed(2)}s"/>`;
+  const nSpark = p === 'night' ? 9 : p === 'day' ? 6 : 7;
+  for (let i = 0; i < nSpark; i++) { const x = 10 + R() * 380, y = 90 + R() * 190; s += `<path class="tw" style="animation-delay:-${(R() * 2.2).toFixed(2)}s;animation-duration:${(1.8 + R() * 1.6).toFixed(1)}s" d="${sparkPath(x, y, 4 + R() * 4)}" fill="${p === 'day' ? '#ffffff' : ['#fff', '#ffe7a3', '#cfe8ff'][i % 3]}"/>`; }
+  if (p === 'night') {
+    s += `<g class="aur"><path d="M-20 150 C60 110 120 190 200 140 C280 95 330 170 420 128 L420 230 C330 270 280 200 200 244 C120 290 60 210 -20 250Z" fill="url(#au${U})"/><path d="M-20 190 C80 160 140 220 230 186 C300 160 350 210 420 182 L420 260 C340 290 300 240 230 268 C140 300 80 250 -20 280Z" fill="url(#au2${U})" class="aur2"/></g>`;
+    s += `<g class="shoot" style="animation-delay:-${(R() * 9).toFixed(1)}s"><path d="M0 0 l-46 18" stroke="url(#au${U})" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="0" r="2.4" fill="#fff"/></g>`;
+    s += `<g><circle cx="52" cy="118" r="20" fill="#fff6d8" opacity=".14" class="glow"/><circle cx="52" cy="118" r="11" fill="#fff6d8"/><circle cx="57" cy="115" r="10" fill="${P.sky[0]}" opacity=".7"/></g>`;
+  } else {
+    const sx = p === 'day' ? 330 : p === 'dawn' ? 70 : 330, sy = p === 'day' ? 130 : 262, sr = p === 'day' ? 22 : 28;
+    s += `<circle cx="${sx}" cy="${sy}" r="${sr * 3}" fill="url(#sun${U})" class="glow"/>`;
+    s += `<g class="spin" style="transform-origin:${sx}px ${sy}px">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${(sx + Math.cos(a) * (sr + 6)).toFixed(1)} ${(sy + Math.sin(a) * (sr + 6)).toFixed(1)} L${(sx + Math.cos(a + .13) * (sr + 18)).toFixed(1)} ${(sy + Math.sin(a + .13) * (sr + 18)).toFixed(1)} L${(sx + Math.cos(a - .13) * (sr + 18)).toFixed(1)} ${(sy + Math.sin(a - .13) * (sr + 18)).toFixed(1)}Z" fill="${p === 'day' ? '#ffe28a' : '#ffc48a'}"/>`; }).join('')}</g>`;
+    s += `<circle cx="${sx}" cy="${sy + 3}" r="${sr}" fill="#12052e" opacity=".25"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="${p === 'day' ? '#ffe066' : '#ffb36b'}"/><circle cx="${sx - sr * .3}" cy="${sy - sr * .3}" r="${sr * .35}" fill="#fff6c4" opacity=".7"/>`;
+    if (p === 'day') for (let i = 0; i < 3; i++) { const bx = 120 + i * 34 + R() * 20, by = 140 + R() * 30; s += `<path class="bird" style="animation-delay:-${(R() * 4).toFixed(1)}s" d="M${bx} ${by} q5 -5 9 0 q4 -5 9 0" stroke="#4a3a7a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`; }
+    if (p === 'day') s += `<path d="M20 330 A180 180 0 0 1 380 330" stroke="#ffd6f0" stroke-width="6" fill="none" opacity=".35"/><path d="M28 330 A172 172 0 0 1 372 330" stroke="#fff3c4" stroke-width="6" fill="none" opacity=".35"/><path d="M36 330 A164 164 0 0 1 364 330" stroke="#cfe8ff" stroke-width="6" fill="none" opacity=".35"/>`;
+  }
+  s += `<g class="drift">${cloud(70 + R() * 40, 200 + R() * 20, .9, P.cloud[0])}</g><g class="drift2">${cloud(250 + R() * 60, 170 + R() * 20, .7, P.cloud[1])}</g>`;
+  if (p !== 'night') s += cloud(170 + R() * 40, 130 + R() * 14, .5, P.cloud[1]);
+  return s;
+}
+function sceneSVG(g, opts) {
+  opts = opts || {};
+  const t = TS[g.sbd], hue = t.hue, now = (S && S.now ? S.now + (Date.now() - S._recv) : Date.now());
+  const cond = condition(g, now), { st } = stageOf(g.total);
+  const R = rnd(+g.sbd * 31 + 3), U = (opts.big ? 'G' : 'h') + g.sbd, pd = period(now), P = SKY[pd] || SKY.night;
+  let s = `<svg viewBox="${opts.big ? '0 80 400 360' : '0 100 400 340'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
+  s += `<defs><filter id="pp${U}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".55"/></filter>
+    <filter id="ol${U}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="3" stdDeviation="2" flood-color="#12052e" flood-opacity=".6" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="th${U}"><stop offset="0" stop-color="${hsl(hue, 100, 82)}" stop-opacity=".85"/><stop offset=".5" stop-color="${hsl(hue, 95, 72)}" stop-opacity=".35"/><stop offset="1" stop-color="${hsl(hue, 95, 72)}" stop-opacity="0"/></radialGradient></defs>`;
+  s += skySVG(pd, R, U, hue);
+  s += paperLayer('M0 300 Q80 252 160 286 T320 270 T400 282 V440 H0z', P.hills[0], 4);
+  s += paperLayer('M0 330 Q100 302 200 324 T400 318 V440 H0z', P.hills[1], 4);
+  s += paperLayer('M0 352 Q200 332 400 352 V440 H0z', P.hills[2], 4);
+  s += paperLayer('M0 380 Q200 366 400 384 V440 H0z', P.hills[3], 3);
+  s += paperLayer('M200 440 Q238 414 246 388 h24 Q276 414 262 440z', P.path, 2);
+  const unlocked = DECOR.filter(d => d[3] <= st).map(d => d[0]);
+  const show = (opts.deco || g.deco || unlocked).filter(d => unlocked.indexOf(d) >= 0);
+  s += `<g filter="url(#pp${U})">`;
+  BACK_DECO.filter(d => show.indexOf(d) >= 0 && d !== 'moon' && d !== 'lights').forEach(d => s += decorSVG(d, hue));
+  s += `</g>`;
+  if (show.indexOf('moon') >= 0 && pd !== 'day') s += decorSVG('moon', hue);
+  if (show.indexOf('lights') >= 0) s += decorSVG('lights', hue);
+  // quầng sáng sau Cây Sao
+  const H = [30, 70, 110, 150, 185][st], cyT = 384 - H * 1.1;
+  s += `<ellipse cx="262" cy="${cyT}" rx="${60 + st * 22}" ry="${56 + st * 20}" fill="url(#th${U})" class="glow"/>`;
+  s += `<g filter="url(#ol${U})">${plantSVG(g, hue, cond)}</g>`;
+  if (st >= 2) { s += `<g class="orbit" style="transform-origin:262px ${cyT}px">`; for (let i = 0; i < 4 + st; i++) { const a = i / (4 + st) * 6.283, rx = 44 + st * 18, ry = 30 + st * 12; s += `<path class="tw" style="animation-delay:-${(i * .4).toFixed(1)}s" d="${sparkPath(262 + Math.cos(a) * rx, cyT + Math.sin(a) * ry, 3.5 + (i % 3))}" fill="${['#fff', '#ffe7a3', hsl(hue, 100, 88)][i % 3]}"/>`; } s += `</g>`; }
+  let [ex, pose] = opts.ex ? [opts.ex, opts.pose || 'idle'] : moodOf(g, now);
+  if (!opts.big && ex === 'surprised') ex = 'normal';
+  s += `<g id="charWrap" transform="translate(122 418)" filter="url(#pp${U})"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U)}</g></g>`;
+  s += `<g filter="url(#pp${U})">`;
+  FRONT_DECO.filter(d => show.indexOf(d) >= 0).forEach(d => s += decorSVG(d, hue));
+  s += `</g>`;
+  s += frontGrass(rnd(+g.sbd * 13 + 5), hue, P.grass);
+  const nf = (pd === 'day' ? 2 : 4) + st * (pd === 'day' ? 1 : 3);
+  for (let i = 0; i < nf; i++) { const fx = (30 + R() * 340).toFixed(0), fy = (170 + R() * 220).toFixed(0); s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s;animation-duration:${(5 + R() * 4).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${fx}" cy="${fy}" r="6" fill="${pd === 'day' ? '#ffffff' : '#fff3b0'}" opacity=".3"/><circle cx="${fx}" cy="${fy}" r="2.2" fill="#fff8d0"/></g></g>`; }
+  s += `<g id="fxl"></g></svg>`;
+  return s;
+}
+
+/* ---------- giao diện ---------- */
+function setStatus() {
+  const el = $('status'), tx = $('statusText');
+  if (!S) { tx.textContent = MOCK ? 'Chế độ thử' : 'Đang tải…'; return; }
+  const on = S.status === 'MO';
+  el.classList.toggle('off', !on);
+  tx.textContent = (MOCK ? 'Thử · ' : '') + (on ? 'Vườn đang mở' : 'Vườn tạm đóng');
+}
+function meBar() {
+  const b = $('meBar'); if (!b) return;
+  let h = '';
+  if (tsInfo) h += `<span class="pill">🌟 Thí sinh <b>${esc(tsInfo.name)}</b></span>`;
+  else if (me) h += `<span class="pill">👋 <b>${esc(me.name)}</b></span>`;
+  if (left != null) h += `<span class="pill">💧 Còn <b>${left}</b>/${limit} lượt hôm nay</span>`;
+  if (S) h += `<span class="pill">🌍 Tổng <b>${S.totalAll.toLocaleString('vi-VN')}</b> lượt chăm</span>`;
+  if (me && !tsInfo) h += `<button class="btnlink" id="chgMe">Đổi người chơi</button>`;
+  b.innerHTML = h;
+  const c = $('chgMe'); if (c) c.onclick = () => openJoin();
+}
+function renderHub() {
+  const grid = $('grid'); if (!S) return;
+  grid.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => {
+    const { st } = stageOf(g.total);
+    const rot = ((+g.sbd * 37) % 5 - 2) * .45;
+    return `<div class="gcard" tabindex="0" data-s="${g.sbd}" style="--r:${rot.toFixed(2)}deg"><div class="sv">${sceneSVG(g)}</div><div class="cap paper torn" data-a="4"><div class="nm">${esc(TS[g.sbd].name)}</div><div class="meta"><span class="sbd">SBD ${g.sbd}</span><span class="stage">${STAGE_IC[st]} ${STAGES[st]}</span></div></div></div>`;
+  }).join('');
+  tornAll(grid);
+  grid.querySelectorAll('.gcard').forEach(c => { c.onclick = () => go(c.dataset.s); c.onkeydown = e => { if (e.key === 'Enter') go(c.dataset.s); }; });
+  meBar();
+}
+function gardenOf(sbd) { return S && S.gardens.find(g => g.sbd === sbd); }
+let lastAct = 'water';
+function renderGarden(keepScene) {
+  const g = gardenOf(route); if (!g) return;
+  const t = TS[g.sbd], { st, p, hi } = stageOf(g.total), now = S.now + (Date.now() - S._recv), cond = condition(g, now);
+  if (!keepScene) $('scene').innerHTML = sceneSVG(g, { big: true, act: lastAct });
+  $('gName').textContent = t.name;
+  $('gSub').innerHTML = `SBD <b style="color:#c23b86">${g.sbd}</b> · Lớp ${esc(t.lop)} · ${STAGE_IC[st]} <b>${STAGES[st]}</b>`;
+  $('gBar').style.width = (hi ? p * 100 : 100).toFixed(1) + '%';
+  $('gBarNote').textContent = hi ? `Còn ${hi - g.total} lượt chăm nữa để ${STAGES[st + 1].toLowerCase()}` : 'Cây đã kết quả sao! Chăm thêm để cây càng sai quả ✨';
+  const needs = [];
+  if (cond.bugs) needs.push(`🐞 Có ${cond.bugs} chú bọ đang bám lá – bắt giúp nhé!`);
+  if (cond.dry) needs.push('🥀 Cây đang khát nước');
+  else if (!cond.wet && st > 0) needs.push('💧 Đất hơi khô rồi');
+  if (!needs.length) needs.push(st === 0 ? '🌰 Hạt giống đang chờ được chăm sóc' : '😊 Cây đang rất vui!');
+  $('gNeed').textContent = needs.join(' · ');
+  $('turns').innerHTML = left == null ? '' : left > 0 ? `<span>Còn <b style="color:var(--gold)">${left}</b> lượt chăm hôm nay</span>` : '<span>Hết lượt hôm nay – mai quay lại nhé! 🌙</span>';
+  const closed = S.status !== 'MO';
+  document.querySelectorAll('.act').forEach(b => b.disabled = closed || left === 0);
+  $('gMsg').innerHTML = g.msg ? `<div class="msg">${esc(g.msg)}</div>` : '';
+  const mine = tsInfo && tsInfo.sbd === g.sbd;
+  $('tsBox').style.display = mine ? 'block' : 'none';
+  $('tsLink').style.display = tsInfo ? 'none' : 'inline';
+  if (mine) renderDecos(g, st);
+}
+function renderDecos(g, st) {
+  const unlocked = DECOR.filter(d => d[3] <= st).map(d => d[0]);
+  if (tsDecoSel == null) tsDecoSel = g.deco ? g.deco.slice() : unlocked.slice();
+  $('decos').innerHTML = DECOR.map(d => {
+    const lock = d[3] > st, on = !lock && tsDecoSel.indexOf(d[0]) >= 0;
+    return `<button class="deco${on ? ' on' : ''}" data-d="${d[0]}" ${lock ? 'disabled title="Mở khoá ở giai đoạn ' + STAGES[d[3]] + '"' : ''}><span class="e">${lock ? '🔒' : d[1]}</span>${d[2]}</button>`;
+  }).join('');
+  $('decos').querySelectorAll('.deco').forEach(b => b.onclick = () => {
+    const d = b.dataset.d, i = tsDecoSel.indexOf(d);
+    if (i >= 0) tsDecoSel.splice(i, 1); else tsDecoSel.push(d);
+    b.classList.toggle('on');
+    const gg = Object.assign({}, g, { deco: tsDecoSel.slice() });
+    $('scene').innerHTML = sceneSVG(gg, { big: true, act: lastAct });
+  });
+  if (document.activeElement !== $('tsMsg')) $('tsMsg').value = tsInfo.msg != null ? tsInfo.msg : (g.msg || '');
+}
+
+
+/* ---------- phản ứng của nhân vật ---------- */
+const LINES = {
+  hi: ['Chào bạn! Ghé vườn mình chơi nha 💜', 'Hôm nay bạn khoẻ không? 🌙', 'Cùng chăm Cây Sao với mình nhé!', 'Vui quá, có khách tới vườn! ✨'],
+  water: ['Mát quá đi! 💧', 'Cảm ơn bạn nha!', 'Cây uống no nước rồi nè!', 'Tưới thêm chút nữa hông? 😆'],
+  fert: ['Cây sắp lớn vù vù! ✨', 'Lấp lánh quá trời!', 'Thêm chút năng lượng sao nè!', 'Woaa, cây vui lắm luôn!'],
+  bug: ['Bắt được rồi! Bái bai bọ 🐞', 'Lá sạch bong luôn!', 'Hiệp sĩ bắt sâu đây rồi!', 'Hú hồn, cảm ơn bạn nha!'],
+  tap: ['Hihi, nhột quá! 🙈', 'Bạn thích mình hả? 💕', 'Ghé thăm vườn mình thường xuyên nha!', 'Hôm nay trời đẹp ghê!'],
+  up: ['Yeahh! Cây lớn rồi!! 🌟', 'Bạn giỏi quá đi mất! 🎉', 'Nhìn kìa, cây đổi dáng rồi!'],
+  dry: ['Cây khát nước quá… tưới giúp mình nhé 🥺'], bugs: ['Ơ có sâu kìa! Bắt giúp mình với 😳'],
+  sleepy: ['Oáp… lâu rồi chưa ai ghé… 😴'], none: ['Hết lượt rồi, mai ghé mình tiếp nha 🌙'], own: ['Vườn của mình đó, đẹp hông? 😊'],
+};
+const EX = { water: ['happy', 'water'], fert: ['star', 'fert'], bug: ['determined', 'bug'], tap: ['shy', 'wave'], up: ['star', 'cheer'], hi: ['happy', 'wave'], none: ['wink', 'idle'] };
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+let reactT = 0, bubT = 0;
+function setChar(ex, pose) {
+  const w = $('scene').querySelector('#charWrap .bob'); if (!w || !route) return;
+  w.innerHTML = window.CHIBI.chibi(route, ex, pose, 'G' + route);
+}
+function bubble(text, ms) {
+  let b = $('bubble');
+  if (!b) { b = document.createElement('div'); b.id = 'bubble'; b.className = 'bubble'; $('scene').appendChild(b); }
+  b.textContent = text; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  clearTimeout(bubT); bubT = setTimeout(() => b.classList.remove('on'), ms || 2600);
+}
+function react(kind, ms) {
+  const g = gardenOf(route); if (!g) return;
+  const now = S.now + (Date.now() - S._recv);
+  const [ex, pose] = EX[kind] || moodOf(g, now);
+  setChar(ex, pose);
+  if (LINES[kind]) bubble(pick(LINES[kind]), (ms || 1800) + 900);
+  clearTimeout(reactT);
+  reactT = setTimeout(() => { const m = moodOf(gardenOf(route) || g, S.now + (Date.now() - S._recv)); setChar(m[0], m[1]); }, ms || 1800);
+}
+function greet() {
+  const g = gardenOf(route); if (!g) return;
+  const now = S.now + (Date.now() - S._recv), c = condition(g, now), m = moodOf(g, now);
+  if (tsInfo && tsInfo.sbd === route) { react('hi', 2200); bubble(pick(LINES.own), 3000); return; }
+  if (c.bugs >= 1) { setChar('surprised', 'idle'); bubble(pick(LINES.bugs), 3200); return; }
+  if (c.dry) { setChar('sad', 'idle'); bubble(pick(LINES.dry), 3200); return; }
+  if (m[0] === 'sleepy') { bubble(pick(LINES.sleepy), 3000); return; }
+  react('hi', 2200);
+}
+$('scene').addEventListener('click', e => { if (e.target.closest && e.target.closest('#charWrap')) react('tap', 1600); });
+
+/* ---------- điều hướng ---------- */
+function go(sbd) { location.hash = sbd ? '#/v/' + sbd : '#/'; }
+function onRoute() {
+  const m = location.hash.match(/#\/v\/(\d{2})/);
+  route = m && TS[m[1]] ? m[1] : '';
+  $('hub').style.display = route ? 'none' : 'block';
+  $('garden').style.display = route ? 'block' : 'none';
+  tsDecoSel = null;
+  if (route) { renderGarden(); window.scrollTo(0, 0); setTimeout(greet, 450); } else renderHub();
+}
+$('back').onclick = () => go('');
+
+/* ---------- chăm cây ---------- */
+document.querySelectorAll('.act').forEach(b => b.addEventListener('click', () => doCare(b.dataset.k, b)));
+function doCare(kind, btn) {
+  if (!S || S.status !== 'MO') { toast('Vườn đang tạm đóng 🌙'); return; }
+  if (!tsInfo && !me) { openJoin(kind); return; }
+  if (left != null && left <= 0) { react('none', 1800); toast('Bạn đã hết lượt hôm nay – mai quay lại nhé! 🌙'); return; }
+  const g = gardenOf(route); if (!g) return;
+  // cập nhật tạm thời
+  if (left != null) left--;
+  const now = S.now + (Date.now() - S._recv);
+  g[kind] = (g[kind] || 0) + 1; g.total++;
+  if (kind === 'water') g.lastW = now; if (kind === 'fert') g.lastF = now; if (kind === 'bug') g.lastB = now;
+  S.totalAll++;
+  const before = btn ? btn.getBoundingClientRect() : null;
+  const prevSt = stageOf(g.total - 1).st, newSt = stageOf(g.total).st;
+  lastAct = kind;
+  renderGarden();
+  animCare(kind);
+  if (newSt > prevSt) { react('up', 2600); setTimeout(() => { toast(`🎉 Cây đã ${STAGES[newSt].toLowerCase()}!`, 3200); burst(innerWidth / 2, innerHeight * .4, 70); }, 500); }
+  else react(kind, 1700);
+  queue.push({ sbd: g.sbd, kind });
+  clearTimeout(qTimer);
+  qTimer = setTimeout(flush, queue.length >= 5 ? 50 : 1300);
+}
+async function flush() {
+  if (sending || !queue.length) return;
+  sending = true;
+  const sbd = queue[0].sbd, batch = [];
+  while (queue.length && queue[0].sbd === sbd && batch.length < 10) batch.push(queue.shift().kind);
+  const body = { action: 'care', sbd, acts: batch, device: DEVICE };
+  if (tsInfo) body.code = tsCode; else { body.id = me.id; body.name = me.name; }
+  const r = await api(body, true);
+  sending = false;
+  if (r.ok) {
+    left = r.left; limit = r.limit;
+    const g = gardenOf(sbd);
+    if (g && r.garden) Object.assign(g, r.garden);
+    if (r.done < batch.length) toast('Bạn đã dùng hết lượt hôm nay 🌙');
+  } else {
+    const g = gardenOf(sbd);
+    if (g) { g.total -= batch.length; S.totalAll -= batch.length; batch.forEach(k => g[k]--); }
+    if (r.code === 'NO_TURNS' || r.code === 'DEVICE_LIMIT') { left = 0; toast('Hết lượt hôm nay rồi – mai quay lại nhé! 🌙'); }
+    else if (r.code === 'CLOSED') { S.status = 'DONG'; toast('Vườn đang tạm đóng 🌙'); }
+    else if (r.code === 'BAD_ID' || r.code === 'BAD_NAME') { me = null; save('vs_me', null); openJoin(); }
+    else if (r.code === 'BAD_CODE') { logoutTS(); toast('Mã thí sinh không đúng'); }
+    else { if (left != null) left += batch.length; toast('Mạng hơi chậm, lượt chăm chưa được ghi – thử lại nhé'); }
+  }
+  setStatus(); meBar();
+  if (route) renderGarden(true);
+  if (queue.length) flush();
+}
+
+/* hoạt ảnh khi chăm */
+function animCare(kind) {
+  const svg = $('scene').querySelector('svg'); if (!svg) return;
+    const L = svg.querySelector('#fxl'), NS = 'http://www.w3.org/2000/svg';
+  const n = kind === 'bug' ? 1 : 14, t0 = performance.now();
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElementNS(NS, kind === 'water' ? 'ellipse' : 'path');
+    if (kind === 'water') { el.setAttribute('rx', 2.4); el.setAttribute('ry', 3.6); el.setAttribute('fill', '#bff3ff'); }
+    else if (kind === 'fert') { el.setAttribute('d', sparkPath(0, 0, 4 + Math.random() * 3)); el.setAttribute('fill', ['#ffe7a3', '#fff', '#f4a6e6'][i % 3]); }
+    else { el.setAttribute('d', 'M-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0'); el.setAttribute('fill', 'none'); el.setAttribute('stroke', '#fff'); el.setAttribute('stroke-width', 3); }
+    L.appendChild(el); parts.push({ el, d: i * 40, vx: (Math.random() - .3) * 1.4, sp: .8 + Math.random() * .5 });
+  }
+  const sx = 190, sy = 340, tx = 262, ty = kind === 'bug' ? 290 : 345;
+  function step(now) {
+    const t = now - t0; let alive = false;
+    parts.forEach(p => {
+      const u = Math.max(0, (t - p.d) / (900 * p.sp)); if (u < 1) alive = true;
+      if (u <= 0 || u >= 1) { p.el.setAttribute('opacity', 0); return; }
+      let x, y;
+      if (kind === 'water') { x = sx + (tx - sx) * u + p.vx * 20 * u; y = sy - 30 * Math.sin(u * Math.PI) + 40 * u * u; }
+      else if (kind === 'fert') { x = tx + p.vx * 60 * u; y = 360 - 120 * u; }
+      else { x = tx - 30 + 60 * u; y = ty - 20 * Math.sin(u * 6.28); }
+      p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})${kind === 'bug' ? ' scale(' + (1 - u * .4).toFixed(2) + ')' : ''}`);
+      p.el.setAttribute('opacity', (1 - u * u).toFixed(2));
+    });
+    if (alive) requestAnimationFrame(step); else parts.forEach(p => p.el.remove());
+  }
+  requestAnimationFrame(step);
+  const r = svg.getBoundingClientRect();
+  setTimeout(() => burst(r.left + r.width * .62, r.top + r.height * .7, kind === 'fert' ? 26 : 12), kind === 'water' ? 700 : 200);
+}
+
+/* ---------- người chơi / thí sinh ---------- */
+let pendingKind = null;
+function openJoin(kind) {
+  pendingKind = kind || null;
+  $('jId').value = me ? me.id : ''; $('jName').value = me ? me.name : ''; $('jErr').textContent = '';
+  $('mJoin').classList.add('on'); setTimeout(() => $('jId').focus(), 60);
+}
+$('jOk').onclick = async () => {
+  const id = $('jId').value.replace(/\s/g, ''), name = $('jName').value.trim().replace(/\s+/g, ' ');
+  if (!/^\d{8,11}$/.test(id)) { $('jErr').textContent = 'Mã sinh viên / SĐT gồm 8–11 chữ số.'; return; }
+  if (name.length < 2) { $('jErr').textContent = 'Bạn nhập họ tên giúp mình nhé.'; return; }
+  me = { id, name }; save('vs_me', me);
+  $('mJoin').classList.remove('on');
+  const r = await api({ action: 'me', id }, false);
+  if (r.ok) { left = r.left; limit = r.limit; }
+  meBar(); if (route) renderGarden(true);
+  toast(`Chào ${name.split(' ').pop()}! Bắt đầu chăm vườn nào 🌱`);
+  if (pendingKind && route) { const k = pendingKind; pendingKind = null; doCare(k, null); }
+};
+$('tsLink').onclick = () => { $('tCode').value = ''; $('tErr').textContent = ''; $('mTS').classList.add('on'); setTimeout(() => $('tCode').focus(), 60); };
+$('tOk').onclick = async () => {
+  const code = $('tCode').value.trim().toUpperCase();
+  if (code.length < 4) { $('tErr').textContent = 'Nhập mã khu vườn BTC gửi bạn.'; return; }
+  $('tOk').disabled = true;
+  const r = await api({ action: 'login', code }, true);
+  $('tOk').disabled = false;
+  if (!r.ok) { $('tErr').textContent = r.code === 'BAD_CODE' ? 'Mã không đúng, kiểm tra lại giúp mình nhé.' : 'Mạng chậm, thử lại nhé.'; return; }
+  tsCode = code; save('vs_code', code);
+  tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco };
+  if (r.info) { left = r.info.left; limit = r.info.limit; } else { left = null; }
+  $('mTS').classList.remove('on');
+  toast(`Chào ${r.name}! Đây là khu vườn của bạn 🌟`);
+  if (route !== r.sbd) go(r.sbd); else renderGarden();
+  if (left == null) { const m = await api({ action: 'me', id: 'TS' + r.sbd }, false); if (m.ok) { left = m.left; limit = m.limit; renderGarden(true); } }
+  meBar();
+};
+function logoutTS() { tsCode = ''; tsInfo = null; save('vs_code', null); left = null; }
+$('tsSave').onclick = async () => {
+  $('tsSave').disabled = true;
+  const msg = $('tsMsg').value.trim();
+  const r = await api({ action: 'decor', code: tsCode, msg, deco: tsDecoSel }, true);
+  $('tsSave').disabled = false;
+  if (r.ok) { const g = gardenOf(tsInfo.sbd); if (g) { g.msg = msg; g.deco = tsDecoSel ? tsDecoSel.slice() : null; } tsInfo.msg = msg; renderGarden(); toast('Đã lưu khu vườn ✨'); burst(innerWidth / 2, innerHeight / 2, 40); }
+  else toast(r.code === 'BAD_CODE' ? 'Mã thí sinh không đúng' : 'Chưa lưu được, thử lại nhé');
+};
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.remove('on'));
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('on'); }));
+['jId', 'jName'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('jOk').click(); }));
+$('tCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('tOk').click(); });
+
+
+/* ---------- trợ lý Mi ---------- */
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+function thr() { return (S && S.thresholds) || [20, 60, 140, 260]; }
+function lim() { return (S && S.limits) || { audience: 10, contestant: 25 }; }
+const FAQ = [
+  { q: 'Chơi thế nào?', k: ['choi', 'cach', 'huong dan', 'lam sao', 'bat dau'], a: () => 'Bạn chọn một khu vườn ở trang chính, rồi bấm 💧 Tưới nước, ✨ Bón phân hoặc 🐞 Bắt sâu. Mỗi lần bấm là 1 lượt chăm, giúp Cây Sao của vườn đó lớn lên. Lần đầu chăm, Mi sẽ hỏi mã sinh viên (khách mời nhập số điện thoại) và họ tên của bạn nha!' },
+  { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han'], a: () => `Mỗi ngày bạn có ${lim().audience} lượt chăm, chia cho vườn nào tuỳ thích. Thí sinh có ${lim().contestant} lượt. Đúng 0 giờ mỗi ngày lượt sẽ được làm mới 🌙` },
+  { q: 'Cây lớn như thế nào?', k: ['lon', 'giai doan', 'qua', 'no', 'cay sao', 'ket qua', 'hat'], a: () => { const t = thr(); return `Cây Sao lớn qua 5 giai đoạn theo tổng lượt chăm của cả vườn: 🌰 Hạt sao → 🌱 Nảy mầm (${t[0]} lượt) → 🌿 Cây non (${t[1]}) → ✨ Ra nụ sao (${t[2]}) → ⭐ Kết quả sao (${t[3]}). Sau đó chăm thêm thì cây càng sai quả!`; } },
+  { q: 'Mở khoá nội thất?', k: ['trang tri', 'noi that', 'mo khoa', 'den', 'guoc', 'ban tra', 'kinh thien van', 'ho', 'xich du'], a: () => 'Nội thất mở theo giai đoạn cây: 🌱 Nảy mầm có đèn lồng, chậu hoa, lối đá · 🌿 Cây non có ghế đá, hồ sao, dây đèn, nấm phát sáng · ✨ Ra nụ có bàn trà, xích đu, cổng hoa, kính thiên văn · ⭐ Kết quả có guốc pha lê và trăng. Thí sinh có thể chọn bày món nào trong vườn mình.' },
+  { q: 'Sao cây bị rũ, có sâu?', k: ['ru', 'heo', 'khat', 'sau', 'bo', 'buon', 'kho'], a: () => 'Cây cần được chăm đều tay: quá 3 tiếng không ai tưới thì cây khát và rũ xuống, cứ khoảng 45 phút không ai bắt sâu là bọ rùa bò lên lá. Bón phân xong cây sẽ lấp lánh một lúc. Ghé vườn và chăm giúp nha!' },
+  { q: 'Có tính điểm cuộc thi không?', k: ['diem', 'tinh', 'giai', 'xep hang', 'binh chon', 'thang'], a: () => 'Không nha! Vườn Sao chỉ là mini game cho vui, không tính vào điểm hay kết quả cuộc thi MIRAE 2026. Bình chọn chính thức làm riêng ở Chung kết 💜' },
+  { q: 'Thí sinh đăng nhập sao?', k: ['thi sinh', 'ma', 'dang nhap', 'loi nhan'], a: () => 'Mỗi thí sinh nhận một mã khu vườn riêng từ BTC. Vào vườn của mình, bấm "Bạn là thí sinh? Đăng nhập khu vườn" ở cuối, nhập mã là có thể chăm vườn, viết lời nhắn và bày nội thất.' },
+  { q: 'Đổi người chơi?', k: ['doi', 'nham', 'sai', 'ten', 'msv', 'so dien thoai'], a: () => 'Ở trang chính, bấm "Đổi người chơi" cạnh tên bạn để nhập lại mã sinh viên/SĐT và họ tên nha.' },
+  { q: 'Liên hệ BTC', k: ['lien he', 'btc', 'ban to chuc', 'loi', 'bug', 'khong vao', 'ho tro'], a: () => 'Nếu gặp lỗi hay có thắc mắc khác, bạn nhắn fanpage Khoa Cơ bản và Ngoại ngữ Kinh tế – APD để BTC MIRAE 2026 hỗ trợ nhé!' },
+  { q: 'Mi là ai?', k: ['mi la ai', 'ban la ai', 'ten gi', 'mi'], a: () => 'Mình là Mi – ngôi sao nhỏ trông coi Vườn Sao MIRAE ✨ Có gì thắc mắc về game cứ hỏi Mi nha!' },
+];
+function miAnswer(q) {
+  const n = norm(q); let best = null, sc = 0;
+  FAQ.forEach(f => { let v = 0; f.k.forEach(k => { if (n.indexOf(k) >= 0) v += k.length; }); if (v > sc) { sc = v; best = f; } });
+  if (/^(hi|hello|chao|xin chao|alo)/.test(n)) return 'Chào bạn! Mi đây ✨ Bạn muốn hỏi gì về Vườn Sao nè?';
+  if (/cam on|thank/.test(n)) return 'Không có chi! Chăm vườn vui vẻ nha 💜';
+  return best ? best.a() : 'Hmm, Mi chưa hiểu câu này lắm 😅 Bạn thử chọn một câu hỏi bên dưới nha!';
+}
+function miSay(t, who) { const d = document.createElement('div'); d.className = 'mm ' + (who || 'bot'); d.textContent = t; $('miLog').appendChild(d); $('miLog').scrollTop = 1e6; }
+$('miSvg').innerHTML = window.CHIBI.mi('happy'); $('miSvg2').innerHTML = window.CHIBI.mi('wink');
+$('miChips').innerHTML = FAQ.slice(0, 8).map((f, i) => `<button type="button" data-i="${i}">${f.q}</button>`).join('');
+$('miChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = FAQ[+b.dataset.i]; miSay(f.q, 'me'); setTimeout(() => miSay(f.a()), 350); };
+$('miBtn').onclick = () => {
+  const p = $('miPanel'), on = !p.classList.contains('on'); p.classList.toggle('on', on); $('miTip').classList.remove('on');
+  if (on && !$('miLog').children.length) miSay('Chào bạn! Mình là Mi – ngôi sao nhỏ của Vườn Sao MIRAE ✨ Bạn cần Mi giúp gì nè?');
+  if (on) setTimeout(() => $('miIn').focus(), 100);
+};
+$('miClose').onclick = () => $('miPanel').classList.remove('on');
+$('miForm').onsubmit = e => { e.preventDefault(); const q = $('miIn').value.trim(); if (!q) return; $('miIn').value = ''; miSay(q, 'me'); $('miSvg2').innerHTML = window.CHIBI.mi('think'); setTimeout(() => { miSay(miAnswer(q)); $('miSvg2').innerHTML = window.CHIBI.mi('wink'); }, 450); };
+function miTip(t, ms) { const e = $('miTip'); e.textContent = t; e.classList.add('on'); clearTimeout(miTip._t); miTip._t = setTimeout(() => e.classList.remove('on'), ms || 5000); }
+if (!load('vs_seenMi')) { setTimeout(() => miTip('Hi! Mình là Mi ✨ Có gì thắc mắc cứ chạm vào mình nha!', 6000), 1500); save('vs_seenMi', 1); }
+
+
+/* ---------- mép giấy xé ---------- */
+function tornAll(root) {
+  (root || document).querySelectorAll('.torn').forEach((el, i) => {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+    const amp = +(el.dataset.a || 4), seed = (el.dataset.seed = el.dataset.seed || String(7 + i * 13 + Math.floor(Math.random() * 999)));
+    const r = rnd(+seed), st = 12, p = [];
+    for (let x = 0; x <= w; x += st) p.push([x, r() * amp]);
+    for (let y = 0; y <= h; y += st) p.push([w - r() * amp * .6, y]);
+    for (let x = w; x >= 0; x -= st) p.push([x, h - r() * amp]);
+    for (let y = h; y >= 0; y -= st) p.push([r() * amp * .6, y]);
+    el.style.clipPath = 'polygon(' + p.map(q => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+  });
+}
+addEventListener('resize', () => { clearTimeout(tornAll._t); tornAll._t = setTimeout(() => tornAll(), 150); });
+
+/* ---------- tải dữ liệu ---------- */
+async function refresh(first) {
+  if (sending || queue.length) return;
+  const r = await api({ action: 'state' }, false);
+  if (!r || !r.ok) { if (first) $('grid').innerHTML = '<p class="sub" style="grid-column:1/-1;text-align:center">📶 Không tải được khu vườn. Kiểm tra mạng rồi tải lại trang nhé.</p>'; return; }
+  r._recv = Date.now();
+  S = r;
+  if (r.title && r.title !== 'Vườn Sao MIRAE') $('title').textContent = r.title;
+  setStatus();
+  if (route) renderGarden(true); else renderHub();
+  // cập nhật cảnh khi trạng thái hiển thị thay đổi (giai đoạn/bọ/khát)
+  if (route) { const g = gardenOf(route), key = sceneKey(g); if (key !== refresh._k) { refresh._k = key; renderGarden(); } }
+}
+function sceneKey(g) { if (!g) return ''; const c = condition(g, S.now); return [stageOf(g.total).st, c.bugs, c.dry, c.wet, c.fed, JSON.stringify(g.deco)].join('|'); }
+async function init() {
+  setStatus();
+  if (tsCode) { const r = await api({ action: 'login', code: tsCode }, true); if (r.ok) { tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco }; if (r.info) { left = r.info.left; limit = r.info.limit; } } else if (r.code === 'BAD_CODE') logoutTS(); }
+  await refresh(true);
+  if (!tsInfo && me) { const r = await api({ action: 'me', id: me.id }, false); if (r.ok) { left = r.left; limit = r.limit; } }
+  else if (tsInfo && left == null) { const r = await api({ action: 'me', id: 'TS' + tsInfo.sbd }, false); if (r.ok) { left = r.left; limit = r.limit; } }
+  onRoute(); meBar(); tornAll();
+  const poll = () => setTimeout(async () => { if (!document.hidden) await refresh(); poll(); }, ((CFG.POLL_SECONDS || 12) * (0.75 + Math.random() * .5)) * 1000);
+  poll();
+}
+window.addEventListener('hashchange', onRoute);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+/* ---------- logo ---------- */
+function keyBlack(url, el, show) {
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    try {
+      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { const m = Math.max(p[i], p[i + 1], p[i + 2]); if (m < 22) p[i + 3] = 0; else if (m < 60) p[i + 3] = Math.round(p[i + 3] * (m - 22) / 38); }
+      x.putImageData(d, 0, 0);
+      let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+      for (let y = 0; y < cv.height; y++) for (let xx = 0; xx < cv.width; xx++) if (p[(y * cv.width + xx) * 4 + 3] > 24) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 > x0 && y1 > y0) { const w = x1 - x0 + 5, h = y1 - y0 + 5, c2 = document.createElement('canvas'); c2.width = w; c2.height = h; c2.getContext('2d').drawImage(cv, x0 - 2, y0 - 2, w, h, 0, 0, w, h); el.src = c2.toDataURL('image/png'); }
+      else el.src = cv.toDataURL('image/png');
+    } catch (e) { el.src = url; }
+    show();
+  };
+  im.onerror = () => { el.src = url; show(); };
+  im.src = url;
+}
+if (VC.LOGO_KHOA) keyBlack(VC.LOGO_KHOA, $('logoKhoa'), () => $('logoKhoa').style.display = 'block');
+if (VC.LOGO) keyBlack(VC.LOGO, $('logo'), () => $('logo').style.visibility = 'visible');
+
+/* ---------- cực quang + lấp lánh nền ---------- */
+const ac = $('aur'), ax = ac.getContext('2d');
+const BANDS = [{ y: .28, amp: .1, f: 1.6, sp: .13, ph: 0, h: .55, c: [150, 120, 255], a: .8 }, { y: .42, amp: .08, f: 2.3, sp: -.1, ph: 2, h: .45, c: [110, 200, 255], a: .7 }, { y: .2, amp: .07, f: 1.1, sp: .08, ph: 4, h: .4, c: [200, 130, 255], a: .6 }];
+const fx = $('fx'), fc = fx.getContext('2d'); let P = [], B = [];
+function sizeFx() { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fc.setTransform(d, 0, 0, d, 0, 0); P = Array.from({ length: Math.round(Math.min(70, innerWidth / 14)) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .4, ph: Math.random() * 6.3, sp: .6 + Math.random() * 1.4, vy: -(4 + Math.random() * 8) })); }
+function spark(x, y, r, a, c) { fc.globalAlpha = a; fc.fillStyle = c; fc.beginPath(); fc.moveTo(x, y - r * 2.6); fc.quadraticCurveTo(x, y, x + r * 2.6, y); fc.quadraticCurveTo(x, y, x, y + r * 2.6); fc.quadraticCurveTo(x, y, x - r * 2.6, y); fc.quadraticCurveTo(x, y, x, y - r * 2.6); fc.fill(); }
+function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 220; B.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0, life: .8 + Math.random() * .7, r: 1.2 + Math.random() * 2.2, c: ['#fff', '#ffe7a3', '#f4a6e6', '#8ee8f5'][i % 4] }); } }
+let lt = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - lt) / 1000); lt = now; const t = now / 1000;
+  // cực quang (vẽ thưa để nhẹ máy)
+  if (!loop._f || now - loop._f > 66) {
+    loop._f = now; const W = ac.width, H = ac.height; ax.clearRect(0, 0, W, H); ax.globalCompositeOperation = 'lighter';
+    for (const b of BANDS) for (let x = 0; x < W; x += 3) {
+      const u = x / W, yc = H * (b.y + b.amp * Math.sin(u * 3.14 * b.f + t * b.sp * 6 + b.ph)), fl = .55 + .45 * Math.sin(u * 40 + t * 1.7 + b.ph) * Math.sin(u * 13 - t * .6);
+      const a = b.a * Math.max(0, fl) * Math.sin(Math.PI * u); if (a < .02) continue;
+      const len = H * b.h * (.7 + .3 * Math.sin(u * 9 + t * .5 + b.ph)), gr = ax.createLinearGradient(0, yc - len, 0, yc + len * .25);
+      gr.addColorStop(0, `rgba(${b.c},0)`); gr.addColorStop(.75, `rgba(${b.c},${a})`); gr.addColorStop(.86, `rgba(235,240,255,${a * .9})`); gr.addColorStop(1, `rgba(${b.c},0)`);
+      ax.fillStyle = gr; ax.fillRect(x, yc - len, 3.2, len * 1.25);
+    }
+    ax.globalCompositeOperation = 'source-over';
+  }
+  fc.clearRect(0, 0, innerWidth, innerHeight);
+  for (const p of P) { p.y += p.vy * dt; if (p.y < -10) { p.y = innerHeight + 10; p.x = Math.random() * innerWidth; } const a = .25 + .75 * Math.pow(Math.max(0, Math.sin(t * p.sp + p.ph)), 3); spark(p.x, p.y, p.r, a * .8, '#fff'); }
+  B = B.filter(b => (b.t += dt) < b.life);
+  for (const b of B) { b.vy += 300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; spark(b.x, b.y, b.r, 1 - b.t / b.life, b.c); }
+  fc.globalAlpha = 1;
+  requestAnimationFrame(loop);
+}
+sizeFx(); addEventListener('resize', sizeFx); requestAnimationFrame(loop);
+
+init();
+})();

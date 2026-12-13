@@ -1,0 +1,260 @@
+/**
+ * MIRAE 2026 – VƯỜN SAO (game chăm vườn của 8 thí sinh)
+ * Bản sao code Apps Script. Sửa ở editor Apps Script rồi triển khai "Phiên bản mới".
+ *
+ * Sheet do setup() tự tạo, ID lưu trong Script Properties: SHEET_ID
+ *   CauHinh  : TRANG_THAI (MO/DONG) | LUOT_KHAN_GIA | LUOT_THI_SINH | LUOT_THIET_BI | NGUONG
+ *   Vuon     : SBD | Họ tên | Lớp | Mã thí sinh | Tưới | Bón | Bắt sâu | Tổng | Tưới cuối | Bón cuối | Bắt sâu cuối | Lời nhắn | Trang trí
+ *   NguoiChoi: Mã | Họ tên | Ngày | Đã dùng hôm nay | Tổng lượt | Thiết bị
+ *   NhatKy   : Thời gian | Mã | Họ tên | SBD | Hành động | Số lượt | Thiết bị
+ */
+
+const TZ = 'Asia/Ho_Chi_Minh';
+const THI_SINH = [
+  ['01', 'Bùi Thị Diệu Hương', 'TAKT15B'],
+  ['02', 'Nguyễn Thùy Dương', 'TAKT15B'],
+  ['05', 'Vũ Quỳnh Chi', 'TAKT15B'],
+  ['06', 'Cao Thị Duyên', 'TAKT15B'],
+  ['07', 'Lò Lan Anh', 'TAKT16A'],
+  ['09', 'Tiêu Kim Ngân', 'TAKT16B'],
+  ['10', 'Lê Phương Nhi', 'TAKT16B'],
+  ['15', 'Hoàng Quỳnh Mai', 'TAKT16A'],
+];
+const DECOR = ['lantern', 'bench', 'pond', 'lights', 'swing', 'arch', 'guoc', 'moon'];
+const KIND = { water: 4, fert: 5, bug: 6 }; // cột (0-based) trong Vuon
+const LAST = { water: 8, fert: 9, bug: 10 };
+
+/* ---------- tiện ích ---------- */
+function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
+function sh_(n) { return ss_().getSheetByName(n); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'); }
+function key_(s) { return String(s || '').replace(/^'/, '').trim(); }
+function sbd_(s) { s = key_(s).replace(/\D/g, ''); return s.length === 1 ? '0' + s : s; }
+
+function config_() {
+  const c = CacheService.getScriptCache(), hit = c.get('cfg');
+  if (hit) return JSON.parse(hit);
+  const v = sh_('CauHinh').getDataRange().getValues(), o = {};
+  v.forEach(r => { if (r[0]) o[String(r[0]).trim()] = String(r[1]).trim(); });
+  const cfg = {
+    status: (o.TRANG_THAI || 'MO').toUpperCase(),
+    audience: +o.LUOT_KHAN_GIA || 10,
+    contestant: +o.LUOT_THI_SINH || 25,
+    device: +o.LUOT_THIET_BI || 30,
+    thresholds: String(o.NGUONG || '20,60,140,260').split(',').map(x => +x.trim()).filter(x => x > 0),
+    title: o.TIEU_DE || 'Vườn Sao MIRAE',
+  };
+  c.put('cfg', JSON.stringify(cfg), 20);
+  return cfg;
+}
+
+function gardens_(withCode) {
+  const v = sh_('Vuon').getDataRange().getValues().slice(1);
+  return v.filter(r => r[0] !== '').map((r, i) => {
+    let deco = null;
+    try { deco = r[12] ? JSON.parse(r[12]) : null; } catch (e) { deco = null; }
+    const g = {
+      row: i + 2, sbd: sbd_(r[0]), name: r[1], lop: r[2],
+      water: +r[4] || 0, fert: +r[5] || 0, bug: +r[6] || 0, total: +r[7] || 0,
+      lastW: +r[8] || 0, lastF: +r[9] || 0, lastB: +r[10] || 0,
+      msg: String(r[11] || ''), deco: deco,
+    };
+    if (withCode) g.code = key_(r[3]);
+    return g;
+  });
+}
+
+function state_() {
+  const c = CacheService.getScriptCache(), hit = c.get('state');
+  if (hit) return JSON.parse(hit);
+  const cfg = config_();
+  const gs = gardens_(false).map(g => { delete g.row; return g; });
+  const o = { ok: true, status: cfg.status, title: cfg.title, limits: { audience: cfg.audience, contestant: cfg.contestant },
+    thresholds: cfg.thresholds, gardens: gs, totalAll: gs.reduce((a, g) => a + g.total, 0), now: Date.now() };
+  c.put('state', JSON.stringify(o), 5);
+  return o;
+}
+
+/* ---------- người chơi ---------- */
+function findPlayer_(sheet, id) {
+  const c = CacheService.getScriptCache(), k = 'p:' + id, hit = c.get(k);
+  if (hit) {
+    const r = +hit;
+    if (key_(sheet.getRange(r, 1).getValue()) === id) return r;
+  }
+  const f = sheet.getRange('A:A').createTextFinder("'" + id).matchEntireCell(true).findNext()
+        || sheet.getRange('A:A').createTextFinder(id).matchEntireCell(true).findNext();
+  if (f) { c.put(k, String(f.getRow()), 21600); return f.getRow(); }
+  return 0;
+}
+
+function playerInfo_(id, isTS) {
+  const cfg = config_(), lim = isTS ? cfg.contestant : cfg.audience;
+  const sh = sh_('NguoiChoi'), r = findPlayer_(sh, id);
+  if (!r) return { used: 0, left: lim, limit: lim };
+  const v = sh.getRange(r, 1, 1, 6).getValues()[0];
+  const used = key_(v[2]) === today_() ? (+v[3] || 0) : 0;
+  return { used: used, left: Math.max(0, lim - used), limit: lim };
+}
+
+function checkId_(id) {
+  id = key_(id).replace(/\s/g, '');
+  if (/^TS\d{2}$/.test(id)) return id;
+  if (/^\d{8,11}$/.test(id)) return id; // MSV hoặc SĐT
+  return '';
+}
+
+/* ---------- HTTP ---------- */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    if (p.action === 'state') return json_(state_());
+    if (p.action === 'me') {
+      const id = checkId_(p.id);
+      if (!id) return json_({ ok: false, code: 'BAD_ID' });
+      return json_(Object.assign({ ok: true }, playerInfo_(id, id.indexOf('TS') === 0)));
+    }
+    return json_({ ok: true, app: 'vuon-sao-mirae' });
+  } catch (err) {
+    return json_({ ok: false, code: 'BUSY', msg: String(err) });
+  }
+}
+
+function doPost(e) {
+  let b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, code: 'BAD_REQ' }); }
+  try {
+    if (b.action === 'care') return json_(care_(b));
+    if (b.action === 'login') return json_(login_(b));
+    if (b.action === 'decor') return json_(decor_(b));
+    return json_({ ok: false, code: 'BAD_REQ' });
+  } catch (err) {
+    return json_({ ok: false, code: 'BUSY', msg: String(err) });
+  }
+}
+
+function care_(b) {
+  const cfg = config_();
+  if (cfg.status !== 'MO') return { ok: false, code: 'CLOSED' };
+  const sbd = sbd_(b.sbd);
+  const acts = (b.acts || []).filter(a => KIND[a] !== undefined).slice(0, 10);
+  if (!acts.length) return { ok: false, code: 'BAD_REQ' };
+  let id = checkId_(b.id), isTS = false, name = String(b.name || '').trim().slice(0, 60);
+
+  if (b.code) { // thí sinh
+    const g = gardens_(true).find(x => x.code && x.code === key_(b.code));
+    if (!g) return { ok: false, code: 'BAD_CODE' };
+    id = 'TS' + g.sbd; isTS = true; name = g.name;
+  } else {
+    if (!id) return { ok: false, code: 'BAD_ID' };
+    if (id.indexOf('TS') === 0) return { ok: false, code: 'BAD_ID' };
+    if (name.length < 2) return { ok: false, code: 'BAD_NAME' };
+  }
+  const device = String(b.device || '').slice(0, 40);
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { ok: false, code: 'BUSY' };
+  try {
+    const c = CacheService.getScriptCache(), day = today_();
+    // giới hạn theo thiết bị (mềm)
+    if (device && !isTS) {
+      const dk = 'd:' + day + ':' + device, du = +(c.get(dk) || 0);
+      if (du >= cfg.device) return { ok: false, code: 'DEVICE_LIMIT', left: 0 };
+    }
+    const lim = isTS ? cfg.contestant : cfg.audience;
+    const ps = sh_('NguoiChoi'); let r = findPlayer_(ps, id), used = 0, totalP = 0;
+    if (r) {
+      const v = ps.getRange(r, 1, 1, 6).getValues()[0];
+      used = key_(v[2]) === day ? (+v[3] || 0) : 0; totalP = +v[4] || 0;
+    }
+    const n = Math.min(acts.length, lim - used);
+    if (n <= 0) return { ok: false, code: 'NO_TURNS', left: 0 };
+    const done = acts.slice(0, n);
+
+    const vs = sh_('Vuon'), gs = gardens_(false), g = gs.find(x => x.sbd === sbd);
+    if (!g) return { ok: false, code: 'BAD_SBD' };
+    const row = vs.getRange(g.row, 1, 1, 11).getValues()[0], now = Date.now();
+    done.forEach(a => { row[KIND[a]] = (+row[KIND[a]] || 0) + 1; row[LAST[a]] = now; });
+    row[7] = (+row[4] || 0) + (+row[5] || 0) + (+row[6] || 0);
+    vs.getRange(g.row, 5, 1, 7).setValues([row.slice(4, 11)]);
+
+    const prow = ["'" + id, name, "'" + day, used + n, totalP + n, "'" + device];
+    if (r) ps.getRange(r, 1, 1, 6).setValues([prow]);
+    else { ps.appendRow(prow); c.put('p:' + id, String(ps.getLastRow()), 21600); }
+    sh_('NhatKy').appendRow([new Date(), "'" + id, name, "'" + sbd, done.join(','), n, "'" + device]);
+    if (device && !isTS) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + n), 21600); }
+    c.remove('state');
+    return { ok: true, done: n, left: lim - used - n, limit: lim,
+      garden: { sbd: sbd, water: +row[4], fert: +row[5], bug: +row[6], total: row[7], lastW: +row[8] || 0, lastF: +row[9] || 0, lastB: +row[10] || 0 }, now: now };
+  } finally { lock.releaseLock(); }
+}
+
+function login_(b) {
+  const g = gardens_(true).find(x => x.code && x.code === key_(b.code));
+  if (!g) return { ok: false, code: 'BAD_CODE' };
+  return { ok: true, sbd: g.sbd, name: g.name, msg: g.msg, deco: g.deco, info: playerInfo_('TS' + g.sbd, true) };
+}
+
+function decor_(b) {
+  const g = gardens_(true).find(x => x.code && x.code === key_(b.code));
+  if (!g) return { ok: false, code: 'BAD_CODE' };
+  const msg = String(b.msg || '').replace(/[<>]/g, '').slice(0, 140);
+  let deco = null;
+  if (Array.isArray(b.deco)) deco = b.deco.filter(x => DECOR.indexOf(x) >= 0);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return { ok: false, code: 'BUSY' };
+  try {
+    sh_('Vuon').getRange(g.row, 12, 1, 2).setValues([[msg, deco ? JSON.stringify(deco) : '']]);
+    CacheService.getScriptCache().remove('state');
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+
+/* ---------- hàm điều khiển (chọn hàm rồi bấm Chạy) ---------- */
+function moGame() { setCfg_('TRANG_THAI', 'MO'); }
+function dongGame() { setCfg_('TRANG_THAI', 'DONG'); }
+function setCfg_(k, val) {
+  const s = sh_('CauHinh'), v = s.getDataRange().getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]).trim() === k) { s.getRange(i + 1, 2).setValue(val); break; }
+  CacheService.getScriptCache().removeAll(['cfg', 'state']);
+}
+
+/** Xoá toàn bộ lượt chăm, đưa 8 vườn về hạt giống (giữ mã thí sinh, lời nhắn, trang trí). */
+function xoaHetLuotCham() {
+  const vs = sh_('Vuon'), n = vs.getLastRow() - 1;
+  if (n > 0) vs.getRange(2, 5, n, 7).setValues(Array.from({ length: n }, () => [0, 0, 0, 0, '', '', '']));
+  ['NguoiChoi', 'NhatKy'].forEach(t => { const s = sh_(t); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
+  CacheService.getScriptCache().removeAll(['cfg', 'state']);
+}
+
+/** Chỉ chạy 1 lần: tạo Sheet + các trang + 8 vườn + mã thí sinh ngẫu nhiên. */
+function setup() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('SHEET_ID')) throw new Error('Đã setup rồi');
+  const ss = SpreadsheetApp.create('MIRAE 2026 – Vườn Sao (game)');
+  props.setProperty('SHEET_ID', ss.getId());
+  const cfg = ss.getSheets()[0]; cfg.setName('CauHinh');
+  cfg.getRange(1, 1, 7, 3).setValues([
+    ['Khoá', 'Giá trị', 'Ghi chú'],
+    ['TIEU_DE', 'Vườn Sao MIRAE', 'Tên game hiện trên trang'],
+    ['TRANG_THAI', 'MO', 'MO = đang chơi, DONG = tạm dừng'],
+    ['LUOT_KHAN_GIA', 10, 'Số lượt chăm mỗi ngày của 1 khán giả'],
+    ['LUOT_THI_SINH', 25, 'Số lượt chăm mỗi ngày của thí sinh'],
+    ['LUOT_THIET_BI', 30, 'Tối đa lượt/ngày trên 1 điện thoại (chống dùng nhiều MSV)'],
+    ["NGUONG", "'20,60,140,260", 'Tổng lượt chăm để lên giai đoạn: Nảy mầm, Cây non, Ra nụ, Nở hoa'],
+  ]);
+  cfg.setColumnWidths(1, 3, 220);
+  const v = ss.insertSheet('Vuon');
+  v.getRange(1, 1, 1, 13).setValues([['SBD', 'Họ tên', 'Lớp', 'Mã thí sinh', 'Tưới', 'Bón', 'Bắt sâu', 'Tổng', 'Tưới cuối', 'Bón cuối', 'Bắt sâu cuối', 'Lời nhắn', 'Trang trí']]);
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rows = THI_SINH.map(t => {
+    let code = 'MR'; for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return ["'" + t[0], t[1], t[2], code, 0, 0, 0, 0, '', '', '', '', ''];
+  });
+  v.getRange(2, 1, rows.length, 13).setValues(rows);
+  ss.insertSheet('NguoiChoi').getRange(1, 1, 1, 6).setValues([['Mã (MSV/SĐT)', 'Họ tên', 'Ngày', 'Đã dùng hôm nay', 'Tổng lượt', 'Thiết bị']]);
+  ss.insertSheet('NhatKy').getRange(1, 1, 1, 7).setValues([['Thời gian', 'Mã', 'Họ tên', 'SBD', 'Hành động', 'Số lượt', 'Thiết bị']]);
+  ss.getSheets().forEach(s => s.setFrozenRows(1));
+  Logger.log('Sheet: ' + ss.getUrl());
+}

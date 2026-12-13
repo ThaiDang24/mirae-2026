@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160b3a">
+<title>Vườn Sao MIRAE 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#f3d48a;--cyan:#8ee8f5;--pink:#f4a6e6;--ink:#160b3a;--card:rgba(28,14,70,.62);--line:rgba(231,200,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#120830;min-height:100%}
+body:before{content:'';position:fixed;inset:0;background:url(img/aurora.jpg) center/cover;z-index:-1}
+body{position:relative;min-height:100vh;color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif;overflow-x:hidden}
+body:after{content:'';position:fixed;inset:0;background:linear-gradient(180deg,rgba(14,6,40,.55),rgba(14,6,40,.35) 40%,rgba(14,6,40,.7));z-index:-1}
+#aur{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;opacity:.7;filter:blur(14px);z-index:0}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:14px 16px 90px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logokhoa{height:44px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(20,10,52,.7);border:1px solid var(--line);font-weight:800;font-size:13px;backdrop-filter:blur(6px)}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:#4fd39a;box-shadow:0 0 10px #4fd39a}
+.pill.off .dot{background:#ff7aa8;box-shadow:0 0 10px #ff7aa8}
+header.hero{text-align:center;margin:8px 0 14px}
+.logo{display:block;margin:6px auto 0;width:min(430px,78vw);filter:drop-shadow(0 0 22px rgba(190,150,255,.55))}
+.kicker{font-family:Montserrat;font-weight:800;letter-spacing:.32em;color:var(--cyan);font-size:13px;text-transform:uppercase;margin-top:6px;text-shadow:0 0 12px rgba(142,232,245,.6)}
+h1,.h2{font-family:Montserrat;font-weight:900;text-transform:uppercase;background:linear-gradient(90deg,#ffb3e6,#e0b6ff 45%,#b9a6ff);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.28;padding-top:.16em;padding-bottom:.06em;filter:drop-shadow(0 0 14px rgba(12,4,40,.9))}
+h1{font-size:clamp(30px,7vw,54px)}
+.sub{color:#e6dcff;font-size:15px;max-width:640px;margin:6px auto 0;line-height:1.5}
+.me{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 4px}
+.me .pill b{color:var(--gold)}
+.btnlink{background:none;border:0;color:var(--cyan);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+/* lưới vườn */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:14px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+.gcard{position:relative;border-radius:22px;background:var(--card);border:1.5px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;backdrop-filter:blur(4px)}
+.gcard:hover,.gcard:focus-visible{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 0 0 2px rgba(243,212,138,.25),0 12px 30px rgba(10,0,40,.5);outline:none}
+.gcard svg{display:block;width:100%;height:auto}
+.gcard .cap{padding:8px 12px 12px}
+.gcard .nm{font-weight:900;font-size:16px;line-height:1.3;padding-top:.1em}
+.gcard .meta{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#d9cdfa;margin-top:2px}
+.gcard .sbd{font-family:Montserrat;font-weight:900;color:var(--gold)}
+.stage{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:12px;color:#fff;background:rgba(142,232,245,.14);border:1px solid rgba(142,232,245,.35);padding:3px 9px;border-radius:999px}
+.howto{margin:22px auto 0;max-width:820px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.howto div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;font-size:13.5px;line-height:1.45;color:#e9e1ff}
+.howto b{display:block;color:var(--gold);font-size:15px;margin-bottom:3px}
+@media(max-width:640px){.howto{grid-template-columns:1fr}}
+/* trang vườn */
+#garden{display:none}
+.back{display:inline-flex;align-items:center;gap:6px;margin:10px 0 6px;font-weight:800;color:#fff;background:rgba(20,10,52,.6);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px}
+.gwrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.gwrap{grid-template-columns:1fr}}
+.scene{position:relative;border-radius:26px;overflow:hidden;border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(243,212,138,.12),0 18px 50px rgba(8,0,30,.6);background:rgba(16,8,46,.35)}
+.scene svg{display:block;width:100%;height:auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;backdrop-filter:blur(6px)}
+.gname{font-family:Montserrat;font-weight:900;font-size:clamp(22px,4.6vw,30px);line-height:1.28;padding-top:.12em}
+.gsub{color:#d9cdfa;font-size:14px}
+.bar{height:14px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--cyan),#c9a6ff,#ffb3e6);box-shadow:0 0 14px rgba(201,166,255,.8);transition:width .6s}
+.barnote{font-size:12.5px;color:#d9cdfa}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 8px}
+.act{border:0;border-radius:18px;padding:12px 6px 10px;font:inherit;font-weight:900;font-size:14.5px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .08s,box-shadow .08s,filter .2s}
+.act .ic{font-size:30px;line-height:1}
+.act small{font-weight:700;font-size:11px;opacity:.8}
+.act:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.act[disabled]{filter:grayscale(.8) brightness(.7);cursor:not-allowed}
+.a-water{background:linear-gradient(180deg,#bff3ff,#7fd6f0)}
+.a-fert{background:linear-gradient(180deg,#ffe9b0,#f3c66a)}
+.a-bug{background:linear-gradient(180deg,#ffd0ec,#f39ad1)}
+.need{font-size:13px;color:#ffe3a3;min-height:1.4em;text-align:center}
+.turns{display:flex;justify-content:center;align-items:center;gap:6px;font-weight:800;font-size:14px;margin-top:4px}
+.turns .drops{letter-spacing:1px}
+.msg{margin-top:14px;padding:12px 14px;border-radius:16px;background:rgba(255,248,230,.95);color:#3a2a10;font-weight:600;font-size:14.5px;line-height:1.5;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.msg:before{content:'💌 Lời nhắn của thí sinh';display:block;font-weight:900;font-size:12px;color:#b07a10;margin-bottom:3px;letter-spacing:.03em}
+.tsbox{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.tsbox h3{font-size:15px;margin-bottom:6px;color:var(--gold)}
+.decos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.deco{border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:6px 2px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.deco .e{font-size:20px}
+.deco.on{border-color:var(--gold);background:rgba(243,212,138,.18)}
+.deco[disabled]{opacity:.35;cursor:not-allowed}
+textarea,input{width:100%;font:inherit;font-size:15px;color:#1b1030;background:#fff;border:2px solid transparent;border-radius:12px;padding:10px 12px;outline:none}
+textarea:focus,input:focus{border-color:var(--gold)}
+.btn{border:0;border-radius:14px;padding:11px 16px;font:inherit;font-weight:900;font-size:15px;cursor:pointer;background:linear-gradient(90deg,#ffb3e6,#c9a6ff);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none;border:1px solid var(--line)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(8,3,24,.66);backdrop-filter:blur(4px);padding:16px}
+.modal.on{display:flex}
+.mbox{width:min(420px,100%);background:linear-gradient(180deg,#2a1666,#1b0e48);border:2px solid var(--gold);border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mbox h3{font-family:Montserrat;font-weight:900;font-size:20px;margin-bottom:4px;line-height:1.3;padding-top:.1em}
+.mbox p{font-size:13.5px;color:#d9cdfa;margin-bottom:10px;line-height:1.45}
+.mbox label{display:block;font-weight:800;font-size:13px;margin:8px 0 4px}
+.mbox .row{display:flex;gap:8px;margin-top:14px}
+.mbox .row .btn{flex:1}
+.err{color:#ffb0c8;font-size:13px;font-weight:700;min-height:1.3em;margin-top:6px}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:104px;transform:translate(-50%,30px);opacity:0;z-index:60;background:rgba(20,10,52,.94);border:1.5px solid var(--gold);color:#fff;font-weight:800;padding:11px 18px;border-radius:999px;font-size:14px;transition:.3s;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:#bfb2e6;font-size:12px;margin-top:26px}
+/* hoạt ảnh trong SVG */
+.bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-1deg)}}
+.sway{animation:sway 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(2deg)}}
+.droop{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(-4deg) scaleY(.96)}
+.fly{animation:fly 6s ease-in-out infinite}
+@keyframes fly{25%{transform:translate(8px,-10px)}50%{transform:translate(-6px,-18px)}75%{transform:translate(-10px,-6px)}}
+.tw{animation:tw 2.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+.glow{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{opacity:.55}}
+.wig{animation:wig 1s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes wig{50%{transform:translateX(2px) rotate(8deg)}}
+.cheer{animation:cheer .5s ease-in-out 3}
+@keyframes cheer{50%{transform:translateY(-12px)}}
+.swg{animation:swg 3s ease-in-out infinite}
+@keyframes swg{50%{transform:rotate(6deg)}}
+.tw2{animation:tw2 2.4s ease-in-out infinite}
+@keyframes tw2{50%{opacity:.7}}
+.wave{animation:wavea .5s ease-in-out infinite alternate;transform-origin:22px -72px}
+@keyframes wavea{to{transform:rotate(-14deg)}}
+#charWrap{cursor:pointer}
+.bubble{position:absolute;left:3%;top:10%;max-width:58%;background:#fff;color:#2b1450;font-weight:800;font-size:clamp(13px,3.4vw,16px);line-height:1.35;padding:10px 14px;border-radius:18px;box-shadow:0 8px 22px rgba(10,0,30,.45);opacity:0;transform:translateY(8px) scale(.9);transition:.25s;pointer-events:none;z-index:3}
+.bubble:after{content:'';position:absolute;left:34px;bottom:-9px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble.on{opacity:1;transform:none}
+/* trợ lý Mi */
+#miBtn{position:fixed;right:14px;bottom:16px;z-index:40;width:76px;height:76px;border:0;background:none;cursor:pointer;animation:mibob 2.8s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(255,200,90,.45))}
+#miBtn svg{width:100%;height:100%}
+#miBtn .nm{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#2b1450;color:#ffe7a3;font-weight:900;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid #f3d48a}
+@keyframes mibob{50%{transform:translateY(-6px) rotate(4deg)}}
+#miTip{position:fixed;right:96px;bottom:40px;z-index:40;max-width:220px;background:#fff;color:#2b1450;font-weight:800;font-size:13.5px;padding:10px 12px;border-radius:16px 16px 4px 16px;box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+#miTip.on{opacity:1;transform:none}
+#miPanel{position:fixed;right:12px;bottom:100px;z-index:45;width:min(360px,calc(100vw - 24px));max-height:min(560px,calc(100vh - 130px));display:none;flex-direction:column;background:linear-gradient(180deg,#2a1666,#1b0e48);border:2px solid var(--gold);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+#miPanel.on{display:flex}
+.mihd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mihd svg{width:40px;height:40px}
+.mihd b{display:block;font-size:15px}.mihd small{color:#d9cdfa;font-size:12px}
+.mihd button{margin-left:auto;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+#miLog{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.mm{max-width:86%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.45}
+.mm.bot{background:rgba(255,255,255,.1);border:1px solid var(--line);border-top-left-radius:4px}
+.mm.me{align-self:flex-end;background:linear-gradient(90deg,#ffb3e6,#c9a6ff);color:#1b0e48;font-weight:700;border-top-right-radius:4px}
+#miChips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+#miChips button{border:1px solid rgba(142,232,245,.45);background:rgba(142,232,245,.1);color:#dff8ff;border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+#miForm{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+#miForm input{flex:1;padding:9px 12px;font-size:14px}
+#miForm button{border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:900;background:var(--gold);color:#1b0e48;cursor:pointer}
+
+/* ===== phong cách giấy cắt ===== */
+.paper{background:#fff8fd url(img/paper.jpg);background-blend-mode:multiply;color:#2b1450}
+.pbanner{position:relative;max-width:600px;margin:12px auto 4px;filter:drop-shadow(0 5px 0 rgba(10,2,30,.35)) drop-shadow(0 12px 18px rgba(8,0,30,.45))}
+.pb-back{position:absolute;inset:0;background:#f19ac8;transform:rotate(-1.3deg)}
+.pb-front{position:relative;margin:9px 12px 11px;padding:6px 16px 4px}
+.pbanner h1{background:none;-webkit-text-fill-color:currentColor;color:#2b1450;filter:none;text-transform:none;font-size:clamp(30px,7.4vw,52px);letter-spacing:.01em}
+.pbanner h1 i{color:#c23b86;font-style:italic}
+.sub{color:#f1eaff;text-shadow:0 2px 8px rgba(10,2,30,.8)}
+.gcard{background:none;border:0;border-radius:10px;overflow:visible;backdrop-filter:none;transform:rotate(var(--r,0deg));filter:drop-shadow(0 6px 0 rgba(10,2,30,.38)) drop-shadow(0 14px 18px rgba(8,0,30,.4))}
+.gcard:hover,.gcard:focus-visible{transform:rotate(0) translateY(-4px);box-shadow:none;filter:drop-shadow(0 8px 0 rgba(10,2,30,.38)) drop-shadow(0 0 18px rgba(243,212,138,.55))}
+.gcard .sv{position:relative;border-radius:10px 10px 0 0;overflow:hidden;background:#24125e}
+.sv:after,.scene:after{content:'';position:absolute;inset:0;background:url(img/paper.jpg);mix-blend-mode:multiply;opacity:.5;pointer-events:none;z-index:2}
+.gcard .cap{margin-top:-8px;position:relative;z-index:3;padding:14px 12px 12px}
+.gcard .nm{color:#2b1450}
+.gcard .meta{color:#6a4b99}
+.gcard .sbd{color:#c23b86}
+.stage{background:#efe4ff;border:0;color:#2b1450;box-shadow:0 2px 0 rgba(43,20,80,.15)}
+.howto{filter:drop-shadow(0 5px 0 rgba(10,2,30,.35))}
+.howto div{border:0;border-radius:0;color:#4a3570}
+.howto b{color:#c23b86}
+.back{background:#fff8fd url(img/paper.jpg);background-blend-mode:multiply;color:#2b1450;border:0;box-shadow:0 4px 0 rgba(10,2,30,.35)}
+.scene{border:0;border-radius:12px;box-shadow:0 7px 0 rgba(10,2,30,.4),0 18px 40px rgba(8,0,30,.5);background:#24125e}
+.panel{border:0;border-radius:12px;backdrop-filter:none;box-shadow:0 7px 0 rgba(10,2,30,.4),0 18px 40px rgba(8,0,30,.45)}
+.gname{color:#2b1450}
+.gsub,.barnote{color:#6a4b99}
+.bar{background:#eadff8;border:0}
+.need{color:#b0671a;font-weight:700}
+.turns{color:#2b1450}
+.turns b{color:#c23b86!important}
+.tsbox{border-top-color:#d9c9f3}
+.tsbox h3{color:#c23b86}
+.deco{color:#2b1450;background:#f3ecff;border-color:#d9c9f3}
+.deco.on{border-color:#e0a83a;background:#fff1c9}
+.btnlink{color:#7a4fd0}
+.act{border-radius:12px;box-shadow:0 6px 0 rgba(43,20,80,.35)}
+.mbox{border:0;border-radius:12px;color:#2b1450}
+.mbox p{color:#6a4b99}
+.mbox input{border-color:#d9c9f3}
+.btn.ghost{color:#2b1450;border-color:#d9c9f3;background:#f3ecff}
+.err{color:#c2304f}
+#miPanel{border:0;border-radius:14px;color:#2b1450}
+.mihd{border-bottom-color:#e3d6f6}.mihd small{color:#6a4b99}.mihd button{color:#2b1450}
+.mm.bot{background:#f1e8ff;border:0;color:#2b1450}
+#miChips button{background:#efe4ff;border:0;color:#2b1450;box-shadow:0 2px 0 rgba(43,20,80,.15)}
+#miForm{border-top-color:#e3d6f6}#miForm input{border-color:#d9c9f3}
+.me .pill b{color:var(--gold)}
+.howto div.paper,#miPanel.paper{background:#fff8fd url(img/paper.jpg);background-blend-mode:multiply}
+.aur{animation:aur 7s ease-in-out infinite}.aur2{animation:aur 9s ease-in-out infinite reverse}
+@keyframes aur{50%{opacity:.45;transform:translateX(-10px)}}
+.shoot{animation:shoot 9s linear infinite;opacity:0}
+@keyframes shoot{0%{transform:translate(360px,100px);opacity:0}2%{opacity:1}9%{transform:translate(200px,160px);opacity:0}100%{transform:translate(200px,160px);opacity:0}}
+.spin{animation:spin 30s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.orbit{animation:spin 18s linear infinite}
+.drift{animation:drift 14s ease-in-out infinite}.drift2{animation:drift 18s ease-in-out infinite reverse}
+@keyframes drift{50%{transform:translateX(16px)}}
+.bird{animation:bird 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes bird{50%{transform:scaleY(.5)}}
+</style>
+</head>
+<body>
+<canvas id="aur" width="320" height="180"></canvas>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <div class="topbar">
+    <img id="logoKhoa" class="logokhoa" alt="Logo Học viện và Khoa" style="display:none">
+    <div class="pill" id="status"><span class="dot"></span><span id="statusText">Đang tải…</span></div>
+  </div>
+
+  <section id="hub">
+    <header class="hero">
+      <img class="logo" id="logo" alt="MIRAE" style="visibility:hidden">
+      <div class="kicker">MIRAE 2026 · Mini game</div>
+      <div class="pbanner"><div class="pb-back torn" data-a="7"></div><div class="pb-front paper torn" data-a="5"><h1 id="title">Vườn <i>Sao</i> MIRAE</h1></div></div>
+      <p class="sub">8 thí sinh – 8 khu vườn dưới bầu trời cực quang. Ghé thăm, tưới nước, bón phân, bắt sâu để Cây Sao của từng khu vườn lớn lên và kết những quả sao lấp lánh trước Chung kết!</p>
+      <div class="me" id="meBar"></div>
+    </header>
+    <div class="grid" id="grid"></div>
+    <div class="howto">
+      <div class="paper torn"><b>🌱 Chọn khu vườn</b>Chạm vào khu vườn của thí sinh bạn muốn ghé thăm.</div>
+      <div class="paper torn"><b>💧 Chăm cây mỗi ngày</b>Mỗi ngày bạn có vài lượt chăm – chia cho vườn nào tuỳ thích. Mai lại có lượt mới!</div>
+      <div class="paper torn"><b>⭐ Cây Sao kết quả</b>Cây lớn qua 5 giai đoạn đến khi kết quả sao, mở thêm nội thất: đèn lồng, hồ sao, bàn trà, kính thiên văn, guốc pha lê…</div>
+    </div>
+    <footer>Game chỉ để vui – không tính điểm cuộc thi · Khoa Cơ bản và Ngoại ngữ Kinh tế – APD</footer>
+  </section>
+
+  <section id="garden">
+    <button class="back" id="back">← Tất cả khu vườn</button>
+    <div class="gwrap">
+      <div class="scene" id="scene"></div>
+      <div class="panel paper">
+        <div class="gname" id="gName"></div>
+        <div class="gsub" id="gSub"></div>
+        <div class="bar"><i id="gBar"></i></div>
+        <div class="barnote" id="gBarNote"></div>
+        <div class="acts">
+          <button class="act a-water" data-k="water"><span class="ic">💧</span>Tưới nước<small>cây hết khát</small></button>
+          <button class="act a-fert" data-k="fert"><span class="ic">✨</span>Bón phân<small>lớn nhanh hơn</small></button>
+          <button class="act a-bug" data-k="bug"><span class="ic">🐞</span>Bắt sâu<small>bảo vệ lá</small></button>
+        </div>
+        <div class="need" id="gNeed"></div>
+        <div class="turns" id="turns"></div>
+        <div id="gMsg"></div>
+        <div class="tsbox" id="tsBox" style="display:none">
+          <h3>🌟 Khu vườn của bạn</h3>
+          <label style="font-size:13px;font-weight:800">Lời nhắn gửi khán giả</label>
+          <textarea id="tsMsg" rows="3" maxlength="140" placeholder="Cảm ơn mọi người đã ghé thăm vườn của mình…"></textarea>
+          <div style="font-size:13px;font-weight:800;margin-top:10px">Trang trí (mở khoá theo giai đoạn cây)</div>
+          <div class="decos" id="decos"></div>
+          <button class="btn" id="tsSave" style="width:100%">Lưu khu vườn</button>
+        </div>
+        <div style="text-align:center;margin-top:12px"><button class="btnlink" id="tsLink">Bạn là thí sinh? Đăng nhập khu vườn</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="mJoin"><div class="mbox paper">
+  <h3>Chào bạn ghé Vườn Sao! 🌙</h3>
+  <p>Nhập thông tin một lần để nhận lượt chăm vườn mỗi ngày. Khách mời nhập số điện thoại nhé.</p>
+  <label for="jId">Mã sinh viên / Số điện thoại</label>
+  <input id="jId" inputmode="numeric" autocomplete="off" placeholder="VD: 7152201087">
+  <label for="jName">Họ và tên</label>
+  <input id="jName" autocomplete="name" placeholder="Nguyễn Văn A">
+  <div class="err" id="jErr"></div>
+  <div class="row"><button class="btn ghost" data-close>Để sau</button><button class="btn" id="jOk">Vào vườn</button></div>
+</div></div>
+
+<div class="modal" id="mTS"><div class="mbox paper">
+  <h3>Thí sinh đăng nhập</h3>
+  <p>Nhập mã khu vườn BTC gửi riêng cho bạn để chăm vườn, viết lời nhắn và trang trí.</p>
+  <label for="tCode">Mã khu vườn</label>
+  <input id="tCode" autocomplete="off" placeholder="VD: MRAB12" style="text-transform:uppercase">
+  <div class="err" id="tErr"></div>
+  <div class="row"><button class="btn ghost" data-close>Huỷ</button><button class="btn" id="tOk">Đăng nhập</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<button id="miBtn" aria-label="Hỏi trợ lý Mi"><svg viewBox="-58 -54 116 116" id="miSvg"></svg><span class="nm">Mi</span></button>
+<div id="miTip"></div>
+<div id="miPanel" class="paper" role="dialog" aria-label="Trợ lý Mi">
+  <div class="mihd"><svg viewBox="-58 -54 116 116" id="miSvg2"></svg><div><b>Mi · Trợ lý Vườn Sao</b><small>Hỏi Mi bất cứ điều gì về game nha</small></div><button id="miClose" aria-label="Đóng">×</button></div>
+  <div id="miLog"></div>
+  <div id="miChips"></div>
+  <form id="miForm"><input id="miIn" placeholder="Nhập câu hỏi…" autocomplete="off"><button>Gửi</button></form>
+</div>
+
+
+<script src="../config.js?v=14"></script>
+<script src="config.js?v=1"></script>
+<script src="chibi.js?v=2"></script>
+<script src="game.js?v=4"></script>
+</body>
+</html>
