@@ -90,7 +90,7 @@ function mockCall(p) {
     if (db.status !== 'MO') return { ok: false, code: 'CLOSED' };
     const pl = db.players[p.id] || { day, used: 0 }; if (pl.day !== day) { pl.day = day; pl.used = 0; }
     if (pl.used >= 10) return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next };
-    const g = db.gardens[p.sbd], st0 = stageOf(g.total).st; g.total++; g.lastW = now; g.coins = (g.coins || 0) + 1;
+    const g = db.gardens[p.sbd], st0 = stageOf(g.total).st; g.total++; g.lastW = now; g.coins = (g.coins || 0) + 10;
     const bonus = 0;
     pl.used++; db.players[p.id] = pl; db.notes = [{ t: now, s: p.sbd, w: p.name, p: p.mode === 'priv' ? 1 : 0, x: p.text, k: p.k, c: p.c, pt: p.pt }].concat(db.notes || []);
     db.log = [{ t: now, who: p.mode === 'priv' ? '' : String(p.name).split(' ').pop(), sbd: p.sbd, acts: p.mode === 'priv' ? 'priv' : 'pub' }].concat(db.log || []).slice(0, 10); save('vs_mock', db);
@@ -940,7 +940,7 @@ function renderGarden(keepScene) {
   $('tsBox').style.display = mine ? 'block' : 'none';
   $('tsLink').textContent = tsInfo ? `Đăng xuất thí sinh (${tsInfo.name})` : 'Bạn là thí sinh? Đăng nhập khu vườn';
   if (mine && document.activeElement !== $('tsMsg')) $('tsMsg').value = tsInfo.msg != null ? tsInfo.msg : (g.msg || '');
-  $('gCoins').innerHTML = `⭐ Xu của vườn: <b>${g.coins || 0}</b>`;
+  $('gCoins').innerHTML = `⭐ Xu của vườn: <b>${g.coins || 0}</b><small style="display:block;font-size:11.5px;opacity:.75;font-weight:700">+10 xu mỗi lời chúc · +50 xu mỗi ngày</small>`;
 }
 
 /* hạt sáng trong vườn */
@@ -1247,7 +1247,7 @@ function animCare(kind) {
     if (alive) requestAnimationFrame(step); else parts.forEach(p => p.el.remove());
   }
   requestAnimationFrame(step);
-  { const c = document.createElement('div'); c.className = 'coinfly'; c.textContent = '+1 ⭐'; c.style.left = '58%'; c.style.top = '42%'; $('scene').appendChild(c); setTimeout(() => c.remove(), 1300); }
+  { const c = document.createElement('div'); c.className = 'coinfly'; c.textContent = '+10 ⭐'; c.style.left = '58%'; c.style.top = '42%'; $('scene').appendChild(c); setTimeout(() => c.remove(), 1300); }
   const r = svg.getBoundingClientRect();
   setTimeout(() => burst(r.left + r.width * .62, r.top + r.height * .7, kind === 'fert' ? 26 : 12), kind === 'water' ? 700 : 200);
 }
@@ -1311,7 +1311,7 @@ const FAQ = [
   { q: 'Chơi thế nào?', k: ['choi', 'cach', 'huong dan', 'lam sao', 'bat dau'], a: () => 'Bạn chọn một khu vườn ở trang chính, bấm ✍️ Viết lời chúc và gửi vài lời cổ vũ thí sinh. Mỗi lời chúc là một ngôi sao treo lên Cây Sao, giúp cây lớn lên. Lần đầu, Mi sẽ hỏi mã sinh viên (khách mời nhập số điện thoại) và họ tên của bạn nha!' },
   { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han', 'buoi'], a: () => `Mỗi ngày bạn được gửi ${lim().audience} lời chúc, gửi cho một hay nhiều thí sinh tuỳ bạn. Sang ngày mới (sau 0:00) lượt sẽ được làm mới 🌙` },
   { q: 'Lời chúc hiện ở đâu?', k: ['hien', 'o dau', 'cay sao', 'note', 'giay', 'hinh', 'treo'], a: () => 'Mỗi lời chúc thành một mẩu giấy note treo lên Cây Sao của thí sinh – bạn tự chọn hình (trái tim, ngôi sao, đám mây, phong thư…) và màu giấy. Lời chúc công khai còn hiện ở bảng lời chúc bên dưới vườn.' },
-  { q: 'Xu sao dùng để làm gì?', k: ['xu', 'tien', 'mua', 'cua hang', 'shop', 'trang tri', 'noi that', 'trang phuc', 'quan ao', 'do'], a: () => 'Mỗi lời chúc tặng khu vườn 1 ⭐ xu. Thí sinh dùng xu trong 🛍️ Cửa hàng để mua đồ trang trí vườn (khinh khí cầu, đài phun nước, nhà nấm, thú cưng…) và trang phục cho nhân vật (áo dài, hanbok, váy công chúa, vương miện…).' },
+  { q: 'Xu sao dùng để làm gì?', k: ['xu', 'tien', 'mua', 'cua hang', 'shop', 'trang tri', 'noi that', 'trang phuc', 'quan ao', 'do'], a: () => 'Mỗi lời chúc tặng khu vườn 10 ⭐ xu, và mỗi ngày vườn còn tự nhận thêm 50 ⭐. Thí sinh dùng xu trong 🛍️ Cửa hàng để mua đồ trang trí vườn (khinh khí cầu, đài phun nước, nhà nấm, thú cưng…) và trang phục cho nhân vật (áo dài, hanbok, váy công chúa, vương miện…).' },
   { q: 'Công khai hay riêng tư?', k: ['cong khai', 'rieng tu', 'an danh', 'giau ten', 'ai doc', 'ai xem', 'bi mat'], a: () => 'Khi viết bạn chọn: 🌍 Công khai – ai vào vườn cũng đọc được, kèm tên bạn; hoặc 🔒 Riêng tư – ẩn danh, chỉ thí sinh đó (đăng nhập bằng mã) đọc được. Lời chúc thiếu lịch sự sẽ bị BTC xoá nha.' },
   { q: 'Có tính điểm cuộc thi không?', k: ['diem', 'tinh', 'giai', 'xep hang', 'binh chon', 'thang'], a: () => 'Không nha! Vườn Sao chỉ là mini game cho vui, không tính vào điểm hay kết quả cuộc thi MIRAE 2026. Bình chọn chính thức làm riêng ở Chung kết 💜' },
   { q: 'Thí sinh đăng nhập sao?', k: ['thi sinh', 'ma', 'dang nhap', 'loi nhan'], a: () => 'Mỗi thí sinh nhận một mã khu vườn riêng từ BTC. Vào vườn của mình, bấm "Bạn là thí sinh? Đăng nhập khu vườn" ở cuối, nhập mã là đọc được cả lời chúc riêng tư, viết lời nhắn và mua đồ trang trí.' },

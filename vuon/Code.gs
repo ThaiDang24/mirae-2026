@@ -28,6 +28,9 @@ const CATALOG = {"moon":["skyA",60,0,1],"comet":["skyA",150,3,1],"planet":["skyA
 const FREE_EQUIP = { decor: { post: 'lantern', path: 'stones', base: 'pots' }, outfit: 'uniform' };
 const STAGE_BONUS = [0, 30, 50, 80, 120];
 const START_COINS = 50;
+const COIN_PER_NOTE = 10;  // mỗi lời chúc
+const DAILY_COINS = 50;    // mỗi ngày mỗi vườn tự nhận
+const COL_DAILY = 17;      // cột Q (1-based): ngày đã nhận thưởng gần nhất (yyyyMMdd)
 const COL = { coins: 13, owned: 14, equip: 15 }; // 0-based: N, O, P
 const KIND = { water: 4, fert: 5, bug: 6 }; // cột (0-based) trong Vuon
 const LAST = { water: 8, fert: 9, bug: 10 };
@@ -83,6 +86,7 @@ function gardens_(withCode) {
 function state_() {
   const c = CacheService.getScriptCache(), hit = c.get('state');
   if (hit) return JSON.parse(hit);
+  try { daily_(); } catch (e) {}
   const cfg = config_();
   let notes = []; try { notes = allNotes_(); } catch (e) { notes = []; }
   const gs = gardens_(false).map(g => { delete g.row; g.hang = notes.filter(x => x.s === g.sbd).slice(-36).reverse().map(x => [x.k, x.c, x.p, x.pt]); return g; });
@@ -96,6 +100,26 @@ function state_() {
     thresholds: cfg.thresholds, gardens: gs, totalAll: gs.reduce((a, g) => a + g.total, 0), now: Date.now() };
   c.put('state', JSON.stringify(o), 5);
   return o;
+}
+
+/* ---------- thưởng xu hằng ngày: mỗi vườn tự nhận DAILY_COINS mỗi ngày (cộng bù nếu vài ngày không ai mở web) ---------- */
+function dayNum_(key) { const k = String(key || '').replace(/^'/, ''); if (!/^\d{8}$/.test(k)) return 0; return Math.floor(Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8)) / 86400000); }
+function daily_() {
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'), c = CacheService.getScriptCache();
+  if (c.get('daily') === today) return;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    const vs = sh_('Vuon'), n = vs.getLastRow() - 1; if (n < 1) return;
+    if (!vs.getRange(1, COL_DAILY).getValue()) vs.getRange(1, COL_DAILY).setValue('Ngày nhận thưởng');
+    const coins = vs.getRange(2, COL.coins + 1, n, 1).getValues(), days = vs.getRange(2, COL_DAILY, n, 1).getValues(), t = dayNum_(today);
+    let changed = false;
+    for (let i = 0; i < n; i++) {
+      const last = dayNum_(days[i][0]), add = last ? Math.max(0, t - last) : 1;
+      if (add > 0) { coins[i][0] = (coins[i][0] === '' ? START_COINS : +coins[i][0] || 0) + add * DAILY_COINS; days[i][0] = "'" + today; changed = true; }
+    }
+    if (changed) { vs.getRange(2, COL.coins + 1, n, 1).setValues(coins); vs.getRange(2, COL_DAILY, n, 1).setValues(days); c.remove('state'); }
+    c.put('daily', today, 21600);
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- người chơi ---------- */
@@ -227,7 +251,7 @@ function note_(b) {
     if (priv) row[5] = (+row[5] || 0) + 1; else row[4] = (+row[4] || 0) + 1;
     row[7] = before + 1; row[8] = now;
     vs.getRange(g.row, 5, 1, 5).setValues([row.slice(4, 9)]);
-    const bonus = 0, coins = (g.coins || 0) + 1;
+    const bonus = 0, coins = (g.coins || 0) + COIN_PER_NOTE;
     vs.getRange(g.row, COL.coins + 1).setValue(coins);
 
     const prow = ["'" + id, name, "'" + day, used + 1, totalP + 1, "'" + device];
