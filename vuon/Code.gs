@@ -89,7 +89,12 @@ function state_() {
   const cfg = config_();
   const gs = gardens_(false).map(g => { delete g.row; return g; });
   const sl = slot_();
-  const o = { ok: true, status: cfg.status, title: cfg.title, limits: { audience: cfg.audience, contestant: cfg.contestant }, slot: sl.name, next: sl.next,
+  let feed = [];
+  try {
+    const nk = sh_('NhatKy'), last = nk.getLastRow();
+    if (last > 1) { const k = Math.min(8, last - 1); feed = nk.getRange(last - k + 1, 1, k, 5).getValues().reverse().map(r => ({ t: new Date(r[0]).getTime(), who: String(r[2] || '').trim().split(/\s+/).pop(), sbd: sbd_(r[3]), acts: String(r[4] || '') })); }
+  } catch (e) { feed = []; }
+  const o = { ok: true, status: cfg.status, title: cfg.title, limits: { audience: cfg.audience, contestant: cfg.contestant }, slot: sl.name, next: sl.next, feed: feed,
     thresholds: cfg.thresholds, gardens: gs, totalAll: gs.reduce((a, g) => a + g.total, 0), now: Date.now() };
   c.put('state', JSON.stringify(o), 5);
   return o;

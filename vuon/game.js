@@ -72,7 +72,7 @@ function mockDB() {
 function mockCall(p) {
   const db = mockDB(), now = Date.now(), sl = slotInfo(now), day = sl.key;
   const thresholds = [15, 40, 90, 160];
-  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 1, contestant: 3 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), now });
+  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 1, contestant: 3 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), feed: (db.log || [{ t: now - 3 * MIN, who: 'Minh Anh', sbd: '07', acts: 'water' }, { t: now - 12 * MIN, who: 'Hà', sbd: '15', acts: 'fert' }, { t: now - 40 * MIN, who: 'Tuấn', sbd: '02', acts: 'bug' }]).slice(0, 8), now });
   if (p.action === 'state') return stateOut();
   if (p.action === 'me') { const pl = db.players[p.id]; const lim = p.id.indexOf('TS') === 0 ? 3 : 1; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim, slot: sl.name, next: sl.next }; }
   if (p.action === 'login' || p.action === 'decor' || p.action === 'buy' || p.action === 'equip' || (p.action === 'care' && p.code)) {
@@ -93,7 +93,7 @@ function mockCall(p) {
     const st0 = stageOf(g.total).st;
     p.acts.slice(0, n).forEach(a => { g[a] += 1; g.total += 1; g.coins = (g.coins || 0) + 1; if (a === 'water') g.lastW = now; if (a === 'fert') g.lastF = now; if (a === 'bug') g.lastB = now; });
     let bonus = 0; for (let k = st0 + 1; k <= stageOf(g.total).st; k++) bonus += [0, 30, 50, 80, 120][k]; g.coins += bonus;
-    pl.used += n; db.players[p.id] = pl; save('vs_mock', db);
+    pl.used += n; db.players[p.id] = pl; db.log = [{ t: now, who: String(p.name || 'Bạn').split(' ').pop(), sbd: p.sbd, acts: p.acts.slice(0, n).join(',') }].concat(db.log || []).slice(0, 10); save('vs_mock', db);
     return { ok: true, done: n, left: lim - pl.used, limit: lim, slot: sl.name, next: sl.next, bonus, garden: Object.assign({}, g, { code: undefined }), now };
   }
   return { ok: false, code: 'BAD_REQ' };
@@ -181,7 +181,7 @@ function plantSVG(g, hue, cond, big) {
   // sâu
   for (let i = 0; i < cond.bugs; i++) {
     const bx = x + [-30, 26, -8][i], by = y - [40, 70, 100][i] * (st >= 3 ? 1.2 : st === 2 ? .8 : .45);
-    s += `<g class="wig"><ellipse cx="${bx}" cy="${by}" rx="8" ry="6.5" fill="#e8344c"/><path d="M${bx} ${by - 6.5} v13" stroke="#2a0a14" stroke-width="1.4"/><circle cx="${bx - 3.5}" cy="${by - 1}" r="1.6" fill="#2a0a14"/><circle cx="${bx + 3.5}" cy="${by + 2}" r="1.6" fill="#2a0a14"/><circle cx="${bx}" cy="${by - 7.5}" r="3" fill="#2a0a14"/></g>`;
+    s += `<g class="wig nos"><ellipse cx="${bx}" cy="${by}" rx="8" ry="6.5" fill="#e8344c"/><path d="M${bx} ${by - 6.5} v13" stroke="#2a0a14" stroke-width="1.4"/><circle cx="${bx - 3.5}" cy="${by - 1}" r="1.6" fill="#2a0a14"/><circle cx="${bx + 3.5}" cy="${by + 2}" r="1.6" fill="#2a0a14"/><circle cx="${bx}" cy="${by - 7.5}" r="3" fill="#2a0a14"/></g>`;
   }
   // bón phân: lấp lánh
   if (cond.fed) for (let i = 0; i < 8; i++) { const a = i * .785; s += `<path class="tw" style="animation-delay:-${(i * .3).toFixed(1)}s" d="${sparkPath(x + Math.cos(a) * 60, y - 70 + Math.sin(a) * 50, 5)}" fill="#ffe7a3"/>`; }
@@ -236,8 +236,8 @@ function plantSVG(g, hue, cond) {
         if (st === 3) b += star5(fx, fy, 6, bud, '#e9c46a', i);
         else {
           const hang = fy > cy + rh * .2, sz = 9 + R() * 4;
-          if (hang) b += `<g class="swg" style="animation-delay:-${(R() * 3).toFixed(1)}s;transform-origin:${fx.toFixed(1)}px ${(fy - 12).toFixed(1)}px"><path d="M${fx.toFixed(1)} ${(fy - 12).toFixed(1)} V${(fy + 4).toFixed(1)}" stroke="${fr2}" stroke-width="1.2"/><circle cx="${fx.toFixed(1)}" cy="${(fy + 14).toFixed(1)}" r="${sz * 1.6}" fill="${fr}" opacity=".25"/>${star5(fx, fy + 14, sz, i % 3 === 2 ? frH : fr, fr2, i, 'tw2')}</g>`;
-          else b += `<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${sz * 1.5}" fill="${fr}" opacity=".22"/>` + star5(fx, fy, sz, i % 3 === 2 ? frH : fr, fr2, i, 'tw2');
+          if (hang) b += `<g class="swg" style="animation-delay:-${(R() * 3).toFixed(1)}s;transform-origin:${fx.toFixed(1)}px ${(fy - 12).toFixed(1)}px"><path d="M${fx.toFixed(1)} ${(fy - 12).toFixed(1)} V${(fy + 4).toFixed(1)}" stroke="${fr2}" stroke-width="1.2"/><circle class="nos" cx="${fx.toFixed(1)}" cy="${(fy + 14).toFixed(1)}" r="${sz * 1.6}" fill="${fr}" opacity=".25"/>${star5(fx, fy + 14, sz, i % 3 === 2 ? frH : fr, fr2, i, 'tw2')}</g>`;
+          else b += `<circle class="nos" cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="${sz * 1.5}" fill="${fr}" opacity=".22"/>` + star5(fx, fy, sz, i % 3 === 2 ? frH : fr, fr2, i, 'tw2');
         }
       }
     }
@@ -245,9 +245,9 @@ function plantSVG(g, hue, cond) {
   s += `<g class="${dry ? 'droop' : 'sway'}"><g transform="translate(${x} ${y}) scale(${sc.toFixed(3)}) translate(${-x} ${-y})">${b}</g></g>`;
   for (let i = 0; i < cond.bugs; i++) {
     const bx = x + [-30, 28, -6][i], by = y - [44, 74, 104][i] * (st >= 3 ? 1.25 : st === 2 ? .85 : .45);
-    s += `<g class="wig"><ellipse cx="${bx}" cy="${by}" rx="8" ry="6.5" fill="#e8344c"/><path d="M${bx} ${by - 6.5} v13" stroke="#2a0a14" stroke-width="1.4"/><circle cx="${bx - 3.5}" cy="${by - 1}" r="1.6" fill="#2a0a14"/><circle cx="${bx + 3.5}" cy="${by + 2}" r="1.6" fill="#2a0a14"/><circle cx="${bx}" cy="${by - 7.5}" r="3" fill="#2a0a14"/></g>`;
+    s += `<g class="wig nos"><ellipse cx="${bx}" cy="${by}" rx="8" ry="6.5" fill="#e8344c"/><path d="M${bx} ${by - 6.5} v13" stroke="#2a0a14" stroke-width="1.4"/><circle cx="${bx - 3.5}" cy="${by - 1}" r="1.6" fill="#2a0a14"/><circle cx="${bx + 3.5}" cy="${by + 2}" r="1.6" fill="#2a0a14"/><circle cx="${bx}" cy="${by - 7.5}" r="3" fill="#2a0a14"/></g>`;
   }
-  if (cond.fed) for (let i = 0; i < 8; i++) { const a = i * .785; s += `<path class="tw" style="animation-delay:-${(i * .3).toFixed(1)}s" d="${sparkPath(x + Math.cos(a) * 64, y - 80 + Math.sin(a) * 54, 5)}" fill="#ffe7a3"/>`; }
+  if (cond.fed) for (let i = 0; i < 8; i++) { const a = i * .785; s += `<path class="tw nos" style="animation-delay:-${(i * .3).toFixed(1)}s" d="${sparkPath(x + Math.cos(a) * 64, y - 80 + Math.sin(a) * 54, 5)}" fill="#ffe7a3"/>`; }
   return s;
 }
 
@@ -358,6 +358,11 @@ function frontGrass(R, hue, gc) {
   }
   return s;
 }
+
+/* Bóng giấy & viền trắng không dùng filter SVG (nhẹ máy hơn) */
+function paper(x, dy) { return `<g class="shd" transform="translate(0 ${dy || 3})">${x}</g>${x}`; }
+function outlined(x) { return `<g class="shd" transform="translate(0 4)">${x}</g><g class="sil">${x}</g>${x}`; }
+
 /* Ngày / đêm theo giờ Việt Nam (có thể thử bằng ?time=day|dawn|dusk|night) */
 function period(now) {
   const q = (location.search.match(/time=(\w+)/) || [])[1];
@@ -421,21 +426,17 @@ function sceneSVG(g, opts) {
   const EQ = equipOf(g, opts), DE = EQ.decor;
   if (DE.skyA) s += decorSVG(DE.skyA, hue);
   if (DE.skyB) s += decorSVG(DE.skyB, hue);
-  s += `<g filter="url(#pp${U})">`;
-  SLOT_ORDER_BACK.forEach(k => { if (DE[k] && k !== 'garland') s += decorSVG(DE[k], hue); });
-  s += `</g>`;
+  { let b = ''; SLOT_ORDER_BACK.forEach(k => { if (DE[k] && k !== 'garland') b += decorSVG(DE[k], hue); }); s += paper(b); }
   if (DE.garland) s += decorSVG(DE.garland, hue);
   // quầng sáng sau Cây Sao
   const H = [30, 70, 110, 150, 185][st], cyT = 384 - H * 1.1;
   s += `<ellipse cx="262" cy="${cyT}" rx="${60 + st * 22}" ry="${56 + st * 20}" fill="url(#th${U})" class="glow"/>`;
-  s += `<g filter="url(#ol${U})">${plantSVG(g, hue, cond)}</g>`;
+  s += outlined(plantSVG(g, hue, cond));
   if (st >= 2) { s += `<g class="orbit" style="transform-origin:262px ${cyT}px">`; for (let i = 0; i < 4 + st; i++) { const a = i / (4 + st) * 6.283, rx = 44 + st * 18, ry = 30 + st * 12; s += `<path class="tw" style="animation-delay:-${(i * .4).toFixed(1)}s" d="${sparkPath(262 + Math.cos(a) * rx, cyT + Math.sin(a) * ry, 3.5 + (i % 3))}" fill="${['#fff', '#ffe7a3', hsl(hue, 100, 88)][i % 3]}"/>`; } s += `</g>`; }
   let [ex, pose] = opts.ex ? [opts.ex, opts.pose || 'idle'] : moodOf(g, now);
   if (!opts.big && ex === 'surprised') ex = 'normal';
-  s += `<g id="charWrap" transform="translate(122 418)" filter="url(#pp${U})"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U, EQ)}</g></g>`;
-  s += `<g filter="url(#pp${U})">`;
-  SLOT_ORDER_FRONT.forEach(k => { if (DE[k]) s += decorSVG(DE[k], hue); });
-  s += `</g>`;
+  s += `<g id="charWrap" transform="translate(122 418)"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U, EQ)}</g></g>`;
+  { let f = ''; SLOT_ORDER_FRONT.forEach(k => { if (DE[k]) f += decorSVG(DE[k], hue); }); s += paper(f); }
   s += frontGrass(rnd(+g.sbd * 13 + 5), hue, P.grass);
   const nf = (pd === 'day' ? 2 : 4) + st * (pd === 'day' ? 1 : 3);
   for (let i = 0; i < nf; i++) { const fx = (30 + R() * 340).toFixed(0), fy = (170 + R() * 220).toFixed(0); s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s;animation-duration:${(5 + R() * 4).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${fx}" cy="${fy}" r="6" fill="${pd === 'day' ? '#ffffff' : '#fff3b0'}" opacity=".3"/><circle cx="${fx}" cy="${fy}" r="2.2" fill="#fff8d0"/></g></g>`; }
@@ -450,7 +451,7 @@ function shortName(n) { return n.length <= 15 ? n : n.split(' ').slice(-2).join(
 function islandSVG() {
   const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night, G = ISLE_G[pd] || ISLE_G.night;
   const R = rnd(2026), cx = 400, cy = 480;
-  let s = `<svg viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
+  let s = `<svg class="isl-base" viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
   s += `<defs><filter id="ipp" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".5"/></filter>
     <filter id="iol" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="2" stdDeviation="1.5" flood-color="#12052e" flood-opacity=".55" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
@@ -481,19 +482,32 @@ function islandSVG() {
   // quảng trường + tháp sao ở giữa
   const center = `<g id="isMi" style="cursor:pointer">${paperLayer(`M${cx - 84} ${cy} a84 46 0 1 0 168 0 a84 46 0 1 0 -168 0z`, '#efe6ff', 4)}
     <path d="M${cx - 60} ${cy} a60 30 0 1 0 120 0 a60 30 0 1 0 -120 0z" fill="#d9ccf5"/>
-    <g filter="url(#ipp)"><path d="M${cx - 20} ${cy + 2} l6 -56 h28 l6 56z" fill="#cbb8f0"/><path d="M${cx - 9} ${cy - 22} h18 v16 h-18z" fill="#8f73cc"/><rect x="${cx - 27}" y="${cy - 62}" width="54" height="11" rx="4" fill="#efe6ff"/></g>
+    <g><path d="M${cx - 20} ${cy + 2} l6 -56 h28 l6 56z" fill="#cbb8f0"/><path d="M${cx - 9} ${cy - 22} h18 v16 h-18z" fill="#8f73cc"/><rect x="${cx - 27}" y="${cy - 62}" width="54" height="11" rx="4" fill="#efe6ff"/></g>
     <ellipse cx="${cx}" cy="${cy - 96}" rx="72" ry="72" fill="url(#iglow)" class="glow"/>
     <g class="bob2">${star5(cx, cy - 96, 34, '#ffd95a', '#fff6c8', 0)}<path d="M${cx - 13} ${cy - 109} q6 -8 13 -9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/></g>
     <g transform="translate(${cx - 74} ${cy - 70}) scale(.36)"><g class="bob">${window.CHIBI.mi('happy')}</g></g>
-    <g filter="url(#ipp)"><rect x="${cx - 70}" y="${cy + 18}" width="140" height="30" rx="6" fill="#fff8fd"/><text x="${cx}" y="${cy + 39}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="17" fill="#2b1450">Tháp Sao MIRAE</text></g></g>`;
+    <g><rect x="${cx - 70}" y="${cy + 21}" width="140" height="30" rx="6" fill="#12052e" opacity=".35"/><rect x="${cx - 70}" y="${cy + 18}" width="140" height="30" rx="6" fill="#fff8fd"/><text x="${cx}" y="${cy + 39}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="17" fill="#2b1450">Tháp Sao MIRAE</text></g></g>`;
   // vẽ theo chiều sâu
   const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }]).sort((a, b) => a.y - b.y);
   s += items.map(i => i.html).join('');
-  s += `<g id="walkers">` + pos.map(p => { const g = p.g, [ex] = moodOf(g, now); return `<g class="walker" data-s="${g.sbd}" data-x="${(p.x - 38).toFixed(1)}" data-y="${(p.y + 12).toFixed(1)}" transform="translate(${(p.x - 38).toFixed(1)} ${(p.y + 12).toFixed(1)})"><g class="wk" filter="url(#ipp)"><g class="wkf" transform="scale(.32)">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd, equipOf(g))}</g></g><g class="wb" opacity="0"><rect x="-60" y="-104" width="120" height="26" rx="13" fill="#fff"/><path d="M-6 -79 l6 7 l6 -7z" fill="#fff"/><text x="0" y="-86" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#2b1450"></text></g></g>`; }).join('') + `</g><g id="fw"></g>`;
   for (let i = 0; i < 14; i++) { const x = cx - 330 + R() * 660, y = cy - 200 + R() * 380; s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#fff3b0" opacity=".3"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.6" fill="#fff8d0"/></g></g>`; }
   s += `</g></svg>`;
   return s;
 }
+
+function islandOverlaySVG() {
+  const now = S.now + (Date.now() - S._recv), cx = 400, cy = 480;
+  const gs = S.gardens.filter(g => TS[g.sbd]);
+  const pos = gs.map((g, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length; return { g, x: cx + Math.cos(a) * 282, y: cy + 4 + Math.sin(a) * 176 }; });
+  let s = `<svg class="isl-ov" viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg">`;
+  pos.forEach(p => { const g = p.g, x = p.x, y = p.y, cond = condition(g, now), { st } = stageOf(g.total);
+  { const tg = statusTag(g, now, cond, st); if (tg) s += `<g class="floaty" style="animation-delay:-${(+g.sbd % 5) * .4}s"><g><rect x="${x + 22 - tg.w / 2}" y="${y - 130 - st * 14}" width="${tg.w}" height="24" rx="12" fill="${tg.bg}"/><text x="${x + 22}" y="${y - 113 - st * 14}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="${tg.fg}">${tg.t}</text></g></g>`; }
+  });
+  s += `<g id="walkers">` + pos.map(p => { const g = p.g, [ex] = moodOf(g, now); return `<g class="walker" data-s="${g.sbd}" data-x="${(p.x - 38).toFixed(1)}" data-y="${(p.y + 12).toFixed(1)}" transform="translate(${(p.x - 38).toFixed(1)} ${(p.y + 12).toFixed(1)})"><g class="wk"><g class="wkf" transform="scale(.32)">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd, equipOf(g))}</g></g><g class="wb" opacity="0"><rect x="-60" y="-104" width="120" height="26" rx="13" fill="#fff"/><path d="M-6 -79 l6 7 l6 -7z" fill="#fff"/><text x="0" y="-86" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#2b1450"></text></g></g>`; }).join('') + `</g><g id="fw"></g>`;
+  s += `</svg>`;
+  return s;
+}
+
 function plotSVG(p, now) {
   const g = p.g, t = TS[g.sbd], hue = t.hue, cond = condition(g, now), { st } = stageOf(g.total);
   const x = p.x, y = p.y, k = .38;
@@ -503,9 +517,8 @@ function plotSVG(p, now) {
   s += `<path d="M${x - 66} ${y} a66 35 0 1 0 132 0 a66 35 0 1 0 -132 0z" fill="${hsl(hue, 60, 88)}"/>`;
   for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; s += `<rect x="${(x + Math.cos(a) * 78 - 2.5).toFixed(1)}" y="${(y + Math.sin(a) * 44 - 12).toFixed(1)}" width="5" height="13" rx="2" fill="#fff8fd" stroke="#12052e" stroke-opacity=".25"/>`; }
   s += `<ellipse cx="${x + 22}" cy="${y - 40}" rx="${26 + st * 7}" ry="${24 + st * 7}" fill="${hsl(hue, 95, 75)}" opacity=".3" class="glow"/>`;
-  s += `<g filter="url(#iol)" transform="translate(${(x + 22 - 262 * k).toFixed(1)} ${(y + 4 - 384 * k).toFixed(1)}) scale(${k})">${plantSVG(g, hue, cond)}</g>`;
-  { const tg = statusTag(g, now, cond, st); if (tg) s += `<g class="floaty" style="animation-delay:-${(+g.sbd % 5) * .4}s"><g filter="url(#ipp)"><rect x="${x + 22 - tg.w / 2}" y="${y - 130 - st * 14}" width="${tg.w}" height="24" rx="12" fill="${tg.bg}"/><text x="${x + 22}" y="${y - 113 - st * 14}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="${tg.fg}">${tg.t}</text></g></g>`; }
-  s += `<g filter="url(#ipp)"><rect x="${x - 82}" y="${y + 24}" width="164" height="42" rx="8" fill="#fff8fd"/><text x="${x}" y="${y + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="16.5" fill="#2b1450">${esc(shortName(t.name))}</text><text x="${x}" y="${y + 59}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#c23b86">SBD ${g.sbd} · ${STAGE_IC[st]} ${STAGES[st]}</text></g>`;
+  s += `<g transform="translate(${(x + 22 - 262 * k).toFixed(1)} ${(y + 4 - 384 * k).toFixed(1)}) scale(${k})">${outlined(plantSVG(g, hue, cond))}</g>`;
+  s += `<g><rect x="${x - 82}" y="${y + 27}" width="164" height="42" rx="8" fill="#12052e" opacity=".35"/><rect x="${x - 82}" y="${y + 24}" width="164" height="42" rx="8" fill="#fff8fd"/><text x="${x}" y="${y + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="16.5" fill="#2b1450">${esc(shortName(t.name))}</text><text x="${x}" y="${y + 59}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#c23b86">SBD ${g.sbd} · ${STAGE_IC[st]} ${STAGES[st]}</text></g>`;
   s += `<ellipse cx="${x}" cy="${y - 10}" rx="96" ry="84" fill="transparent"/>`;
   s += `</g>`;
   return s;
@@ -528,9 +541,10 @@ function statusTag(g, now, cond, st) {
 const WALK_LINES = ['Đi tưới cây nè! 💧', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
 const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [];
 const CAM_FULL = [0, 150, 800, 710];
+function islandKey() { const now = S.now + (Date.now() - S._recv); return period(now) + '|' + S.gardens.map(g => { const c = condition(g, now); return [g.sbd, stageOf(g.total).st, c.bugs, c.dry, c.fed, JSON.stringify(g.equip || '')].join(','); }).join(';'); }
 function islandInit() {
-  const svg = $('island').querySelector('svg'); if (!svg) return;
-  if (camVB) svg.setAttribute('viewBox', camVB.join(' '));
+  const svg = $('island').querySelector('.isl-ov'); if (!svg) return;
+  if (camVB) $('island').querySelectorAll('.isl-svg svg').forEach(v => v.setAttribute('viewBox', camVB.join(' ')));
   svg.querySelectorAll('.walker').forEach(el => {
     const sb = el.dataset.s, hx = +el.dataset.x, hy = +el.dataset.y;
     const w = WK[sb] || (WK[sb] = { st: 'home', t0: performance.now(), wait: 2000 + Math.random() * 7000, x: hx, y: hy });
@@ -541,28 +555,28 @@ function islandInit() {
 }
 function isoLoop(now) {
   isoRAF = 0;
-  if (route || !$('island') || document.hidden) return;
-  const svg = $('island').querySelector('svg'); if (!svg) return;
+  if (route || !$('island') || document.hidden || document.body.classList.contains('paused')) return;
+  const svg = $('island').querySelector('.isl-ov'); if (!svg) return;
   const ids = Object.keys(WK);
   ids.forEach(sb => {
     const w = WK[sb]; if (!w.el || !w.el.isConnected) return;
     const el = now - w.t0;
-    if (w.st === 'home' && el > w.wait) {
+    if (w.st === 'home' && el > w.wait && !w.hold) {
       // chọn điểm đến: Tháp Sao hoặc vườn bên cạnh
       const other = ids[(ids.indexOf(sb) + (Math.random() < .5 ? 1 : ids.length - 1)) % ids.length];
       const toTower = Math.random() < .55 || !WK[other];
       const a = Math.random() * 6.283;
-      w.tx = toTower ? 400 - 38 + Math.cos(a) * 70 : WK[other].hx + 50; w.ty = toTower ? 480 + 12 + Math.abs(Math.sin(a)) * 30 + 8 : WK[other].hy - 6;
+      w.toTower = toTower; w.tx = toTower ? 400 - 38 + Math.cos(a) * 70 : WK[other].hx + 50; w.ty = toTower ? 480 + 12 + Math.abs(Math.sin(a)) * 30 + 8 : WK[other].hy - 6;
       w.sx = w.x; w.sy = w.y; w.st = 'go'; w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
-      say(w, Math.random() < .6 ? WALK_LINES[Math.floor(Math.random() * WALK_LINES.length)] : '');
+      updWS(sb); say(w, Math.random() < .6 ? WALK_LINES[Math.floor(Math.random() * WALK_LINES.length)] : '');
     } else if (w.st === 'go' || w.st === 'back') {
       const p = Math.min(1, el / w.dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       w.x = w.sx + (w.tx - w.sx) * e; w.y = w.sy + (w.ty - w.sy) * e;
       const dir = w.tx < w.sx ? -1 : 1;
       w.f.setAttribute('transform', `scale(${(.32 * dir).toFixed(2)} .32) translate(0 ${(-Math.abs(Math.sin(now / 110)) * 10).toFixed(1)})`);
-      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = 1800 + Math.random() * 2500; } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; w.f.setAttribute('transform', 'scale(.32)'); } }
+      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = 1800 + Math.random() * 2500; } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; w.f.setAttribute('transform', 'scale(.32)'); } updWS(sb); }
     } else if (w.st === 'stay' && el > w.wait) {
-      w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
+      w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; setTimeout(() => updWS(sb)); w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
     }
     w.el.setAttribute('transform', `translate(${w.x.toFixed(1)} ${w.y.toFixed(1)})`);
     if (w.sayUntil && now > w.sayUntil) { w.b.setAttribute('opacity', 0); w.sayUntil = 0; }
@@ -572,10 +586,11 @@ function isoLoop(now) {
   if (pd !== 'day' && now > fwNext) { fwNext = now + 2600 + Math.random() * 3500; firework(svg, 260 + Math.random() * 280, 190 + Math.random() * 90); }
   FW = FW.filter(f => { const t = (now - f.t0) / 1400; if (t >= 1) { f.g.remove(); return false; } f.parts.forEach((c, i) => { const a = i / f.parts.length * 6.283, r = 10 + t * 70; c.setAttribute('cx', (f.x + Math.cos(a) * r).toFixed(1)); c.setAttribute('cy', (f.y + Math.sin(a) * r + t * t * 30).toFixed(1)); c.setAttribute('opacity', (1 - t).toFixed(2)); }); return true; });
   // camera bay vòng quanh
-  if (camAnim) { const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e); svg.setAttribute('viewBox', camVB.map(v => v.toFixed(1)).join(' ')); if (p >= 1) { const cb = camAnim.cb; camAnim = null; if (cb) cb(); } }
+  if (camAnim) { const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e); { const vb = camVB.map(v => v.toFixed(1)).join(' '); $('island').querySelectorAll('.isl-svg svg').forEach(v => v.setAttribute('viewBox', vb)); } if (p >= 1) { const cb = camAnim.cb; camAnim = null; if (cb) cb(); } }
   else if (tourT && now > tourT) { tourStep(); }
   isoRAF = requestAnimationFrame(isoLoop);
 }
+function updWS(sb) { const e = document.querySelector(`.ws[data-s="${sb}"]`); if (e) e.textContent = walkStatus(sb); }
 function say(w, text) { if (!text) return; w.b.querySelector('text').textContent = text; const wdt = text.length * 7 + 24; const r = w.b.querySelector('rect'); r.setAttribute('width', wdt); r.setAttribute('x', -wdt / 2); w.b.setAttribute('opacity', 1); w.sayUntil = performance.now() + 2600; }
 function firework(svg, x, y) {
   const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'), parts = [];
@@ -593,7 +608,7 @@ function tourStep() {
   say(w, pick(LINES.hi));
 }
 function camMode(m) {
-  document.querySelectorAll('.cambtn[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.querySelectorAll('#seg .cambtn[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   if (m === 'tour') { tourIdx = 0; tourStep(); } else { tourT = 0; camTo(CAM_FULL, 900); }
 }
 
@@ -606,28 +621,65 @@ function setStatus() {
   tx.textContent = (MOCK ? 'Thử · ' : '') + (on ? 'Vườn đang mở' : 'Vườn tạm đóng');
 }
 function meBar() {
-  const b = $('meBar'); if (!b) return;
+  const b = $('meBox'); if (!b) return;
   let h = '';
-  if (tsInfo) h += `<span class="pill">🌟 Thí sinh <b>${esc(tsInfo.name)}</b></span>`;
-  else if (me) h += `<span class="pill">👋 <b>${esc(me.name)}</b></span>`;
-  if (left != null) h += `<span class="pill">💧 Còn <b>${left}</b>/${limit} lượt buổi ${slotName()}</span>`;
-  if (S) h += `<span class="pill">🌍 Tổng <b>${S.totalAll.toLocaleString('vi-VN')}</b> lượt chăm</span>`;
-  if (me && !tsInfo) h += `<button class="btnlink" id="chgMe">Đổi người chơi</button>`;
+  if (tsInfo) h += `<div class="meline">🌟 Thí sinh <b>${esc(tsInfo.name)}</b></div>`;
+  else if (me) h += `<div class="meline">👋 Chào <b>${esc(me.name)}</b> · <button class="btnlink" id="chgMe">đổi người chơi</button></div>`;
+  else h += `<div class="meline">Chọn một khu vườn rồi bấm chăm cây – lần đầu chỉ cần nhập mã sinh viên.</div>`;
+  if (left != null) h += `<div class="meline">💧 Còn <b>${left}</b>/${limit} lượt buổi ${slotName()}${left === 0 ? ` · hẹn buổi ${nextName()}` : ''}</div>`;
+  else h += `<div class="meline">💧 Bây giờ là buổi <b>${slotName()}</b> – mỗi buổi 1 lượt</div>`;
   b.innerHTML = h;
   const c = $('chgMe'); if (c) c.onclick = () => openJoin();
+  if ($('totalTxt') && S) $('totalTxt').textContent = `${S.totalAll.toLocaleString('vi-VN')} lượt chăm`;
 }
-function renderHub() {
-  const grid = $('grid'); if (!S) return;
-  const isl = $('island'); if (isl) { isl.querySelector('.isl-svg').innerHTML = islandSVG(); islandInit(); }
-  grid.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => {
-    const { st } = stageOf(g.total);
-    const rot = ((+g.sbd * 37) % 5 - 2) * .45;
-    return `<div class="gcard" tabindex="0" data-s="${g.sbd}" style="--r:${rot.toFixed(2)}deg"><div class="sv">${sceneSVG(g)}</div><div class="cap paper torn" data-a="4"><div class="nm">${esc(TS[g.sbd].name)}</div><div class="meta"><span class="sbd">SBD ${g.sbd}</span><span class="stage">${STAGE_IC[st]} ${STAGES[st]}</span></div></div></div>`;
-  }).join('');
-  tornAll(grid);
-  if (isl && !isl._b) { isl._b = 1; isl.addEventListener('click', e => { const p = e.target.closest && (e.target.closest('.plot') || e.target.closest('.walker')); if (p) { const w = WK[p.dataset.s]; tourT = 0; if (w) return camTo([w.hx + 38 - 150, w.hy - 140, 300, 270], 550, () => { go(p.dataset.s); camVB = null; }); return go(p.dataset.s); } if (e.target.closest && e.target.closest('#isMi')) $('miBtn').click(); }); isl.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.plot'); if (p && e.key === 'Enter') go(p.dataset.s); }); }
-  grid.querySelectorAll('.gcard').forEach(c => { c.onclick = () => go(c.dataset.s); c.onkeydown = e => { if (e.key === 'Enter') go(c.dataset.s); }; });
+function avatarSVG(g) { return `<svg viewBox="-56 -196 112 112">${window.CHIBI.chibi(g.sbd, 'happy', 'idle', 'A' + g.sbd, equipOf(g))}</svg>`; }
+function walkStatus(sb) {
+  const w = WK[sb]; if (!w) return 'Đang ở vườn';
+  if (w.st === 'go') return w.toTower ? 'Đang đi tới Tháp Sao' : 'Đang sang vườn bạn';
+  if (w.st === 'stay') return w.toTower ? 'Đang chơi ở Tháp Sao' : 'Đang thăm vườn bạn';
+  if (w.st === 'back') return 'Đang về vườn';
+  return 'Đang ở vườn';
+}
+function renderMembers() {
+  const m = $('members'); if (!m || !S) return;
+  const now = S.now + (Date.now() - S._recv);
+  m.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => { const { st } = stageOf(g.total), c = condition(g, now); const icon = c.bugs ? '🐞' : c.dry ? '💧' : st === 4 ? '⭐' : STAGE_IC[st];
+    return `<div class="mem${focusS === g.sbd ? ' on' : ''}" data-s="${g.sbd}"><div class="av">${avatarSVG(g)}</div><div><div class="nm2">${esc(shortName(TS[g.sbd].name))}</div><div class="ln"><span class="ws" data-s="${g.sbd}">${walkStatus(g.sbd)}</span> · <b>${icon} ${STAGES[st]}</b></div></div></div>`; }).join('');
+}
+function renderSide() {
+  if (!S) return;
+  const gs = S.gardens.filter(g => TS[g.sbd]);
+  $('progress').innerHTML = gs.map(g => { const { st, p } = stageOf(g.total); const pct = st === 4 ? 100 : Math.round((st + p) / 4 * 100); return `<div class="prog"><span class="pn">${esc(shortName(TS[g.sbd].name))}</span><span class="pbar"><i style="width:${pct}%;background:${hsl(TS[g.sbd].hue, 85, 72)}"></i></span><span class="pv">${STAGE_IC[st]} ${g.total} lượt</span></div>`; }).join('');
+  const f = S.feed || [];
+  $('feed').innerHTML = f.length ? `<div class="feed">${f.slice(0, 7).map(x => { const ic = { water: '💧', fert: '✨', bug: '🐞' }; const acts = String(x.acts || '').split(',').map(a => ic[a] || '').join(''); const t = TS[x.sbd]; return `<div class="fi"><span>${acts}</span><span><b>${esc(x.who)}</b> chăm vườn ${t ? esc(shortName(t.name)) : x.sbd}</span><span class="tm">${ago(x.t)}</span></div>`; }).join('')}</div>` : '<div class="meline" style="color:#8a80a8">Chưa có hoạt động nào – bạn là người đầu tiên nhé! 🌱</div>';
   meBar();
+}
+function ago(t) { const d = Math.max(0, (S.now + (Date.now() - S._recv) - t) / 60000); return d < 1 ? 'vừa xong' : d < 60 ? Math.floor(d) + ' phút' : d < 1440 ? Math.floor(d / 60) + ' giờ' : Math.floor(d / 1440) + ' ngày'; }
+let focusS = '';
+function focusGarden(sb) {
+  const w = WK[sb], g = gardenOf(sb); if (!g) return;
+  focusS = sb; tourT = 0; document.querySelectorAll('#seg .cambtn[data-m]').forEach(b => b.classList.remove('on'));
+  Object.values(WK).forEach(x => x.hold = false);
+  if (w) { w.hold = true; if (w.st !== 'home') { w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.t0 = performance.now(); w.dur = Math.max(400, Math.hypot(w.tx - w.sx, w.ty - w.sy) / 120 * 1000); } camTo([w.hx + 38 - 240, w.hy - 220, 480, 426], 700); setTimeout(() => say(w, pick(LINES.hi)), 400); }
+  const { st, p, hi } = stageOf(g.total), t = TS[sb];
+  $('popcard').innerHTML = `<div class="pt">${esc(t.name)}</div><div class="ps">SBD ${sb} · Lớp ${t.lop} · ${STAGE_IC[st]} ${STAGES[st]} · ⭐ ${g.coins || 0} xu</div><div class="pb"><i style="width:${hi ? Math.round(p * 100) : 100}%"></i></div><div class="ps">${hi ? `Còn ${hi - g.total} lượt nữa để ${STAGES[st + 1].toLowerCase()}` : 'Cây đã kết quả sao ✨'}${g.msg ? ' · 💌 ' + esc(g.msg.slice(0, 50)) : ''}</div><div class="row2"><button class="cl">Đóng</button><button class="go">Vào vườn chăm cây →</button></div>`;
+  $('popcard').classList.add('on');
+  $('popcard').querySelector('.go').onclick = () => { camTo([w ? w.hx + 38 - 130 : 270, w ? w.hy - 120 : 360, 260, 234], 450, () => { go(sb); camVB = null; }); };
+  $('popcard').querySelector('.cl').onclick = unfocus;
+  renderMembers();
+}
+function unfocus() { Object.values(WK).forEach(x => x.hold = false); focusS = ''; $('popcard').classList.remove('on'); camMode('full'); renderMembers(); }
+function renderHub() {
+  if (!S) return;
+  const isl = $('island');
+  if (isl) { const k = islandKey(); if (k !== renderHub._k || !isl.querySelector('.isl-svg svg')) { renderHub._k = k; isl.querySelector('.isl-svg').innerHTML = islandSVG() + islandOverlaySVG(); } islandInit(); }
+  if (isl && !isl._b) {
+    isl._b = 1;
+    isl.addEventListener('click', e => { if (e.target.closest('#popcard')) return; const p = e.target.closest('.plot') || e.target.closest('.walker'); if (p) { if (focusS === p.dataset.s) return $('popcard').querySelector('.go').click(); return focusGarden(p.dataset.s); } if (e.target.closest('#isMi')) return $('miBtn').click(); if (focusS) unfocus(); });
+    isl.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.plot'); if (p && e.key === 'Enter') focusGarden(p.dataset.s); });
+    $('members').addEventListener('click', e => { const m = e.target.closest('.mem'); if (!m) return; if (focusS === m.dataset.s) return $('popcard').querySelector('.go').click(); focusGarden(m.dataset.s); if (innerWidth < 1100) $('island').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  }
+  renderMembers(); renderSide();
 }
 function gardenOf(sbd) { return S && S.gardens.find(g => g.sbd === sbd); }
 let lastAct = 'water';
@@ -762,7 +814,7 @@ function go(sbd) { location.hash = sbd ? '#/v/' + sbd : '#/'; }
 function onRoute() {
   const m = location.hash.match(/#\/v\/(\d{2})/);
   route = m && TS[m[1]] ? m[1] : '';
-  $('hub').style.display = route ? 'none' : 'block';
+  $('hub').style.display = route ? 'none' : 'block'; document.body.classList.toggle('hubv', !route);
   $('garden').style.display = route ? 'block' : 'none';
   if (route) { renderGarden(); window.scrollTo(0, 0); const gd = $('garden'); gd.classList.remove('enter'); void gd.offsetWidth; gd.classList.add('enter'); setTimeout(greet, 550); } else { renderHub(); }
 }
@@ -939,9 +991,10 @@ $('miBtn').onclick = () => {
   if (on) setTimeout(() => $('miIn').focus(), 100);
 };
 $('miClose').onclick = () => $('miPanel').classList.remove('on');
-document.querySelectorAll('.cambtn[data-m]').forEach(b => b.onclick = () => camMode(b.dataset.m));
-function dnLabel() { const v = load('vs_time') || 'auto'; $('dnBtn').textContent = v === 'day' ? '☀️ Ban ngày' : v === 'night' ? '🌙 Ban đêm' : '🌗 Tự động'; }
-$('dnBtn').onclick = () => { const v = load('vs_time') || 'auto', n = v === 'auto' ? 'day' : v === 'day' ? 'night' : 'auto'; save('vs_time', n === 'auto' ? null : n); dnLabel(); renderHub(); toast(n === 'auto' ? 'Trời đổi theo giờ thật 🌗' : n === 'day' ? 'Chuyển sang ban ngày ☀️' : 'Chuyển sang ban đêm 🌙'); };
+document.querySelectorAll('.cambtn[data-m]').forEach(b => b.onclick = () => { if (focusS) { focusS = ''; $('popcard').classList.remove('on'); renderMembers(); } camMode(b.dataset.m); });
+$('pauseBtn').onclick = () => { const p = document.body.classList.toggle('paused'); $('pauseBtn').textContent = p ? 'Tiếp tục' : 'Tạm dừng'; $('pauseBtn').classList.toggle('on', p); if (!p && !isoRAF) isoRAF = requestAnimationFrame(isoLoop); };
+function dnLabel() { const v = load('vs_time') || 'auto'; $('dnBtn').textContent = v === 'day' ? '☀️ Ngày' : v === 'night' ? '🌙 Đêm' : '🌗 Tự động'; }
+$('dnBtn').onclick = () => { const v = load('vs_time') || 'auto', n = v === 'auto' ? 'day' : v === 'day' ? 'night' : 'auto'; save('vs_time', n === 'auto' ? null : n); dnLabel(); renderHub._k = ''; renderHub(); toast(n === 'auto' ? 'Trời đổi theo giờ thật 🌗' : n === 'day' ? 'Chuyển sang ban ngày ☀️' : 'Chuyển sang ban đêm 🌙'); };
 dnLabel();
 $('miForm').onsubmit = e => { e.preventDefault(); const q = $('miIn').value.trim(); if (!q) return; $('miIn').value = ''; miSay(q, 'me'); $('miSvg2').innerHTML = window.CHIBI.mi('think'); setTimeout(() => { miSay(miAnswer(q)); $('miSvg2').innerHTML = window.CHIBI.mi('wink'); }, 450); };
 function miTip(t, ms) { const e = $('miTip'); e.textContent = t; e.classList.add('on'); clearTimeout(miTip._t); miTip._t = setTimeout(() => e.classList.remove('on'), ms || 5000); }
@@ -967,7 +1020,7 @@ addEventListener('resize', () => { clearTimeout(tornAll._t); tornAll._t = setTim
 async function refresh(first) {
   if (sending || queue.length) return;
   const r = await api({ action: 'state' }, false);
-  if (!r || !r.ok) { if (first) $('grid').innerHTML = '<p class="sub" style="grid-column:1/-1;text-align:center">📶 Không tải được khu vườn. Kiểm tra mạng rồi tải lại trang nhé.</p>'; return; }
+  if (!r || !r.ok) { if (first) $('island').querySelector('.isl-svg').innerHTML = '<p class="sub" style="text-align:center;padding:40px">📶 Không tải được khu vườn. Kiểm tra mạng rồi tải lại trang nhé.</p>'; return; }
   r._recv = Date.now();
   const oldSlot = S && S.slot;
   S = r;
@@ -1012,31 +1065,19 @@ function keyBlack(url, el, show) {
   im.onerror = () => { el.src = url; show(); };
   im.src = url;
 }
-if (VC.LOGO_KHOA) keyBlack(VC.LOGO_KHOA, $('logoKhoa'), () => $('logoKhoa').style.display = 'block');
+if (VC.LOGO_KHOA) keyBlack(VC.LOGO_KHOA, $('logoKhoa'), () => { $('logoKhoa').style.display = 'block'; $('logoKhoa2').src = $('logoKhoa').src; $('logoKhoa2').style.display = 'block'; });
 if (VC.LOGO) keyBlack(VC.LOGO, $('logo'), () => $('logo').style.visibility = 'visible');
 
 /* ---------- cực quang + lấp lánh nền ---------- */
-const ac = $('aur'), ax = ac.getContext('2d');
 const BANDS = [{ y: .28, amp: .1, f: 1.6, sp: .13, ph: 0, h: .55, c: [150, 120, 255], a: .8 }, { y: .42, amp: .08, f: 2.3, sp: -.1, ph: 2, h: .45, c: [110, 200, 255], a: .7 }, { y: .2, amp: .07, f: 1.1, sp: .08, ph: 4, h: .4, c: [200, 130, 255], a: .6 }];
 const fx = $('fx'), fc = fx.getContext('2d'); let P = [], B = [];
-function sizeFx() { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fc.setTransform(d, 0, 0, d, 0, 0); P = Array.from({ length: Math.round(Math.min(70, innerWidth / 14)) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .4, ph: Math.random() * 6.3, sp: .6 + Math.random() * 1.4, vy: -(4 + Math.random() * 8) })); }
+function sizeFx() { const d = Math.min(2, devicePixelRatio || 1); fx.width = innerWidth * d; fx.height = innerHeight * d; fc.setTransform(d, 0, 0, d, 0, 0); P = Array.from({ length: Math.round(Math.min(28, innerWidth / 30)) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.6 + .4, ph: Math.random() * 6.3, sp: .6 + Math.random() * 1.4, vy: -(4 + Math.random() * 8) })); }
 function spark(x, y, r, a, c) { fc.globalAlpha = a; fc.fillStyle = c; fc.beginPath(); fc.moveTo(x, y - r * 2.6); fc.quadraticCurveTo(x, y, x + r * 2.6, y); fc.quadraticCurveTo(x, y, x, y + r * 2.6); fc.quadraticCurveTo(x, y, x - r * 2.6, y); fc.quadraticCurveTo(x, y, x, y - r * 2.6); fc.fill(); }
 function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 220; B.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0, life: .8 + Math.random() * .7, r: 1.2 + Math.random() * 2.2, c: ['#fff', '#ffe7a3', '#f4a6e6', '#8ee8f5'][i % 4] }); } }
 let lt = performance.now();
 function loop(now) {
+  if (document.hidden || document.body.classList.contains('paused') || now - lt < 32) { requestAnimationFrame(loop); return; }
   const dt = Math.min(.05, (now - lt) / 1000); lt = now; const t = now / 1000;
-  // cực quang (vẽ thưa để nhẹ máy)
-  if (!loop._f || now - loop._f > 66) {
-    loop._f = now; const W = ac.width, H = ac.height; ax.clearRect(0, 0, W, H); ax.globalCompositeOperation = 'lighter';
-    for (const b of BANDS) for (let x = 0; x < W; x += 3) {
-      const u = x / W, yc = H * (b.y + b.amp * Math.sin(u * 3.14 * b.f + t * b.sp * 6 + b.ph)), fl = .55 + .45 * Math.sin(u * 40 + t * 1.7 + b.ph) * Math.sin(u * 13 - t * .6);
-      const a = b.a * Math.max(0, fl) * Math.sin(Math.PI * u); if (a < .02) continue;
-      const len = H * b.h * (.7 + .3 * Math.sin(u * 9 + t * .5 + b.ph)), gr = ax.createLinearGradient(0, yc - len, 0, yc + len * .25);
-      gr.addColorStop(0, `rgba(${b.c},0)`); gr.addColorStop(.75, `rgba(${b.c},${a})`); gr.addColorStop(.86, `rgba(235,240,255,${a * .9})`); gr.addColorStop(1, `rgba(${b.c},0)`);
-      ax.fillStyle = gr; ax.fillRect(x, yc - len, 3.2, len * 1.25);
-    }
-    ax.globalCompositeOperation = 'source-over';
-  }
   fc.clearRect(0, 0, innerWidth, innerHeight);
   for (const p of P) { p.y += p.vy * dt; if (p.y < -10) { p.y = innerHeight + 10; p.x = Math.random() * innerWidth; } const a = .25 + .75 * Math.pow(Math.max(0, Math.sin(t * p.sp + p.ph)), 3); spark(p.x, p.y, p.r, a * .8, '#fff'); }
   B = B.filter(b => (b.t += dt) < b.life);
