@@ -282,9 +282,19 @@ footer{color:#cfc4ee}
 body.hubv .topbar{display:none}
 @media(max-width:700px){.popcard{position:relative;left:auto;bottom:auto;transform:none;width:auto;margin:0;border-radius:0 0 18px 18px;display:none;box-shadow:none;opacity:1;padding:10px 12px}.popcard.on{display:block;transform:none}.popcard .row2 button{padding:8px}}
 @media(max-width:600px){.appbar{padding:9px 10px;gap:8px}.blogo{height:28px!important}#logo{display:none}.ttl{font-size:18px}.subt{font-size:11px}.seg{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.appbar .cambtn{padding:6px 10px;font-size:12px}}
+#sndBtn{position:fixed;left:14px;bottom:18px;z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:#fffdfb;font-size:22px;box-shadow:0 6px 18px rgba(10,2,30,.45);cursor:pointer}#sndBtn.off{opacity:.7}
+.isl-fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.isl-ov{z-index:3}
+.orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.orbs i{position:absolute;border-radius:50%;opacity:.55;will-change:transform}
+.orbs i:nth-child(1){width:46vw;height:46vw;left:-10vw;top:10vh;background:radial-gradient(circle,rgba(176,108,255,.7) 0,rgba(176,108,255,0) 68%);animation:orb1 22s ease-in-out infinite}
+.orbs i:nth-child(2){width:40vw;height:40vw;right:-8vw;top:30vh;background:radial-gradient(circle,rgba(255,140,198,.6) 0,rgba(255,140,198,0) 68%);animation:orb2 26s ease-in-out infinite}
+.orbs i:nth-child(3){width:36vw;height:36vw;left:30vw;bottom:-14vw;background:radial-gradient(circle,rgba(111,214,255,.5) 0,rgba(111,214,255,0) 68%);animation:orb1 30s ease-in-out infinite reverse}
+@keyframes orb1{50%{transform:translate(8vw,-6vh) scale(1.1)}}@keyframes orb2{50%{transform:translate(-6vw,8vh) scale(.92)}}
 </style>
 </head>
 <body>
+<div class="orbs"><i></i><i></i><i></i></div>
 <canvas id="fx"></canvas>
 <div class="wrap">
   <div class="topbar">
@@ -368,6 +378,7 @@ body.hubv .topbar{display:none}
   <div class="shoplist" id="shopList"></div>
   <p class="shopnote">Mỗi lượt chăm tặng vườn 1 ⭐. Cây lên giai đoạn mới được thưởng thêm ⭐. Chạm món đồ để xem thử, mua xong là tự mặc/bày luôn.</p>
 </div></div>
+<button id="sndBtn" aria-label="Bật/tắt âm thanh">🎵</button>
 <div class="toast" id="toast"></div>
 <button id="miBtn" aria-label="Hỏi trợ lý Mi"><svg viewBox="-58 -54 116 116" id="miSvg"></svg><span class="nm">Mi</span></button>
 <div id="miTip"></div>
@@ -381,8 +392,9 @@ body.hubv .topbar{display:none}
 
 <script src="../config.js?v=24"></script>
 <script src="config.js?v=2"></script>
+<script src="audio.js?v=1"></script>
 <script src="catalog.js?v=1"></script>
 <script src="chibi.js?v=4"></script>
-<script src="game.js?v=10"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>

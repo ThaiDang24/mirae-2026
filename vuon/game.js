@@ -449,49 +449,67 @@ function sceneSVG(g, opts) {
 const ISLE_G = { night: ['#24686a', '#2f857c', '#45a58f'], dawn: ['#3f8f84', '#56aa94', '#77c3a8'], day: ['#4fa886', '#6cc29e', '#92d8b6'], dusk: ['#3a7e7c', '#4f9a8c', '#6cb39e'] };
 function shortName(n) { return n.length <= 15 ? n : n.split(' ').slice(-2).join(' '); }
 function islandSVG() {
-  const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night, G = ISLE_G[pd] || ISLE_G.night;
-  const R = rnd(2026), cx = 400, cy = 480;
+  const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night;
+  const R = rnd(2026), cx = 400, cy = 480, day = pd === 'day' || pd === 'dawn';
+  const GR = day ? ['#c4f0d8', '#86d3ae', '#4fae8c'] : ['#8fe0c8', '#4fb39e', '#2a7f80'];
   let s = `<svg class="isl-base" viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
-  s += `<defs><filter id="ipp" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".5"/></filter>
-    <filter id="iol" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="2" stdDeviation="1.5" flood-color="#12052e" flood-opacity=".55" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="iunder"><stop offset="0" stop-color="#c79bff" stop-opacity=".55"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient>
+  s += `<defs>
+    <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="iunder"><stop offset="0" stop-color="#d9a6ff" stop-opacity=".6"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="iback" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${day ? '#fff6ff' : '#b88cff'}" stop-opacity="${day ? .55 : .5}"/><stop offset=".6" stop-color="#ff9ccf" stop-opacity=".12"/><stop offset="1" stop-color="#ff9ccf" stop-opacity="0"/></radialGradient>
+    <radialGradient id="itop" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="${GR[0]}"/><stop offset=".55" stop-color="${GR[1]}"/><stop offset="1" stop-color="${GR[2]}"/></radialGradient>
+    <linearGradient id="iside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b7ff0"/><stop offset=".5" stop-color="#6a4fc4"/><stop offset="1" stop-color="#34237e"/></linearGradient>
+    <linearGradient id="iside2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="ipath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#f3d9ff"/></linearGradient>
+    <linearGradient id="ipet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6f0"/><stop offset=".6" stop-color="#d9a6ff"/><stop offset="1" stop-color="#9a6ae0"/></linearGradient>
+    <linearGradient id="ipet2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffc2e6"/></linearGradient>
     <radialGradient id="ifade" cx="50%" cy="52%" r="60%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="imask"><rect width="800" height="860" fill="url(#ifade)"/></mask></defs>`;
   s += `<g mask="url(#imask)"><g transform="scale(2 1.955)">${skySVG(pd, R, 'I', 300)}</g></g>`;
-  s += `<g class="isle">`;
-  // ánh sáng dưới đảo + mây
-  s += `<ellipse cx="${cx}" cy="760" rx="300" ry="90" fill="url(#iunder)" class="glow"/>`;
-  // vách đá giấy nhiều lớp
-  const cliff = (k, col, dy) => { let d = `M${cx - 372 * k} ${cy}`; const n = 14; for (let i = 0; i <= n; i++) { const t = i / n, x = cx - 372 * k + 744 * k * t, depth = Math.sin(t * Math.PI) * (300 * k) + (i % 2 ? 26 : 0) * k; d += ` L${x.toFixed(1)} ${(cy + 40 + depth).toFixed(1)}`; } d += ` L${cx + 372 * k} ${cy}Z`; return paperLayer(d, col, dy); };
-  s += cliff(1, '#4a3480', 5) + cliff(.86, '#5c4296', 4) + cliff(.66, '#6f52aa', 4) + cliff(.42, '#8264bd', 3);
-  // pha lê và rễ treo
-  [[-210, 610, '#8ee8f5'], [-80, 700, '#e3a6ff'], [60, 720, '#ffd6f0'], [200, 630, '#8ee8f5'], [130, 670, '#fff3c4']].forEach(([dx, y, c], i) => {
-    s += `<g class="tw" style="animation-delay:-${i * .5}s"><circle cx="${cx + dx}" cy="${y}" r="16" fill="${c}" opacity=".25"/><path d="M${cx + dx} ${y - 18} l9 14 l-9 18 l-9 -18z" fill="${c}" stroke="#fff" stroke-width="1.5"/></g>`;
+  s += `<ellipse cx="${cx}" cy="${cy + 30}" rx="480" ry="340" fill="url(#iback)"/>`;
+  s += `<ellipse cx="${cx}" cy="790" rx="280" ry="80" fill="url(#iunder)"/>`;
+  // các tầng đảo xếp chồng (kiểu bánh kem)
+  const disc = (ty, rx, ry, h, k) => {
+    const side = `M${cx - rx} ${ty} A${rx} ${ry} 0 0 0 ${cx + rx} ${ty} L${cx + rx} ${ty + h} A${rx} ${ry} 0 0 1 ${cx - rx} ${ty + h}Z`;
+    let d = `<path d="${side}" fill="url(#iside)"/><path d="${side}" fill="url(#iside2)"/>`;
+    d += `<path d="M${cx - rx + 2} ${ty + h * .5} A${rx} ${ry} 0 0 0 ${cx + rx - 2} ${ty + h * .5}" stroke="#c9b2ff" stroke-opacity=".35" stroke-width="2" fill="none"/>`;
+    for (let i = 0; i < k; i++) { const t = (i + .5) / k, a = Math.PI * t, x = cx - Math.cos(a) * rx * .97, y = ty + Math.sin(a) * ry + h * (.35 + (i % 2) * .3); d += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#ffe7a3" opacity=".25"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff6d8"/>`; }
+    return d;
+  };
+  s += disc(cy + 150, 200, 96, 44, 6) + `<ellipse cx="${cx}" cy="${cy + 150}" rx="200" ry="96" fill="#7a5fd0"/>`;
+  s += disc(cy + 78, 300, 168, 46, 9) + `<ellipse cx="${cx}" cy="${cy + 78}" rx="300" ry="168" fill="#8a6ee0"/>`;
+  s += disc(cy, 384, 252, 48, 12);
+  // pha lê treo dưới đảo
+  [[-150, 690, '#8ee8f5', 26], [-60, 742, '#e3a6ff', 34], [40, 750, '#ffd6f0', 30], [130, 700, '#8ee8f5', 24], [80, 726, '#fff3c4', 20], [-110, 720, '#c9b2ff', 22]].forEach(([dx, y, c, h]) => {
+    s += `<circle cx="${cx + dx}" cy="${y + h * .4}" r="${h * .9}" fill="${c}" opacity=".22"/><path d="M${cx + dx - 9} ${y - 10} L${cx + dx + 9} ${y - 10} L${cx + dx} ${y + h}Z" fill="${c}"/><path d="M${cx + dx - 9} ${y - 10} L${cx + dx} ${y - 10} L${cx + dx} ${y + h}Z" fill="#fff" opacity=".45"/>`;
   });
-  s += `<g opacity=".95">${cloud(150, 760, 1.4, P.cloud[0])}${cloud(640, 740, 1.2, P.cloud[1])}${cloud(420, 820, 1.6, P.cloud[0])}</g>`;
+  s += `<g opacity=".95">${cloud(150, 770, 1.5, P.cloud[0])}${cloud(650, 745, 1.25, P.cloud[1])}${cloud(410, 835, 1.7, P.cloud[0])}</g>`;
   // mặt đảo
-  s += paperLayer(`M${cx - 384} ${cy} a384 268 0 1 0 768 0 a384 268 0 1 0 -768 0z`, G[0], 6);
-  s += paperLayer(`M${cx - 368} ${cy - 6} a368 252 0 1 0 736 0 a368 252 0 1 0 -736 0z`, G[1], 3);
-  s += `<path d="M${cx - 300} ${cy - 20} a300 190 0 1 0 600 0 a300 190 0 1 0 -600 0z" fill="${G[2]}" opacity=".55"/>`;
-  for (let i = 0; i < 60; i++) { const a = R() * 6.283, r = Math.sqrt(R()), x = cx + Math.cos(a) * 330 * r, y = cy + Math.sin(a) * 215 * r; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q2 -7 4 0 M${(x + 5).toFixed(0)} ${y.toFixed(0)} q2 -5 4 0" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" fill="none"/>`; }
+  s += `<ellipse cx="${cx}" cy="${cy}" rx="384" ry="252" fill="url(#itop)"/>`;
+  s += `<ellipse cx="${cx}" cy="${cy}" rx="380" ry="248" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>`;
+  s += `<ellipse cx="${cx}" cy="${cy - 6}" rx="330" ry="205" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="10"/>`;
+  for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, x = cx + Math.cos(a) * 372, y = cy + Math.sin(a) * 242; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#fff3b0" opacity=".22"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="${['#fff6d8', '#ffd6f0', '#cfe8ff'][i % 3]}"/>`; }
+  for (let i = 0; i < 70; i++) { const a = R() * 6.283, r = Math.sqrt(R()), x = cx + Math.cos(a) * 330 * r, y = cy + Math.sin(a) * 215 * r; s += i % 5 ? `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q2 -7 4 0 M${(x + 5).toFixed(0)} ${y.toFixed(0)} q2 -5 4 0" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" fill="none"/>` : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3" fill="${['#ffd6f0', '#fff3a8', '#cfe8ff'][i % 3]}"/>`; }
   // vị trí 8 khu vườn
   const gs = S.gardens.filter(g => TS[g.sbd]);
   const pos = gs.map((g, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length; return { g, x: cx + Math.cos(a) * 282, y: cy + 4 + Math.sin(a) * 176 }; });
-  // lối đi
-  pos.forEach(p => s += `<path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#12052e" stroke-opacity=".3" stroke-width="20" stroke-linecap="round" transform="translate(0 3)"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="${P.path}" stroke-width="18" stroke-linecap="round"/>`);
-  // quảng trường + tháp sao ở giữa
-  const center = `<g id="isMi" style="cursor:pointer">${paperLayer(`M${cx - 84} ${cy} a84 46 0 1 0 168 0 a84 46 0 1 0 -168 0z`, '#efe6ff', 4)}
-    <path d="M${cx - 60} ${cy} a60 30 0 1 0 120 0 a60 30 0 1 0 -120 0z" fill="#d9ccf5"/>
-    <g><path d="M${cx - 20} ${cy + 2} l6 -56 h28 l6 56z" fill="#cbb8f0"/><path d="M${cx - 9} ${cy - 22} h18 v16 h-18z" fill="#8f73cc"/><rect x="${cx - 27}" y="${cy - 62}" width="54" height="11" rx="4" fill="#efe6ff"/></g>
-    <ellipse cx="${cx}" cy="${cy - 96}" rx="72" ry="72" fill="url(#iglow)" class="glow"/>
-    <g class="bob2">${star5(cx, cy - 96, 34, '#ffd95a', '#fff6c8', 0)}<path d="M${cx - 13} ${cy - 109} q6 -8 13 -9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/></g>
-    <g transform="translate(${cx - 74} ${cy - 70}) scale(.36)"><g class="bob">${window.CHIBI.mi('happy')}</g></g>
-    <g><rect x="${cx - 70}" y="${cy + 21}" width="140" height="30" rx="6" fill="#12052e" opacity=".35"/><rect x="${cx - 70}" y="${cy + 18}" width="140" height="30" rx="6" fill="#fff8fd"/><text x="${cx}" y="${cy + 39}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="17" fill="#2b1450">Tháp Sao MIRAE</text></g></g>`;
-  // vẽ theo chiều sâu
+  // lối đi phát sáng
+  pos.forEach(p => s += `<path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#fff3c4" stroke-opacity=".25" stroke-width="30" stroke-linecap="round"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#3a2a8a" stroke-opacity=".25" stroke-width="18" stroke-linecap="round" transform="translate(0 3)"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="url(#ipath)" stroke-width="16" stroke-linecap="round"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 14" stroke-linecap="round" opacity=".9"/>`);
+  // đài sen pha lê ở giữa (Tháp Sao)
+  let lotus = `<ellipse cx="${cx}" cy="${cy + 8}" rx="96" ry="44" fill="#3a2a8a" opacity=".35"/>`;
+  lotus += `<path d="M${cx - 88} ${cy} A88 40 0 0 0 ${cx + 88} ${cy} L${cx + 88} ${cy + 14} A88 40 0 0 1 ${cx - 88} ${cy + 14}Z" fill="url(#iside)"/><ellipse cx="${cx}" cy="${cy}" rx="88" ry="40" fill="#efe6ff"/><ellipse cx="${cx}" cy="${cy}" rx="88" ry="40" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+  const petal = (a, len, w, fill, dy) => `<path transform="translate(${cx} ${cy - 10 + (dy || 0)}) rotate(${a})" d="M0 0 C${-w} ${-len * .35} ${-w * .6} ${-len * .85} 0 ${-len} C${w * .6} ${-len * .85} ${w} ${-len * .35} 0 0Z" fill="${fill}" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>`;
+  [-80, -56, -32, 32, 56, 80].forEach(a => lotus += petal(a, 64, 26, 'url(#ipet)'));
+  [-44, -14, 14, 44].forEach(a => lotus += petal(a, 74, 22, 'url(#ipet)'));
+  [-22, 0, 22].forEach(a => lotus += petal(a, 58, 18, 'url(#ipet2)', -4));
+  lotus += `<ellipse cx="${cx}" cy="${cy - 118}" rx="90" ry="90" fill="url(#iglow)"/>`;
+  lotus += `<path d="M${cx} ${cy - 58} l-16 -26 l16 -44 l16 44z" fill="#cfe8ff" opacity=".85"/><path d="M${cx} ${cy - 58} l-16 -26 l16 -44z" fill="#fff" opacity=".6"/>`;
+  lotus += star5(cx, cy - 136, 30, '#ffd95a', '#fff6c8', 0) + `<path d="M${cx - 11} ${cy - 148} q5 -7 11 -8" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".8"/>`;
+  lotus += `<g transform="translate(${cx - 86} ${cy - 54}) scale(.34)">${window.CHIBI.mi('happy')}</g>`;
+  lotus += `<rect x="${cx - 70}" y="${cy + 25}" width="140" height="30" rx="15" fill="#3a2a8a" opacity=".35"/><rect x="${cx - 70}" y="${cy + 22}" width="140" height="30" rx="15" fill="#fffdfb"/><text x="${cx}" y="${cy + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="15" fill="#2b1450">✦ Tháp Sao MIRAE</text>`;
+  const center = `<g id="isMi" style="cursor:pointer">${lotus}</g>`;
   const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }]).sort((a, b) => a.y - b.y);
   s += items.map(i => i.html).join('');
-  for (let i = 0; i < 14; i++) { const x = cx - 330 + R() * 660, y = cy - 200 + R() * 380; s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#fff3b0" opacity=".3"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.6" fill="#fff8d0"/></g></g>`; }
-  s += `</g></svg>`;
+  s += `</svg>`;
   return s;
 }
 
@@ -513,8 +531,8 @@ function plotSVG(p, now) {
   const x = p.x, y = p.y, k = .38;
   let s = `<g class="plot" data-s="${g.sbd}" tabindex="0" role="button" aria-label="Vào vườn của ${esc(t.name)}">`;
   s += `<ellipse class="hl" cx="${x}" cy="${y}" rx="90" ry="54" fill="none" stroke="#f3d48a" stroke-width="4"/>`;
-  s += paperLayer(`M${x - 78} ${y} a78 44 0 1 0 156 0 a78 44 0 1 0 -156 0z`, hsl(hue, 55, 80), 4);
-  s += `<path d="M${x - 66} ${y} a66 35 0 1 0 132 0 a66 35 0 1 0 -132 0z" fill="${hsl(hue, 60, 88)}"/>`;
+  s += `<ellipse cx="${x}" cy="${y + 16}" rx="84" ry="46" fill="#2a1a6a" opacity=".3"/><path d="M${x - 78} ${y} A78 44 0 0 0 ${x + 78} ${y} L${x + 78} ${y + 12} A78 44 0 0 1 ${x - 78} ${y + 12}Z" fill="${hsl(hue, 45, 58)}"/><path d="M${x - 78} ${y} A78 44 0 0 0 ${x + 78} ${y} L${x + 78} ${y + 12} A78 44 0 0 1 ${x - 78} ${y + 12}Z" fill="url(#iside2)"/>`;
+  s += `<ellipse cx="${x}" cy="${y}" rx="78" ry="44" fill="${hsl(hue, 55, 80)}"/><ellipse cx="${x - 8}" cy="${y - 6}" rx="58" ry="30" fill="${hsl(hue, 70, 90)}"/><ellipse cx="${x}" cy="${y}" rx="77" ry="43" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/>`;
   for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; s += `<rect x="${(x + Math.cos(a) * 78 - 2.5).toFixed(1)}" y="${(y + Math.sin(a) * 44 - 12).toFixed(1)}" width="5" height="13" rx="2" fill="#fff8fd" stroke="#12052e" stroke-opacity=".25"/>`; }
   s += `<ellipse cx="${x + 22}" cy="${y - 40}" rx="${26 + st * 7}" ry="${24 + st * 7}" fill="${hsl(hue, 95, 75)}" opacity=".3" class="glow"/>`;
   s += `<g transform="translate(${(x + 22 - 262 * k).toFixed(1)} ${(y + 4 - 384 * k).toFixed(1)}) scale(${k})">${outlined(plantSVG(g, hue, cond))}</g>`;
@@ -542,7 +560,39 @@ const WALK_LINES = ['Đi tưới cây nè! 💧', 'Ghé Tháp Sao chơi~', 'Mi �
 const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [];
 const CAM_FULL = [0, 150, 800, 710];
 function islandKey() { const now = S.now + (Date.now() - S._recv); return period(now) + '|' + S.gardens.map(g => { const c = condition(g, now); return [g.sbd, stageOf(g.total).st, c.bugs, c.dry, c.fed, JSON.stringify(g.equip || '')].join(','); }).join(';'); }
+
+/* hạt sáng lung linh trên đảo (canvas riêng, rất nhẹ) */
+let IFX = null;
+function islFxInit() {
+  const isl = $('island'); if (!isl) return;
+  let c = isl.querySelector('.isl-fx');
+  if (!c) { c = document.createElement('canvas'); c.className = 'isl-fx'; isl.insertBefore(c, $('popcard')); }
+  const r = isl.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
+  if (!IFX || IFX.w !== r.width) {
+    c.width = r.width * d; c.height = r.height * d;
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    const N = Math.round(Math.min(60, r.width / 12));
+    IFX = { c, x, w: r.width, h: r.height, p: Array.from({ length: N }, () => mote(r.width, r.height, true)), sh: [], nextSh: 0 };
+  }
+}
+function mote(w, h, any) { return { x: Math.random() * w, y: any ? Math.random() * h : h + 10, r: .8 + Math.random() * 2.2, vy: 8 + Math.random() * 22, ph: Math.random() * 6.3, sp: 1 + Math.random() * 2, c: ['255,243,176', '255,214,240', '207,232,255', '231,200,255'][Math.floor(Math.random() * 4)], k: Math.random() < .25 }; }
+function islFx(now, dt) {
+  if (!IFX) return; const { x, w, h } = IFX; x.clearRect(0, 0, w, h);
+  const night = period(S ? S.now + (Date.now() - S._recv) : Date.now()) !== 'day';
+  for (const p of IFX.p) {
+    p.y -= p.vy * dt; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .25;
+    if (p.y < -10) Object.assign(p, mote(w, h, false));
+    const a = (.35 + .65 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2)) * (night ? 1 : .8);
+    if (p.k) { const r = p.r * 2.6; x.globalAlpha = a; x.fillStyle = `rgb(${p.c})`; x.beginPath(); x.moveTo(p.x, p.y - r); x.quadraticCurveTo(p.x, p.y, p.x + r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y + r); x.quadraticCurveTo(p.x, p.y, p.x - r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y - r); x.fill(); }
+    else { const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4); g.addColorStop(0, `rgba(${p.c},${a})`); g.addColorStop(1, `rgba(${p.c},0)`); x.globalAlpha = 1; x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill(); }
+  }
+  if (night && now > IFX.nextSh) { IFX.nextSh = now + 3500 + Math.random() * 5000; IFX.sh.push({ x: w * (.3 + Math.random() * .7), y: h * Math.random() * .3, t0: now }); }
+  IFX.sh = IFX.sh.filter(s => { const t = (now - s.t0) / 900; if (t > 1) return false; const sx = s.x - t * 220, sy = s.y + t * 110; const g = x.createLinearGradient(sx, sy, sx + 70, sy - 35); g.addColorStop(0, `rgba(255,255,255,${1 - t})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.globalAlpha = 1; x.strokeStyle = g; x.lineWidth = 2.2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 70, sy - 35); x.stroke(); return true; });
+  x.globalAlpha = 1;
+}
+
 function islandInit() {
+  islFxInit();
   const svg = $('island').querySelector('.isl-ov'); if (!svg) return;
   if (camVB) $('island').querySelectorAll('.isl-svg svg').forEach(v => v.setAttribute('viewBox', camVB.join(' ')));
   svg.querySelectorAll('.walker').forEach(el => {
@@ -555,6 +605,7 @@ function islandInit() {
 }
 function isoLoop(now) {
   isoRAF = 0;
+  const dtI = Math.min(.05, (now - (isoLoop._t || now)) / 1000); isoLoop._t = now;
   if (route || !$('island') || document.hidden || document.body.classList.contains('paused')) return;
   const svg = $('island').querySelector('.isl-ov'); if (!svg) return;
   const ids = Object.keys(WK);
@@ -581,9 +632,10 @@ function isoLoop(now) {
     w.el.setAttribute('transform', `translate(${w.x.toFixed(1)} ${w.y.toFixed(1)})`);
     if (w.sayUntil && now > w.sayUntil) { w.b.setAttribute('opacity', 0); w.sayUntil = 0; }
   });
+  islFx(now, dtI);
   // pháo hoa (đêm, hoàng hôn) trên Tháp Sao
   const pd = period(S ? S.now + (Date.now() - S._recv) : Date.now());
-  if (pd !== 'day' && now > fwNext) { fwNext = now + 2600 + Math.random() * 3500; firework(svg, 260 + Math.random() * 280, 190 + Math.random() * 90); }
+  if (now > fwNext) { fwNext = now + (pd === 'day' ? 6000 : 2400) + Math.random() * 3000; firework(svg, 260 + Math.random() * 280, 190 + Math.random() * 90); }
   FW = FW.filter(f => { const t = (now - f.t0) / 1400; if (t >= 1) { f.g.remove(); return false; } f.parts.forEach((c, i) => { const a = i / f.parts.length * 6.283, r = 10 + t * 70; c.setAttribute('cx', (f.x + Math.cos(a) * r).toFixed(1)); c.setAttribute('cy', (f.y + Math.sin(a) * r + t * t * 30).toFixed(1)); c.setAttribute('opacity', (1 - t).toFixed(2)); }); return true; });
   // camera bay vòng quanh
   if (camAnim) { const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e); { const vb = camVB.map(v => v.toFixed(1)).join(' '); $('island').querySelectorAll('.isl-svg svg').forEach(v => v.setAttribute('viewBox', vb)); } if (p >= 1) { const cb = camAnim.cb; camAnim = null; if (cb) cb(); } }
@@ -595,7 +647,7 @@ function say(w, text) { if (!text) return; w.b.querySelector('text').textContent
 function firework(svg, x, y) {
   const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'), parts = [];
   const cols = ['#ffe7a3', '#ff9fc4', '#8ee8f5', '#c79bff', '#fff'], c0 = cols[Math.floor(Math.random() * cols.length)];
-  for (let i = 0; i < 16; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 2.6); c.setAttribute('fill', i % 3 ? c0 : '#fff'); g.appendChild(c); parts.push(c); }
+  for (let i = 0; i < 22; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', i % 2 ? 3.2 : 2); c.setAttribute('fill', i % 3 ? c0 : '#fff'); g.appendChild(c); parts.push(c); }
   (svg.querySelector('#fw') || svg).appendChild(g); FW.push({ g, parts, x, y, t0: performance.now() });
 }
 function camTo(b, d, cb) { const a = camVB || CAM_FULL; camAnim = { a: a.slice(), b, d: d || 900, t0: performance.now(), cb }; if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop); }
@@ -608,6 +660,7 @@ function tourStep() {
   say(w, pick(LINES.hi));
 }
 function camMode(m) {
+  window.SOUND && SOUND.play('click');
   document.querySelectorAll('#seg .cambtn[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   if (m === 'tour') { tourIdx = 0; tourStep(); } else { tourT = 0; camTo(CAM_FULL, 900); }
 }
@@ -658,7 +711,7 @@ function ago(t) { const d = Math.max(0, (S.now + (Date.now() - S._recv) - t) / 6
 let focusS = '';
 function focusGarden(sb) {
   const w = WK[sb], g = gardenOf(sb); if (!g) return;
-  focusS = sb; tourT = 0; document.querySelectorAll('#seg .cambtn[data-m]').forEach(b => b.classList.remove('on'));
+  window.SOUND && SOUND.play('pop'); focusS = sb; tourT = 0; document.querySelectorAll('#seg .cambtn[data-m]').forEach(b => b.classList.remove('on'));
   Object.values(WK).forEach(x => x.hold = false);
   if (w) { w.hold = true; if (w.st !== 'home') { w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.t0 = performance.now(); w.dur = Math.max(400, Math.hypot(w.tx - w.sx, w.ty - w.sy) / 120 * 1000); } camTo([w.hx + 38 - 240, w.hy - 220, 480, 426], 700); setTimeout(() => say(w, pick(LINES.hi)), 400); }
   const { st, p, hi } = stageOf(g.total), t = TS[sb];
@@ -686,7 +739,7 @@ let lastAct = 'water';
 function renderGarden(keepScene) {
   const g = gardenOf(route); if (!g) return;
   const t = TS[g.sbd], { st, p, hi } = stageOf(g.total), now = S.now + (Date.now() - S._recv), cond = condition(g, now);
-  if (!keepScene) $('scene').innerHTML = sceneSVG(g, { big: true, act: lastAct });
+  if (!keepScene) { $('scene').innerHTML = sceneSVG(g, { big: true, act: lastAct }); gardenFx(); }
   $('gName').textContent = t.name;
   $('gSub').innerHTML = `SBD <b style="color:#c23b86">${g.sbd}</b> · Lớp ${esc(t.lop)} · ${STAGE_IC[st]} <b>${STAGES[st]}</b>`;
   $('gBar').style.width = (hi ? p * 100 : 100).toFixed(1) + '%';
@@ -707,6 +760,20 @@ function renderGarden(keepScene) {
   if (mine && document.activeElement !== $('tsMsg')) $('tsMsg').value = tsInfo.msg != null ? tsInfo.msg : (g.msg || '');
   $('gCoins').innerHTML = `⭐ Xu của vườn: <b>${g.coins || 0}</b>`;
 }
+
+/* hạt sáng trong vườn */
+let GFX = null;
+function gardenFx() {
+  const sc = $('scene'); if (!sc) return;
+  if (!GFX) { const c = document.createElement('canvas'); c.className = 'isl-fx'; GFX = { c, x: c.getContext('2d'), p: [], w: 0 }; }
+  sc.appendChild(GFX.c);
+  const r = sc.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
+  if (GFX.w !== r.width) { GFX.w = r.width; GFX.h = r.height; GFX.c.width = r.width * d; GFX.c.height = r.height * d; GFX.x.setTransform(d, 0, 0, d, 0, 0); GFX.p = Array.from({ length: 26 }, () => mote(r.width, r.height, true)); }
+  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h);
+    for (const p of GFX.p) { p.y -= p.vy * dt * .7; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .3; if (p.y < -10) Object.assign(p, mote(w, h, false)); const a = .3 + .7 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2); const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4); g.addColorStop(0, `rgba(${p.c},${a})`); g.addColorStop(1, `rgba(${p.c},0)`); x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill(); }
+    GFX.raf = requestAnimationFrame(loop); }; GFX.raf = requestAnimationFrame(loop); }
+}
+
 /* ---------- cửa hàng & tủ đồ ---------- */
 let shopTab = 'decor', shopPrevEq = null, shopSel = '';
 function tsPreview() { return shopPrevEq && $('mShop').classList.contains('on') ? { equip: shopPrevEq } : null; }
@@ -739,7 +806,7 @@ async function shopClick(id) {
   const { st } = stageOf(g.total), owned = g.owned || [], own = it.price === 0 || owned.indexOf(id) >= 0;
   const eq = cloneEq(g);
   if (shopSel !== id) { // lần chạm đầu: xem thử
-    shopSel = id; shopPrevEq = cloneEq(g); setOn(shopPrevEq, it, true); renderShop();
+    shopSel = id; shopPrevEq = cloneEq(g); setOn(shopPrevEq, it, true); renderShop(); window.SOUND && SOUND.play('click');
     if (!own) toast(it.st > st ? `Món này mở khi cây ${STAGES[it.st].toLowerCase()} – đang xem thử thôi nha` : `Xem thử ${it.name} – chạm lần nữa để mua (⭐ ${it.price})`, 2600);
     else if (!isOn(eq, it)) toast('Chạm lần nữa để dùng món này', 1800); else toast('Chạm lần nữa để cất món này', 1800);
     return;
@@ -750,10 +817,10 @@ async function shopClick(id) {
     const r = await api({ action: 'buy', code: tsCode, id }, true);
     if (!r.ok) { toast(r.code === 'NO_COINS' ? 'Chưa đủ xu ⭐' : r.code === 'LOCKED' ? 'Món này chưa mở khoá' : 'Chưa mua được, thử lại nhé'); return; }
     g.coins = r.coins; g.owned = r.owned; g.equip = r.equip;
-    toast(`🎉 Đã mua ${it.name}!`); burst(innerWidth / 2, innerHeight * .35, 50);
+    window.SOUND && SOUND.play('buy'); toast(`🎉 Đã mua ${it.name}!`); burst(innerWidth / 2, innerHeight * .35, 50);
   } else {
     setOn(eq, it, !isOn(eq, it));
-    g.equip = eq;
+    g.equip = eq; window.SOUND && SOUND.play('pop');
     const r = await api({ action: 'equip', code: tsCode, equip: eq }, true);
     if (!r.ok) toast('Chưa lưu được, thử lại nhé'); else if (r.equip) g.equip = r.equip;
   }
@@ -807,7 +874,7 @@ function greet() {
   if (m[0] === 'sleepy') { bubble(pick(LINES.sleepy), 3000); return; }
   react('hi', 2200);
 }
-$('scene').addEventListener('click', e => { if (e.target.closest && e.target.closest('#charWrap')) react('tap', 1600); });
+$('scene').addEventListener('click', e => { if (e.target.closest && e.target.closest('#charWrap')) { window.SOUND && SOUND.play('pop'); react('tap', 1600); } });
 
 /* ---------- điều hướng ---------- */
 function go(sbd) { location.hash = sbd ? '#/v/' + sbd : '#/'; }
@@ -838,7 +905,8 @@ function doCare(kind, btn) {
   lastAct = kind;
   renderGarden();
   animCare(kind);
-  if (newSt > prevSt) { react('up', 2600); setTimeout(() => { toast(`🎉 Cây đã ${STAGES[newSt].toLowerCase()}!`, 3200); burst(innerWidth / 2, innerHeight * .4, 70); }, 500); }
+  window.SOUND && SOUND.play(kind); setTimeout(() => window.SOUND && SOUND.play('coin'), 650);
+  if (newSt > prevSt) { window.SOUND && SOUND.play('up'); react('up', 2600); setTimeout(() => { toast(`🎉 Cây đã ${STAGES[newSt].toLowerCase()}!`, 3200); burst(innerWidth / 2, innerHeight * .4, 70); }, 500); }
   else react(kind, 1700);
   queue.push({ sbd: g.sbd, kind });
   clearTimeout(qTimer);
@@ -984,7 +1052,7 @@ function miAnswer(q) {
 function miSay(t, who) { const d = document.createElement('div'); d.className = 'mm ' + (who || 'bot'); d.textContent = t; $('miLog').appendChild(d); $('miLog').scrollTop = 1e6; }
 $('miSvg').innerHTML = window.CHIBI.mi('happy'); $('miSvg2').innerHTML = window.CHIBI.mi('wink');
 $('miChips').innerHTML = FAQ.slice(0, 8).map((f, i) => `<button type="button" data-i="${i}">${f.q}</button>`).join('');
-$('miChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = FAQ[+b.dataset.i]; miSay(f.q, 'me'); setTimeout(() => miSay(f.a()), 350); };
+$('miChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = FAQ[+b.dataset.i]; miSay(f.q, 'me'); setTimeout(() => { window.SOUND && SOUND.play('sparkle'); miSay(f.a()); }, 350); };
 $('miBtn').onclick = () => {
   const p = $('miPanel'), on = !p.classList.contains('on'); p.classList.toggle('on', on); $('miTip').classList.remove('on');
   if (on && !$('miLog').children.length) miSay('Chào bạn! Mình là Mi – ngôi sao nhỏ của Vườn Sao MIRAE ✨ Bạn cần Mi giúp gì nè?');
@@ -996,7 +1064,9 @@ $('pauseBtn').onclick = () => { const p = document.body.classList.toggle('paused
 function dnLabel() { const v = load('vs_time') || 'auto'; $('dnBtn').textContent = v === 'day' ? '☀️ Ngày' : v === 'night' ? '🌙 Đêm' : '🌗 Tự động'; }
 $('dnBtn').onclick = () => { const v = load('vs_time') || 'auto', n = v === 'auto' ? 'day' : v === 'day' ? 'night' : 'auto'; save('vs_time', n === 'auto' ? null : n); dnLabel(); renderHub._k = ''; renderHub(); toast(n === 'auto' ? 'Trời đổi theo giờ thật 🌗' : n === 'day' ? 'Chuyển sang ban ngày ☀️' : 'Chuyển sang ban đêm 🌙'); };
 dnLabel();
-$('miForm').onsubmit = e => { e.preventDefault(); const q = $('miIn').value.trim(); if (!q) return; $('miIn').value = ''; miSay(q, 'me'); $('miSvg2').innerHTML = window.CHIBI.mi('think'); setTimeout(() => { miSay(miAnswer(q)); $('miSvg2').innerHTML = window.CHIBI.mi('wink'); }, 450); };
+function sndLabel() { const b = $('sndBtn'); if (b) { const o = window.SOUND && SOUND.isOn(); b.textContent = o ? '🎵' : '🔇'; b.title = o ? 'Tắt nhạc & âm thanh' : 'Bật nhạc & âm thanh'; b.classList.toggle('off', !o); } }
+if ($('sndBtn')) { $('sndBtn').onclick = () => { SOUND.setOn(!SOUND.isOn()); sndLabel(); toast(SOUND.isOn() ? '🎵 Đã bật nhạc nền' : '🔇 Đã tắt âm thanh', 1600); }; sndLabel(); }
+$('miForm').onsubmit = e => { e.preventDefault(); const q = $('miIn').value.trim(); if (!q) return; $('miIn').value = ''; miSay(q, 'me'); $('miSvg2').innerHTML = window.CHIBI.mi('think'); setTimeout(() => { window.SOUND && SOUND.play('sparkle'); miSay(miAnswer(q)); $('miSvg2').innerHTML = window.CHIBI.mi('wink'); }, 450); };
 function miTip(t, ms) { const e = $('miTip'); e.textContent = t; e.classList.add('on'); clearTimeout(miTip._t); miTip._t = setTimeout(() => e.classList.remove('on'), ms || 5000); }
 if (!load('vs_seenMi')) { setTimeout(() => miTip('Hi! Mình là Mi ✨ Có gì thắc mắc cứ chạm vào mình nha!', 6000), 1500); save('vs_seenMi', 1); }
 
@@ -1014,7 +1084,7 @@ function tornAll(root) {
     el.style.clipPath = 'polygon(' + p.map(q => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
   });
 }
-addEventListener('resize', () => { clearTimeout(tornAll._t); tornAll._t = setTimeout(() => tornAll(), 150); });
+addEventListener('resize', () => { IFX = null; if (!route && S) islFxInit(); clearTimeout(tornAll._t); tornAll._t = setTimeout(() => tornAll(), 150); });
 
 /* ---------- tải dữ liệu ---------- */
 async function refresh(first) {
