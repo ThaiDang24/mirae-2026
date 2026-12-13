@@ -16,6 +16,10 @@ for k, v in imgs.items():
     req = urllib.request.Request('https://lh3.googleusercontent.com/d/' + v, headers={'User-Agent': 'Mozilla/5.0'})
     data = urllib.request.urlopen(req, timeout=60).read()
     open(f'assets/img/{k}.png', 'wb').write(data); print(k, len(data))
+os.makedirs('assets/hi', exist_ok=True)
+for k in ['01','02','05','06','07','09','10','15']:
+    req = urllib.request.Request('https://lh3.googleusercontent.com/d/' + imgs[k].split('=')[0] + '=w2400', headers={'User-Agent': 'Mozilla/5.0'})
+    open(f'assets/hi/{k}.jpg', 'wb').write(urllib.request.urlopen(req, timeout=90).read()); print('hi', k)
 import sys
 if os.environ.get('ONLY_IMG'): sys.exit(0)
 lines = json.load(open('tools/lines.json', encoding='utf-8'))
