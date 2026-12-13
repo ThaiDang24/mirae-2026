@@ -329,6 +329,21 @@ body.hubv .topbar{display:none}
 .nmode.on{border-color:#f3d48a;background:#fff8e2;box-shadow:0 0 0 3px rgba(243,212,138,.45)}
 .nrule{font-size:11.5px;color:#8a7aa8;margin:8px 0 0}
 @media(max-width:420px){.nmodes{grid-template-columns:1fr}}
+
+.plbl{font-size:12.5px;font-weight:800;color:#5a4a7a;margin-top:8px}
+.pshapes{display:flex;flex-wrap:wrap;gap:6px;padding:6px 2px 4px}
+.psh{flex:none;width:42px;height:42px;border-radius:12px;border:2px solid #eadff7;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.psh.on{border-color:#f3d48a;background:#fff8e2;box-shadow:0 0 0 3px rgba(243,212,138,.45)}
+.pcolors{display:flex;gap:8px;margin-top:4px}
+.pco{width:28px;height:28px;border-radius:50%;border:3px solid;cursor:pointer;padding:0}
+.pco.on{box-shadow:0 0 0 3px #fff,0 0 0 5px #2b1450}
+.note{padding-top:16px}.note:before{display:none}
+.note .nsh{position:absolute;top:-12px;left:50%;margin-left:-15px;line-height:0;filter:drop-shadow(0 2px 0 rgba(18,5,46,.2))}
+.note.k-heart{border-radius:18px 18px 22px 22px}.note.k-cloud{border-radius:26px}.note.k-circle,.note.k-flower{border-radius:22px}.note.k-tag{border-radius:4px 16px 16px 4px}.note.k-leaf{border-radius:4px 22px 4px 22px}.note.k-moon{border-radius:22px 6px 22px 6px}
+.note{border:2px solid var(--e,transparent)}
+.notes{padding-top:16px}
+#scene .scn g.hnew{animation:hdrop 1s cubic-bezier(.3,1.6,.5,1) both!important;transform-box:fill-box;transform-origin:50% 0}
+@keyframes hdrop{0%{transform:translateY(-40px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -352,7 +367,7 @@ body.hubv .topbar{display:none}
         <div class="card"><div class="cardhd">Lời chúc của bạn</div><div id="meBox"></div></div>
         <div class="card"><div class="cardhd">Tiến độ Cây Sao</div><div id="progress"></div></div>
         <div class="card"><div class="cardhd">Hoạt động mới</div><div id="feed"></div></div>
-        <div class="card how"><div class="cardhd">Cách chơi</div><p>🌱 Chọn một khu vườn · ✍️ Mỗi buổi sáng · chiều · tối bạn gửi được 1 lời chúc, công khai hoặc riêng tư · ⭐ Mỗi lời chúc là một ngôi sao trên Cây Sao và 1 xu để thí sinh mua đồ trang trí &amp; trang phục.</p></div>
+        <div class="card how"><div class="cardhd">Cách chơi</div><p>🌱 Chọn một khu vườn · ✍️ Mỗi ngày bạn gửi được 10 lời chúc, công khai hoặc riêng tư · 💌 Mỗi lời chúc là một mẩu note treo lên Cây Sao và 1 xu để thí sinh mua đồ trang trí &amp; trang phục.</p></div>
       </aside>
     </div>
     <footer>Game chỉ để vui – không tính điểm cuộc thi · Khoa Cơ bản và Ngoại ngữ Kinh tế – APD</footer>
@@ -367,7 +382,7 @@ body.hubv .topbar{display:none}
         <div class="gsub" id="gSub"></div>
         <div class="bar"><i id="gBar"></i></div>
         <div class="barnote" id="gBarNote"></div>
-        <button class="act a-note" id="noteBtn"><span class="ic">✍️</span>Viết lời chúc<small>mỗi lời chúc là một ngôi sao trên Cây Sao</small></button>
+        <button class="act a-note" id="noteBtn"><span class="ic">✍️</span>Viết lời chúc<small>lời chúc của bạn sẽ treo lên Cây Sao</small></button>
         <div class="need" id="gNeed"></div>
         <div class="turns" id="turns"></div>
         <div id="gMsg"></div>
@@ -390,11 +405,14 @@ body.hubv .topbar{display:none}
   <h3>💌 Gửi lời chúc tới <span id="nTo"></span></h3>
   <textarea id="nText" rows="4" maxlength="200" placeholder="Chúc bạn tự tin toả sáng trong đêm Chung kết nhé!…"></textarea>
   <div class="ncount" id="nCount">0/200</div>
+  <div class="plbl">Kiểu giấy: <b id="nPaperName"></b></div>
+  <div class="pshapes" id="nShapes"></div>
+  <div class="pcolors" id="nColors"></div>
   <div class="nmodes">
     <button type="button" class="nmode on" data-m="pub"><b>🌍 Công khai</b><small>Ai vào vườn cũng đọc được · ký tên <span id="nWho"></span></small></button>
-    <button type="button" class="nmode" data-m="priv"><b>🔒 Riêng tư</b><small>Ẩn danh · chỉ thí sinh &amp; BTC đọc được</small></button>
+    <button type="button" class="nmode" data-m="priv"><b>🔒 Riêng tư</b><small>Ẩn danh · chỉ thí sinh đọc được</small></button>
   </div>
-  <p class="nrule">Lời chúc thiếu lịch sự sẽ bị BTC xoá. Mỗi buổi bạn gửi được 1 lời chúc.</p>
+  <p class="nrule">Lời chúc thiếu lịch sự sẽ bị BTC xoá. Mỗi ngày bạn gửi được 10 lời chúc.</p>
   <div class="err" id="nErr"></div>
   <div class="row"><button class="btn ghost" data-close>Để sau</button><button class="btn" id="nSend">Gửi lời chúc 💌</button></div>
 </div></div>
@@ -443,6 +461,6 @@ body.hubv .topbar{display:none}
 <script src="audio.js?v=1"></script>
 <script src="catalog.js?v=1"></script>
 <script src="chibi.js?v=5"></script>
-<script src="game.js?v=17"></script>
+<script src="game.js?v=18"></script>
 </body>
 </html>

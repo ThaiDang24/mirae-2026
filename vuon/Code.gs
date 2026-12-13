@@ -36,14 +36,9 @@ const LAST = { water: 8, fert: 9, bug: 10 };
 function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
 function sh_(n) { return ss_().getSheetByName(n); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-/** Buổi hiện tại: Sáng 5:00–11:59, Chiều 12:00–17:59, Tối 18:00–4:59 (sau 0h vẫn tính tối hôm trước). */
+/** Lượt tính theo ngày (giờ Việt Nam, làm mới lúc 0:00). */
 function slot_() {
-  const d = new Date(), h = +Utilities.formatDate(d, TZ, 'H');
-  let day = d, code = 'T', name = 'tối', next = 'sáng mai (từ 5:00)';
-  if (h >= 5 && h < 12) { code = 'S'; name = 'sáng'; next = 'chiều (từ 12:00)'; }
-  else if (h >= 12 && h < 18) { code = 'C'; name = 'chiều'; next = 'tối (từ 18:00)'; }
-  else if (h < 5) day = new Date(d.getTime() - 6 * 3600000);
-  return { key: Utilities.formatDate(day, TZ, 'yyyyMMdd') + code, name: name, next: next };
+  return { key: Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'), name: 'hôm nay', next: 'ngày mai' };
 }
 function today_() { return slot_().key; }
 function key_(s) { return String(s || '').replace(/^'/, '').trim(); }
@@ -56,9 +51,9 @@ function config_() {
   v.forEach(r => { if (r[0]) o[String(r[0]).trim()] = String(r[1]).trim(); });
   const cfg = {
     status: (o.TRANG_THAI || 'MO').toUpperCase(),
-    audience: +o.LUOT_MOI_BUOI || 1,
-    contestant: +o.LUOT_TS_MOI_BUOI || 3,
-    device: +o.LUOT_THIET_BI_MOI_BUOI || 3,
+    audience: +o.LUOT_MOI_NGAY || 10,
+    contestant: 0,
+    device: +o.LUOT_THIET_BI_MOI_NGAY || 30,
     thresholds: String(o.NGUONG || '15,40,90,160').split(',').map(x => +x.trim()).filter(x => x > 0),
     title: o.TIEU_DE || 'Vườn Sao MIRAE',
   };
@@ -89,7 +84,8 @@ function state_() {
   const c = CacheService.getScriptCache(), hit = c.get('state');
   if (hit) return JSON.parse(hit);
   const cfg = config_();
-  const gs = gardens_(false).map(g => { delete g.row; return g; });
+  let notes = []; try { notes = allNotes_(); } catch (e) { notes = []; }
+  const gs = gardens_(false).map(g => { delete g.row; g.hang = notes.filter(x => x.s === g.sbd).slice(-36).reverse().map(x => [x.k, x.c, x.p]); return g; });
   const sl = slot_();
   let feed = [];
   try {
@@ -174,23 +170,27 @@ function badWord_(t) {
 function cleanNote_(t) { return String(t || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX); }
 function hidden_(v) { v = String(v || '').trim().toUpperCase(); return v === 'XOA' || v === 'XÓA' || v === 'AN' || v === 'ẨN'; }
 
+const PAPER_K = ['note', 'heart', 'star', 'cloud', 'flower', 'circle', 'tag', 'mail', 'moon', 'leaf'];
+function paper_(k, c) { k = PAPER_K.indexOf(String(k)) >= 0 ? String(k) : 'note'; c = Math.max(0, Math.min(5, Math.floor(+c || 0))); return k + ':' + c; }
+/** Toàn bộ lời chúc đang hiện (bỏ dòng BTC đánh XOA), cache 10 s. */
+function allNotes_() {
+  const c = CacheService.getScriptCache(), hit = c.get('notes');
+  if (hit) return JSON.parse(hit);
+  const sh = sh_('LoiChuc'), n = sh ? sh.getLastRow() - 1 : 0;
+  const v = n > 0 ? sh.getRange(2, 1, n, 9).getValues() : [];
+  const all = v.filter(r => r[5] !== '' && !hidden_(r[6])).map(r => { const pk = String(r[8] || 'note:0').split(':'); return { t: new Date(r[0]).getTime(), s: sbd_(r[1]), w: String(r[3] || '').trim(), p: String(r[4]) === 'RIENG_TU' ? 1 : 0, x: String(r[5]), k: pk[0] || 'note', c: +pk[1] || 0 }; });
+  try { c.put('notes', JSON.stringify(all), 10); } catch (e) {}
+  return all;
+}
 /** Lời chúc của 1 vườn: công khai cho mọi người; riêng tư chỉ trả về khi có đúng mã thí sinh của vườn đó. */
 function notes_(sbdIn, code) {
-  const sbd = sbd_(sbdIn), c = CacheService.getScriptCache();
-  let all = null; const hit = c.get('notes');
-  if (hit) all = JSON.parse(hit);
-  else {
-    const sh = sh_('LoiChuc'), n = sh.getLastRow() - 1;
-    const v = n > 0 ? sh.getRange(2, 1, n, 7).getValues() : [];
-    all = v.filter(r => r[5] !== '' && !hidden_(r[6])).map(r => ({ t: new Date(r[0]).getTime(), s: sbd_(r[1]), w: String(r[3] || '').trim(), p: String(r[4]) === 'RIENG_TU' ? 1 : 0, x: String(r[5]) }));
-    try { c.put('notes', JSON.stringify(all), 10); } catch (e) {}
-  }
+  const sbd = sbd_(sbdIn), all = allNotes_();
   const mine = all.filter(x => x.s === sbd);
-  const pub = mine.filter(x => !x.p).reverse().slice(0, 80).map(x => ({ t: x.t, who: x.w, text: x.x }));
+  const pub = mine.filter(x => !x.p).reverse().slice(0, 80).map(x => ({ t: x.t, who: x.w, text: x.x, k: x.k, c: x.c }));
   const out = { ok: true, sbd: sbd, pub: pub, pubCount: mine.length - mine.filter(x => x.p).length, privCount: mine.filter(x => x.p).length };
   if (code) {
     const g = gardens_(true).find(x => x.code && x.code === key_(code));
-    if (g && g.sbd === sbd) out.priv = mine.filter(x => x.p).reverse().slice(0, 200).map(x => ({ t: x.t, text: x.x }));
+    if (g && g.sbd === sbd) out.priv = mine.filter(x => x.p).reverse().slice(0, 200).map(x => ({ t: x.t, text: x.x, k: x.k, c: x.c }));
   }
   return out;
 }
@@ -226,21 +226,28 @@ function note_(b) {
     if (priv) row[5] = (+row[5] || 0) + 1; else row[4] = (+row[4] || 0) + 1;
     row[7] = before + 1; row[8] = now;
     vs.getRange(g.row, 5, 1, 5).setValues([row.slice(4, 9)]);
-    const stOf = t => { let k = 0; while (k < cfg.thresholds.length && t >= cfg.thresholds[k]) k++; return k; };
-    let bonus = 0; for (let k = stOf(before) + 1; k <= stOf(row[7]); k++) bonus += STAGE_BONUS[k] || 0;
-    const coins = (g.coins || 0) + 1 + bonus;
+    const bonus = 0, coins = (g.coins || 0) + 1;
     vs.getRange(g.row, COL.coins + 1).setValue(coins);
 
     const prow = ["'" + id, name, "'" + day, used + 1, totalP + 1, "'" + device];
     if (r) ps.getRange(r, 1, 1, 6).setValues([prow]);
     else { ps.appendRow(prow); c.put('p:' + id, String(ps.getLastRow()), 21600); }
-    sh_('LoiChuc').appendRow([new Date(), "'" + sbd, "'" + id, name, priv ? 'RIENG_TU' : 'CONG_KHAI', text, '', "'" + device]);
+    sh_('LoiChuc').appendRow([new Date(), "'" + sbd, "'" + id, name, priv ? 'RIENG_TU' : 'CONG_KHAI', text, '', "'" + device, paper_(b.k, b.c)]);
     sh_('NhatKy').appendRow([new Date(), "'" + id, name, "'" + sbd, priv ? 'priv' : 'pub', 1, "'" + device]);
     if (device) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + 1), 21600); }
     c.removeAll(['state', 'notes']);
     return { ok: true, left: lim - used - 1, limit: lim, slot: sl.name, next: sl.next, bonus: bonus, text: text, mode: priv ? 'priv' : 'pub',
       garden: { sbd: sbd, water: +row[4], fert: +row[5], total: row[7], lastW: now, coins: coins }, now: now };
   } finally { lock.releaseLock(); }
+}
+
+/** Chạy 1 lần: chuyển sang 10 lời chúc / ngày, thêm cột Kiểu giấy trong LoiChuc. */
+function capNhatLuotNgay() {
+  const cf = sh_('CauHinh'), v = cf.getDataRange().getValues();
+  const map = { LUOT_MOI_BUOI: ['LUOT_MOI_NGAY', 10, 'Số lời chúc 1 khán giả được gửi mỗi ngày (làm mới lúc 0:00)'], LUOT_THIET_BI_MOI_BUOI: ['LUOT_THIET_BI_MOI_NGAY', 30, 'Tối đa lời chúc mỗi ngày trên 1 điện thoại'], LUOT_TS_MOI_BUOI: ['(khong dung)', '', ''], NGUONG: ['(khong dung)', '', 'Cây luôn hoàn chỉnh, không còn giai đoạn'] };
+  v.forEach((r, i) => { const m = map[String(r[0]).trim()]; if (m) cf.getRange(i + 1, 1, 1, 3).setValues([m]); });
+  sh_('LoiChuc').getRange(1, 9).setValue('Kiểu giấy');
+  CacheService.getScriptCache().removeAll(['cfg', 'state', 'notes']);
 }
 
 /** Chạy 1 lần: tạo trang LoiChuc, đổi tên cột trong Vuon / CauHinh cho phần lời chúc. */
@@ -298,7 +305,6 @@ function buy_(b) {
     const it = CATALOG[String(b.id || '')];
     if (!it) return { ok: false, code: 'BAD_ITEM' };
     if (it[1] === 0 || g.owned.indexOf(b.id) >= 0) return { ok: false, code: 'OWNED' };
-    if (stageNow_(g) < it[2]) return { ok: false, code: 'LOCKED' };
     if (g.coins < it[1]) return { ok: false, code: 'NO_COINS' };
     const owned = g.owned.concat([b.id]), coins = g.coins - it[1];
     const e = cleanEquip_(g.equip || FREE_EQUIP, owned);
