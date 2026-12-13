@@ -75,7 +75,9 @@ Video hướng dẫn bình chọn 16:9 (~62 s, giọng đọc vi-VN-HoaiMyNeural
 
 ## Mini game "Vườn Sao MIRAE" (thư mục `vuon/`)
 
-Game chăm vườn của 8 thí sinh, **tách riêng** khỏi bình chọn (Sheet + Apps Script riêng). Chỉ để vui, không tính điểm.
+**Từ 13/12/2026: bỏ tưới/bón/bắt sâu → khán giả viết lời chúc.** Mỗi buổi 1 lời chúc/khán giả (MSV/SĐT), chọn Công khai (hiện tên, ai cũng đọc) hoặc Riêng tư (ẩn danh, chỉ thí sinh đăng nhập mã + BTC đọc). Mỗi lời chúc = 1 lượt cây lớn + 1 xu. Thí sinh không gửi lời chúc. Trang Sheet `LoiChuc` (Thời gian | SBD | Mã | Họ tên | CONG_KHAI/RIENG_TU | Nội dung | Trạng thái | Thiết bị) – BTC gõ `XOA` ở cột Trạng thái để ẩn lời chúc ác ý (vẫn tính vào cây). Lọc từ tục ở cả client lẫn server (`BAD_WORDS`). API: `GET ?action=notes&sbd=&code=` (cache 10 s), `POST {action:'note', sbd, text, mode:'pub'|'priv', id, name, device}`. `capNhatLoiChuc()` chạy 1 lần để tạo trang `LoiChuc`. Vuon cột E/F = số lời chúc công khai/riêng tư, I = lúc nhận lời chúc gần nhất.
+
+Game vườn của 8 thí sinh, **tách riêng** khỏi bình chọn (Sheet + Apps Script riêng). Chỉ để vui, không tính điểm.
 
 - Link: https://thaidang24.github.io/mirae-2026/vuon/ (vườn từng thí sinh: `#/v/05`; thử giờ: `?time=day|dawn|dusk|night`)
 - Backend: project Apps Script **"MIRAE 2026 - Vuon Sao"**, Sheet **"MIRAE 2026 – Vườn Sao (game)"** (ID trong Script Properties `SHEET_ID`). URL `/exec` trong `vuon/config.js`. `API_URL` để trống = chế độ thử (lưu localStorage).

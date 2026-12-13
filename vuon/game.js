@@ -63,7 +63,7 @@ function nextName() { return (slotSrv && slotSrv.next) || (S && S.next) || slotI
 function mockDB() {
   let db = load('vs_mock');
   if (!db) {
-    db = { gardens: {}, players: {}, status: 'MO' };
+    db = { gardens: {}, players: {}, status: 'MO', notes: [{ t: Date.now() - 30 * MIN, s: '05', w: 'Nguyễn Minh Anh', p: 0, x: 'Chúc Chi thi thật tốt, toả sáng trên sân khấu nha! 💜' }, { t: Date.now() - 50 * MIN, s: '05', w: 'Trần Hà', p: 0, x: 'Cố lên Chi ơi, cả lớp ủng hộ cậu!' }, { t: Date.now() - 70 * MIN, s: '05', w: 'Lê Tuấn', p: 1, x: 'Bí mật cổ vũ cậu nè, cố lên!' }] };
     ORDER.forEach((s, i) => db.gardens[s] = { sbd: s, name: TS[s].name, lop: TS[s].lop, water: 0, fert: 0, bug: 0, total: [5, 28, 70, 150, 300, 12, 95, 210][i], lastW: Date.now() - [20, 50, 30, 10, 60, 0, 240, 25][i] * MIN, lastF: Date.now() - [99, 10, 99, 99, 15, 99, 99, 99][i] * MIN, lastB: Date.now() - [10, 100, 30, 50, 20, 0, 140, 5][i] * MIN, msg: i === 2 ? 'Cảm ơn mọi người đã ghé vườn của Chi nha! 💜' : '', coins: [40, 75, 160, 230, 520, 30, 140, 300][i], owned: [[], ['kite'], ['moon', 'bench', 'cat'], ['bunting', 'swing', 'fountain', 'hoodie', 'bow'], ['planet', 'lanterns', 'windmill', 'gazebo', 'lotus', 'heartarch', 'starlamp', 'piano', 'xmastree', 'fox', 'stargown', 'crown', 'wand', 'wings', 'jars', 'petals'], [], ['tent', 'bike', 'aodai', 'flowerclip'], ['balloon', 'well', 'tulips', 'picnic', 'cake', 'dog', 'hanbok', 'beret', 'bouquet']][i], equip: [null, { decor: { skyB: 'kite' } }, { decor: { skyA: 'moon', backR: 'bench', pet: 'cat' } }, { decor: { garland: 'bunting', backL: 'swing', backR: 'fountain' }, outfit: 'hoodie', head: 'bow' }, { decor: { skyA: 'planet', garland: 'lanterns', backL: 'windmill', backR: 'gazebo', pond: 'lotus', arch: 'heartarch', post: 'starlamp', frontL: 'piano', frontR: 'xmastree', pet: 'fox', base: 'jars', path: 'petals' }, outfit: 'stargown', head: 'crown', hand: 'wand', back: 'wings' }, null, { decor: { backL: 'tent', frontL: 'bike' }, outfit: 'aodai', head: 'flowerclip' }, { decor: { skyB: 'balloon', backR: 'well', base: 'tulips', frontL: 'picnic', frontR: 'cake', pet: 'dog' }, outfit: 'hanbok', head: 'beret', hand: 'bouquet' }][i], code: 'MR' + s + 'AB' });
     save('vs_mock', db);
   }
@@ -72,7 +72,7 @@ function mockDB() {
 function mockCall(p) {
   const db = mockDB(), now = Date.now(), sl = slotInfo(now), day = sl.key;
   const thresholds = [15, 40, 90, 160];
-  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 1, contestant: 3 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), feed: (db.log || [{ t: now - 3 * MIN, who: 'Minh Anh', sbd: '07', acts: 'water' }, { t: now - 12 * MIN, who: 'Hà', sbd: '15', acts: 'fert' }, { t: now - 40 * MIN, who: 'Tuấn', sbd: '02', acts: 'bug' }]).slice(0, 8), now });
+  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 1, contestant: 3 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), feed: (db.log || [{ t: now - 3 * MIN, who: 'Minh Anh', sbd: '07', acts: 'pub' }, { t: now - 12 * MIN, who: '', sbd: '15', acts: 'priv' }, { t: now - 40 * MIN, who: 'Tuấn', sbd: '02', acts: 'pub' }]).slice(0, 8), now });
   if (p.action === 'state') return stateOut();
   if (p.action === 'me') { const pl = db.players[p.id]; const lim = p.id.indexOf('TS') === 0 ? 3 : 1; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim, slot: sl.name, next: sl.next }; }
   if (p.action === 'login' || p.action === 'decor' || p.action === 'buy' || p.action === 'equip' || (p.action === 'care' && p.code)) {
@@ -83,6 +83,17 @@ function mockCall(p) {
     if (p.action === 'buy') { const it = window.SHOP.by[p.id]; if (!it) return { ok: false, code: 'BAD_ITEM' }; g.owned = g.owned || []; if (g.owned.indexOf(it.id) >= 0 || it.price === 0) return { ok: false, code: 'OWNED' }; if (stageOf(g.total).st < it.st) return { ok: false, code: 'LOCKED' }; if ((g.coins || 0) < it.price) return { ok: false, code: 'NO_COINS' }; g.coins -= it.price; g.owned.push(it.id); const e = g.equip || {}; e.decor = e.decor || {}; if (it.kind === 'decor') e.decor[it.slot] = it.id; else e[it.slot] = it.id; g.equip = e; save('vs_mock', db); return { ok: true, coins: g.coins, owned: g.owned, equip: g.equip }; }
     if (p.action === 'equip') { g.equip = p.equip; save('vs_mock', db); return { ok: true, equip: g.equip }; }
     p.id = 'TS' + g.sbd;
+  }
+  if (p.action === 'notes') { const L = (db.notes || []).filter(n => n.s === p.sbd && !n.x0); const mine = p.code && db.gardens[p.sbd] && db.gardens[p.sbd].code === String(p.code).toUpperCase(); const pub = L.filter(n => !n.p).map(n => ({ t: n.t, who: n.w, text: n.x })); const o = { ok: true, sbd: p.sbd, pub, pubCount: pub.length, privCount: L.length - pub.length }; if (mine) o.priv = L.filter(n => n.p).map(n => ({ t: n.t, text: n.x })); return o; }
+  if (p.action === 'note') {
+    if (db.status !== 'MO') return { ok: false, code: 'CLOSED' };
+    const pl = db.players[p.id] || { day, used: 0 }; if (pl.day !== day) { pl.day = day; pl.used = 0; }
+    if (pl.used >= 1) return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next };
+    const g = db.gardens[p.sbd], st0 = stageOf(g.total).st; g.total++; g.lastW = now; g.coins = (g.coins || 0) + 1;
+    let bonus = 0; for (let k = st0 + 1; k <= stageOf(g.total).st; k++) bonus += [0, 30, 50, 80, 120][k]; g.coins += bonus;
+    pl.used++; db.players[p.id] = pl; db.notes = [{ t: now, s: p.sbd, w: p.name, p: p.mode === 'priv' ? 1 : 0, x: p.text }].concat(db.notes || []);
+    db.log = [{ t: now, who: p.mode === 'priv' ? '' : String(p.name).split(' ').pop(), sbd: p.sbd, acts: p.mode === 'priv' ? 'priv' : 'pub' }].concat(db.log || []).slice(0, 10); save('vs_mock', db);
+    return { ok: true, left: 1 - pl.used, limit: 1, slot: sl.name, next: sl.next, bonus, text: p.text, mode: p.mode === 'priv' ? 'priv' : 'pub', garden: { sbd: g.sbd, total: g.total, lastW: now, coins: g.coins }, now };
   }
   if (p.action === 'care') {
     if (db.status !== 'MO') return { ok: false, code: 'CLOSED' };
@@ -124,13 +135,11 @@ function stageOf(total) {
   const p = hi ? (total - lo) / (hi - lo) : Math.min(1, (total - lo) / Math.max(40, lo * .5));
   return { st, p: Math.max(0, Math.min(1, p)), lo, hi, extra: hi ? 0 : Math.min(1, (total - lo) / Math.max(40, lo)) };
 }
+function lastNote(g) { return Math.max(g.lastW || 0, g.lastF || 0, g.lastB || 0); }
 function condition(g, now) {
-  const st = stageOf(g.total).st;
-  const wet = g.lastW && now - g.lastW < 40 * MIN;
-  const dry = st > 0 && (!g.lastW || now - g.lastW > 3 * 60 * MIN);
-  const fed = g.lastF && now - g.lastF < 40 * MIN;
-  const bugs = st > 0 ? Math.max(0, Math.min(3, Math.floor((now - (g.lastB || 0)) / (45 * MIN)))) : 0;
-  return { wet, dry, fed, bugs };
+  // không còn tưới/bón/bắt sâu: cây lấp lánh một lúc sau khi nhận lời chúc
+  const l = lastNote(g), fed = !!(l && now - l < 40 * MIN);
+  return { wet: false, dry: false, fed, bugs: 0 };
 }
 
 /* ---------- vẽ khu vườn (SVG) ---------- */
@@ -535,17 +544,14 @@ function plotSVG(p, now) {
 function statusTag(g, now, cond, st) {
   const recent = Math.max(g.lastW || 0, g.lastF || 0, g.lastB || 0);
   let t = null;
-  if (cond.bugs >= 1) t = ['🐞 Có sâu kìa!', '#ffe0e6', '#b0213a'];
-  else if (cond.dry) t = ['💧 Cây khát nước', '#dff4ff', '#1d5f8a'];
-  else if (recent && now - recent < 15 * MIN) t = ['💚 Vừa được chăm', '#e4f8ee', '#1d7a4e'];
-  else if (cond.fed) t = ['✨ Vừa bón phân', '#fff1c9', '#8a5a00'];
+  if (recent && now - recent < 30 * MIN) t = ['💌 Vừa nhận lời chúc', '#ffe6f2', '#b0287a'];
   else if (st === 4) t = ['⭐ Đang kết quả', '#fff1c9', '#8a5a00'];
-  else if (st === 0) t = ['🌰 Chờ chăm sóc', '#f1e8ff', '#5a3a9a'];
+  else if (st === 0) t = ['🌰 Chờ lời chúc', '#f1e8ff', '#5a3a9a'];
   if (!t) return null;
   return { t: t[0], bg: t[1], fg: t[2], w: t[0].length * 7.2 + 22 };
 }
 /* ---------- chuyển động trên đảo: nhân vật đi dạo, pháo hoa, camera ---------- */
-const WALK_LINES = ['Đi tưới cây nè! 💧', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
+const WALK_LINES = ['Đi đọc lời chúc nè! 💌', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
 const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [], TAGS = [], camDirty = true;
 const CAM_FULL = [0, 150, 800, 710];
 function islandKey() { const now = S.now + (Date.now() - S._recv); return period(now) + '|' + S.gardens.map(g => { const c = condition(g, now); return [g.sbd, stageOf(g.total).st, c.bugs, c.dry, c.fed, JSON.stringify(g.equip || '')].join(','); }).join(';'); }
@@ -701,13 +707,13 @@ function meBar() {
   const b = $('meBox'); if (!b) return;
   let h = '';
   if (tsInfo) h += `<div class="meline">🌟 Thí sinh <b>${esc(tsInfo.name)}</b></div>`;
-  else if (me) h += `<div class="meline">👋 Chào <b>${esc(me.name)}</b> · <button class="btnlink" id="chgMe">đổi người chơi</button></div>`;
-  else h += `<div class="meline">Chọn một khu vườn rồi bấm chăm cây – lần đầu chỉ cần nhập mã sinh viên.</div>`;
-  if (left != null) h += `<div class="meline">💧 Còn <b>${left}</b>/${limit} lượt buổi ${slotName()}${left === 0 ? ` · hẹn buổi ${nextName()}` : ''}</div>`;
-  else h += `<div class="meline">💧 Bây giờ là buổi <b>${slotName()}</b> – mỗi buổi 1 lượt</div>`;
+  if (me) h += `<div class="meline">👋 Chào <b>${esc(me.name)}</b> · <button class="btnlink" id="chgMe">đổi người chơi</button></div>`;
+  else h += `<div class="meline">Chọn một khu vườn rồi bấm ✍️ Viết lời chúc – lần đầu chỉ cần nhập mã sinh viên.</div>`;
+  if (left != null) h += `<div class="meline">💌 Còn <b>${left}</b>/${limit} lời chúc buổi ${slotName()}${left === 0 ? ` · hẹn buổi ${nextName()}` : ''}</div>`;
+  else h += `<div class="meline">💌 Bây giờ là buổi <b>${slotName()}</b> – mỗi buổi được gửi 1 lời chúc</div>`;
   b.innerHTML = h;
   const c = $('chgMe'); if (c) c.onclick = () => openJoin();
-  if ($('totalTxt') && S) $('totalTxt').textContent = `${S.totalAll.toLocaleString('vi-VN')} lượt chăm`;
+  if ($('totalTxt') && S) $('totalTxt').textContent = `${S.totalAll.toLocaleString('vi-VN')} lời chúc`;
 }
 function avatarSVG(g) { return `<svg viewBox="-56 -196 112 112">${window.CHIBI.chibi(g.sbd, 'happy', 'idle', 'A' + g.sbd, equipOf(g))}</svg>`; }
 function walkStatus(sb) {
@@ -720,15 +726,15 @@ function walkStatus(sb) {
 function renderMembers() {
   const m = $('members'); if (!m || !S) return;
   const now = S.now + (Date.now() - S._recv);
-  m.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => { const { st } = stageOf(g.total), c = condition(g, now); const icon = c.bugs ? '🐞' : c.dry ? '💧' : st === 4 ? '⭐' : STAGE_IC[st];
+  m.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => { const { st } = stageOf(g.total), c = condition(g, now); const icon = st === 4 ? '⭐' : STAGE_IC[st];
     return `<div class="mem${focusS === g.sbd ? ' on' : ''}" data-s="${g.sbd}"><div class="av">${avatarSVG(g)}</div><div><div class="nm2">${esc(shortName(TS[g.sbd].name))}</div><div class="ln"><span class="ws" data-s="${g.sbd}">${walkStatus(g.sbd)}</span> · <b>${icon} ${STAGES[st]}</b></div></div></div>`; }).join('');
 }
 function renderSide() {
   if (!S) return;
   const gs = S.gardens.filter(g => TS[g.sbd]);
-  $('progress').innerHTML = gs.map(g => { const { st, p } = stageOf(g.total); const pct = st === 4 ? 100 : Math.round((st + p) / 4 * 100); return `<div class="prog"><span class="pn">${esc(shortName(TS[g.sbd].name))}</span><span class="pbar"><i style="width:${pct}%;background:${hsl(TS[g.sbd].hue, 85, 72)}"></i></span><span class="pv">${STAGE_IC[st]} ${g.total} lượt</span></div>`; }).join('');
+  $('progress').innerHTML = gs.map(g => { const { st, p } = stageOf(g.total); const pct = st === 4 ? 100 : Math.round((st + p) / 4 * 100); return `<div class="prog"><span class="pn">${esc(shortName(TS[g.sbd].name))}</span><span class="pbar"><i style="width:${pct}%;background:${hsl(TS[g.sbd].hue, 85, 72)}"></i></span><span class="pv">${STAGE_IC[st]} ${g.total} 💌</span></div>`; }).join('');
   const f = S.feed || [];
-  $('feed').innerHTML = f.length ? `<div class="feed">${f.slice(0, 7).map(x => { const ic = { water: '💧', fert: '✨', bug: '🐞' }; const acts = String(x.acts || '').split(',').map(a => ic[a] || '').join(''); const t = TS[x.sbd]; return `<div class="fi"><span>${acts}</span><span><b>${esc(x.who)}</b> chăm vườn ${t ? esc(shortName(t.name)) : x.sbd}</span><span class="tm">${ago(x.t)}</span></div>`; }).join('')}</div>` : '<div class="meline" style="color:#8a80a8">Chưa có hoạt động nào – bạn là người đầu tiên nhé! 🌱</div>';
+  $('feed').innerHTML = f.length ? `<div class="feed">${f.slice(0, 7).map(x => { const t = TS[x.sbd], nm = t ? esc(shortName(t.name)) : x.sbd, pv = x.acts === 'priv'; if (x.acts !== 'pub' && !pv) return `<div class="fi"><span>🌱</span><span><b>${esc(x.who)}</b> ghé vườn ${nm}</span><span class="tm">${ago(x.t)}</span></div>`; return `<div class="fi"><span>${pv ? '🔒' : '💌'}</span><span>${pv ? 'Một người giấu tên gửi lời chúc riêng cho' : `<b>${esc(x.who)}</b> gửi lời chúc cho`} ${nm}</span><span class="tm">${ago(x.t)}</span></div>`; }).join('')}</div>` : '<div class="meline" style="color:#8a80a8">Chưa có hoạt động nào – gửi lời chúc đầu tiên nhé! 💌</div>';
   meBar();
 }
 function ago(t) { const d = Math.max(0, (S.now + (Date.now() - S._recv) - t) / 60000); return d < 1 ? 'vừa xong' : d < 60 ? Math.floor(d) + ' phút' : d < 1440 ? Math.floor(d / 60) + ' giờ' : Math.floor(d / 1440) + ' ngày'; }
@@ -739,7 +745,7 @@ function focusGarden(sb) {
   Object.values(WK).forEach(x => x.hold = false);
   if (w) { w.hold = true; if (w.st !== 'home') { w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.t0 = performance.now(); w.dur = Math.max(400, Math.hypot(w.tx - w.sx, w.ty - w.sy) / 120 * 1000); } camTo([w.hx + 38 - 240, w.hy - 220, 480, 426], 700); setTimeout(() => say(w, pick(LINES.hi)), 400); }
   const { st, p, hi } = stageOf(g.total), t = TS[sb];
-  $('popcard').innerHTML = `<div class="pt">${esc(t.name)}</div><div class="ps">SBD ${sb} · Lớp ${t.lop} · ${STAGE_IC[st]} ${STAGES[st]} · ⭐ ${g.coins || 0} xu</div><div class="pb"><i style="width:${hi ? Math.round(p * 100) : 100}%"></i></div><div class="ps">${hi ? `Còn ${hi - g.total} lượt nữa để ${STAGES[st + 1].toLowerCase()}` : 'Cây đã kết quả sao ✨'}${g.msg ? ' · 💌 ' + esc(g.msg.slice(0, 50)) : ''}</div><div class="row2"><button class="cl">Đóng</button><button class="go">Vào vườn chăm cây →</button></div>`;
+  $('popcard').innerHTML = `<div class="pt">${esc(t.name)}</div><div class="ps">SBD ${sb} · Lớp ${t.lop} · ${STAGE_IC[st]} ${STAGES[st]} · ⭐ ${g.coins || 0} xu</div><div class="pb"><i style="width:${hi ? Math.round(p * 100) : 100}%"></i></div><div class="ps">💌 ${g.total} lời chúc · ${hi ? `còn ${hi - g.total} nữa để ${STAGES[st + 1].toLowerCase()}` : 'cây đã kết quả sao ✨'}${g.msg ? ' · 💌 ' + esc(g.msg.slice(0, 50)) : ''}</div><div class="row2"><button class="cl">Đóng</button><button class="go">Vào vườn gửi lời chúc →</button></div>`;
   $('popcard').classList.add('on');
   $('popcard').querySelector('.go').onclick = () => { camTo([w ? w.hx + 38 - 130 : 270, w ? w.hy - 120 : 360, 260, 234], 450, () => { go(sb); camVB = null; }); };
   $('popcard').querySelector('.cl').onclick = unfocus;
@@ -767,16 +773,12 @@ function renderGarden(keepScene) {
   $('gName').textContent = t.name;
   $('gSub').innerHTML = `SBD <b style="color:#c23b86">${g.sbd}</b> · Lớp ${esc(t.lop)} · ${STAGE_IC[st]} <b>${STAGES[st]}</b>`;
   $('gBar').style.width = (hi ? p * 100 : 100).toFixed(1) + '%';
-  $('gBarNote').textContent = hi ? `Còn ${hi - g.total} lượt chăm nữa để ${STAGES[st + 1].toLowerCase()}` : 'Cây đã kết quả sao! Chăm thêm để cây càng sai quả ✨';
-  const needs = [];
-  if (cond.bugs) needs.push(`🐞 Có ${cond.bugs} chú bọ đang bám lá – bắt giúp nhé!`);
-  if (cond.dry) needs.push('🥀 Cây đang khát nước');
-  else if (!cond.wet && st > 0) needs.push('💧 Đất hơi khô rồi');
-  if (!needs.length) needs.push(st === 0 ? '🌰 Hạt giống đang chờ được chăm sóc' : '😊 Cây đang rất vui!');
-  $('gNeed').textContent = needs.join(' · ');
-  $('turns').innerHTML = left == null ? `<span>Mỗi buổi sáng · chiều · tối bạn có ${(S && S.limits && S.limits.audience) || 1} lượt chăm</span>` : left > 0 ? `<span>Còn <b style="color:var(--gold)">${left}</b> lượt chăm buổi ${slotName()}</span>` : `<span>Bạn đã chăm buổi ${slotName()} rồi – hẹn bạn buổi ${nextName()} nhé! 🌙</span>`;
+  $('gBarNote').textContent = `💌 ${g.total} lời chúc · ` + (hi ? `còn ${hi - g.total} lời chúc nữa để ${STAGES[st + 1].toLowerCase()}` : 'cây đã kết quả sao! Mỗi lời chúc là thêm một ngôi sao ✨');
+  $('gNeed').textContent = st === 0 ? '🌰 Hạt sao đang chờ lời chúc đầu tiên' : cond.fed ? '✨ Cây vừa nhận lời chúc, đang lấp lánh!' : '⭐ Mỗi lời chúc là một ngôi sao treo lên Cây Sao';
+  $('turns').innerHTML = left == null ? `<span>Mỗi buổi sáng · chiều · tối bạn được gửi ${(S && S.limits && S.limits.audience) || 1} lời chúc</span>` : left > 0 ? `<span>Còn <b style="color:var(--gold)">${left}</b> lời chúc buổi ${slotName()}</span>` : `<span>Bạn đã gửi lời chúc buổi ${slotName()} rồi – hẹn bạn buổi ${nextName()} nhé! 🌙</span>`;
   const closed = S.status !== 'MO';
-  document.querySelectorAll('.act').forEach(b => b.disabled = closed || left === 0);
+  $('noteBtn').disabled = closed || left === 0;
+  renderNotes();
   $('gMsg').innerHTML = g.msg ? `<div class="msg">${esc(g.msg)}</div>` : '';
   const mine = tsInfo && tsInfo.sbd === g.sbd;
   $('tsBox').style.display = mine ? 'block' : 'none';
@@ -857,16 +859,17 @@ $('mShop').addEventListener('click', e => { if (e.target === $('mShop') || e.tar
 
 /* ---------- phản ứng của nhân vật ---------- */
 const LINES = {
-  hi: ['Chào bạn! Ghé vườn mình chơi nha 💜', 'Hôm nay bạn khoẻ không? 🌙', 'Cùng chăm Cây Sao với mình nhé!', 'Vui quá, có khách tới vườn! ✨'],
+  hi: ['Chào bạn! Ghé vườn mình chơi nha 💜', 'Hôm nay bạn khoẻ không? 🌙', 'Gửi mình một lời chúc nhé! 💌', 'Vui quá, có khách tới vườn! ✨'],
+  note: ['Cảm ơn bạn nhiều lắm! 💌', 'Đọc mà vui ghê á 🥹', 'Mình sẽ cố gắng hết sức! ✨', 'Lời chúc dễ thương quá trời!', 'Thêm một ngôi sao nữa nè ⭐'],
   water: ['Mát quá đi! 💧', 'Cảm ơn bạn nha!', 'Cây uống no nước rồi nè!', 'Tưới thêm chút nữa hông? 😆'],
   fert: ['Cây sắp lớn vù vù! ✨', 'Lấp lánh quá trời!', 'Thêm chút năng lượng sao nè!', 'Woaa, cây vui lắm luôn!'],
   bug: ['Bắt được rồi! Bái bai bọ 🐞', 'Lá sạch bong luôn!', 'Hiệp sĩ bắt sâu đây rồi!', 'Hú hồn, cảm ơn bạn nha!'],
   tap: ['Hihi, nhột quá! 🙈', 'Bạn thích mình hả? 💕', 'Ghé thăm vườn mình thường xuyên nha!', 'Hôm nay trời đẹp ghê!'],
   up: ['Yeahh! Cây lớn rồi!! 🌟', 'Bạn giỏi quá đi mất! 🎉', 'Nhìn kìa, cây đổi dáng rồi!'],
   dry: ['Cây khát nước quá… tưới giúp mình nhé 🥺'], bugs: ['Ơ có sâu kìa! Bắt giúp mình với 😳'],
-  sleepy: ['Oáp… lâu rồi chưa ai ghé… 😴'], none: ['Hết lượt buổi này rồi, buổi sau ghé mình tiếp nha 🌙'], own: ['Vườn của mình đó, đẹp hông? 😊'],
+  sleepy: ['Oáp… lâu rồi chưa ai ghé… 😴'], none: ['Buổi này bạn gửi lời chúc rồi, buổi sau ghé mình tiếp nha 🌙'], own: ['Vườn của mình đó, đẹp hông? 😊'],
 };
-const EX = { water: ['happy', 'water'], fert: ['star', 'fert'], bug: ['determined', 'bug'], tap: ['shy', 'wave'], up: ['star', 'cheer'], hi: ['happy', 'wave'], none: ['wink', 'idle'] };
+const EX = { note: ['star', 'cheer'], water: ['happy', 'water'], fert: ['star', 'fert'], bug: ['determined', 'bug'], tap: ['shy', 'wave'], up: ['star', 'cheer'], hi: ['happy', 'wave'], none: ['wink', 'idle'] };
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 let reactT = 0, bubT = 0;
 function setChar(ex, pose) {
@@ -893,8 +896,6 @@ function greet() {
   const g = gardenOf(route); if (!g) return;
   const now = S.now + (Date.now() - S._recv), c = condition(g, now), m = moodOf(g, now);
   if (tsInfo && tsInfo.sbd === route) { react('hi', 2200); bubble(pick(LINES.own), 3000); return; }
-  if (c.bugs >= 1) { setChar('surprised', 'idle'); bubble(pick(LINES.bugs), 3200); return; }
-  if (c.dry) { setChar('sad', 'idle'); bubble(pick(LINES.dry), 3200); return; }
   if (m[0] === 'sleepy') { bubble(pick(LINES.sleepy), 3000); return; }
   react('hi', 2200);
 }
@@ -907,68 +908,91 @@ function onRoute() {
   route = m && TS[m[1]] ? m[1] : '';
   $('hub').style.display = route ? 'none' : 'block'; document.body.classList.toggle('hubv', !route);
   $('garden').style.display = route ? 'block' : 'none';
-  if (route) { renderGarden(); window.scrollTo(0, 0); const gd = $('garden'); gd.classList.remove('enter'); void gd.offsetWidth; gd.classList.add('enter'); setTimeout(greet, 550); } else { renderHub(); }
+  if (route) { if (!NOTES[route] || Date.now() - NOTES[route]._at > 8000) loadNotes(route); renderGarden(); window.scrollTo(0, 0); const gd = $('garden'); gd.classList.remove('enter'); void gd.offsetWidth; gd.classList.add('enter'); setTimeout(greet, 550); } else { renderHub(); }
 }
 $('back').onclick = () => go('');
 
-/* ---------- chăm cây ---------- */
-document.querySelectorAll('.act').forEach(b => b.addEventListener('click', () => doCare(b.dataset.k, b)));
-function doCare(kind, btn) {
+/* ---------- lời chúc ---------- */
+const NOTES = {};   // sbd → {pub:[], pubCount, privCount, priv?, _total, _at}
+const NOTE_MAX = 200;
+const BAD_WORDS = ['lồn', 'buồi', 'cặc', 'địt', 'đụ', 'đéo', 'đ m', 'đm', 'dm', 'dmm', 'đmm', 'đcm', 'dcm', 'vcl', 'vkl', 'vl', 'cl', 'clm', 'cc', 'ngu', 'óc chó', 'chó chết', 'đồ chó', 'con chó', 'mặt dày', 'xấu xí', 'xấu như', 'con điên', 'thằng điên', 'đĩ', 'cave', 'phò', 'fuck', 'shit', 'bitch'];
+function badWord(t) { const s = ' ' + String(t).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ') + ' '; return BAD_WORDS.some(w => s.indexOf(' ' + w + ' ') >= 0); }
+async function loadNotes(sbd) {
+  const p = { action: 'notes', sbd };
+  if (tsInfo && tsInfo.sbd === sbd && tsCode) p.code = tsCode;
+  const r = await api(p, false);
+  if (!r || !r.ok) return;
+  const g = gardenOf(sbd);
+  r._total = g ? g.total : 0; r._at = Date.now();
+  NOTES[sbd] = r;
+  if (route === sbd) renderNotes();
+}
+const NOTE_BG = ['#fff6b8', '#ffe1ef', '#dff3ff', '#e7ffe4', '#efe4ff'];
+function noteCard(n, i, priv) {
+  const rot = ((i * 37) % 7 - 3) * .8, bg = priv ? '#f3ecff' : NOTE_BG[(i * 3 + (n.text || '').length) % NOTE_BG.length];
+  return `<div class="note" style="--r:${rot}deg;background:${bg}"><div class="nt">${esc(n.text)}</div><div class="nw">${priv ? '🔒 Ẩn danh' : '— ' + esc(n.who || 'Khán giả')} · ${ago(n.t)}</div></div>`;
+}
+function renderNotes() {
+  const box = $('gNotes'); if (!box) return;
+  const N = NOTES[route], g = gardenOf(route);
+  if (!N) { box.innerHTML = '<div class="nhd">💌 Lời chúc</div><div class="nempty">Đang tải lời chúc…</div>'; return; }
+  const mine = tsInfo && tsInfo.sbd === route;
+  let h = `<div class="nhd">💌 Lời chúc <span>${N.pubCount} công khai · ${N.privCount} riêng tư</span></div>`;
+  if (mine && N.priv && N.priv.length) h += `<div class="nsub">🔒 Lời chúc riêng tư gửi bạn (chỉ bạn &amp; BTC đọc được)</div><div class="notes">${N.priv.map((n, i) => noteCard(n, i, true)).join('')}</div>`;
+  else if (!mine && N.privCount) h += `<div class="nempty">🔒 Có ${N.privCount} lời chúc riêng tư – chỉ ${esc(shortName(TS[route].name))} và BTC đọc được</div>`;
+  if (N.pub.length) h += (mine ? '<div class="nsub">🌍 Công khai</div>' : '') + `<div class="notes">${N.pub.map((n, i) => noteCard(n, i, false)).join('')}</div>`;
+  else if (!N.privCount) h += `<div class="nempty">Chưa có lời chúc nào – hãy là người đầu tiên gửi lời chúc cho ${esc(shortName(TS[route].name))} nhé! 🌟</div>`;
+  box.innerHTML = h;
+}
+let noteMode = 'pub';
+function openNote() {
   if (!S || S.status !== 'MO') { toast('Vườn đang tạm đóng 🌙'); return; }
-  if (!tsInfo && !me) { openJoin(kind); return; }
-  if (left != null && left <= 0) { react('none', 1800); toast(`Hết lượt buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); return; }
+  if (!me) { openJoin('note'); return; }
+  if (left != null && left <= 0) { react('none', 1800); toast(`Bạn đã gửi lời chúc buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); return; }
+  const t = TS[route];
+  $('nTo').textContent = t.name; $('nErr').textContent = ''; $('nWho').textContent = me.name;
+  setMode(noteMode); updCount();
+  $('mNote').classList.add('on'); setTimeout(() => $('nText').focus(), 60);
+}
+function setMode(m) { noteMode = m; document.querySelectorAll('.nmode').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+function updCount() { $('nCount').textContent = `${$('nText').value.length}/${NOTE_MAX}`; }
+$('noteBtn').onclick = () => { window.SOUND && SOUND.play('click'); openNote(); };
+document.querySelectorAll('.nmode').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('nText').addEventListener('input', () => { updCount(); $('nErr').textContent = ''; });
+$('nSend').onclick = async () => {
+  const text = $('nText').value.replace(/\s+/g, ' ').trim();
+  if (text.length < 3) { $('nErr').textContent = 'Viết thêm vài chữ nữa nha ✍️'; return; }
+  if (badWord(text)) { $('nErr').textContent = 'Lời chúc có từ chưa phù hợp, bạn sửa lại giúp Mi nhé 🙏'; return; }
   const g = gardenOf(route); if (!g) return;
-  // cập nhật tạm thời
-  if (left != null) left--;
-  const now = S.now + (Date.now() - S._recv);
-  g[kind] = (g[kind] || 0) + 1; g.total++; g.coins = (g.coins || 0) + 1;
-  if (kind === 'water') g.lastW = now; if (kind === 'fert') g.lastF = now; if (kind === 'bug') g.lastB = now;
-  S.totalAll++;
-  const before = btn ? btn.getBoundingClientRect() : null;
-  const prevSt = stageOf(g.total - 1).st, newSt = stageOf(g.total).st;
-  lastAct = kind;
-  renderGarden();
-  animCare(kind);
-  window.SOUND && SOUND.play(kind); setTimeout(() => window.SOUND && SOUND.play('coin'), 650);
-  if (newSt > prevSt) { window.SOUND && SOUND.play('up'); react('up', 2600); setTimeout(() => { toast(`🎉 Cây đã ${STAGES[newSt].toLowerCase()}!`, 3200); burst(innerWidth / 2, innerHeight * .4, 70); }, 500); }
-  else react(kind, 1700);
-  queue.push({ sbd: g.sbd, kind });
-  clearTimeout(qTimer);
-  qTimer = setTimeout(flush, queue.length >= 5 ? 50 : 1300);
-}
-async function flush() {
-  if (sending || !queue.length) return;
-  sending = true;
-  const sbd = queue[0].sbd, batch = [];
-  while (queue.length && queue[0].sbd === sbd && batch.length < 10) batch.push(queue.shift().kind);
-  const body = { action: 'care', sbd, acts: batch, device: DEVICE };
-  if (tsInfo) body.code = tsCode; else { body.id = me.id; body.name = me.name; }
-  const r = await api(body, true);
-  sending = false;
-  if (r.ok) {
-    left = r.left; limit = r.limit; if (r.slot) slotSrv = { name: r.slot, next: r.next };
-    const g = gardenOf(sbd);
-    if (g && r.garden) Object.assign(g, r.garden);
-    if (r.bonus) { toast(`🎁 Vườn nhận thưởng +${r.bonus} ⭐ vì cây lớn!`, 3200); }
-    if (r.done < batch.length) toast(`Bạn đã dùng hết lượt buổi ${slotName()} 🌙`);
-  } else {
-    const g = gardenOf(sbd);
-    if (g) { g.total -= batch.length; g.coins = Math.max(0, (g.coins || 0) - batch.length); S.totalAll -= batch.length; batch.forEach(k => g[k]--); }
-    if (r.code === 'NO_TURNS' || r.code === 'DEVICE_LIMIT') { left = 0; if (r.slot) { slotSrv = { name: r.slot, next: r.next }; } toast(`Hết lượt buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); }
-    else if (r.code === 'CLOSED') { S.status = 'DONG'; toast('Vườn đang tạm đóng 🌙'); }
-    else if (r.code === 'BAD_ID' || r.code === 'BAD_NAME') { me = null; save('vs_me', null); openJoin(); }
-    else if (r.code === 'BAD_CODE') { logoutTS(); toast('Mã thí sinh không đúng'); }
-    else { if (left != null) left += batch.length; toast('Mạng hơi chậm, lượt chăm chưa được ghi – thử lại nhé'); }
+  $('nSend').disabled = true; $('nSend').textContent = 'Đang gửi…';
+  const r = await api({ action: 'note', sbd: g.sbd, text, mode: noteMode, id: me.id, name: me.name, device: DEVICE }, true);
+  $('nSend').disabled = false; $('nSend').textContent = 'Gửi lời chúc 💌';
+  if (!r.ok) {
+    const m = { SHORT: 'Viết thêm vài chữ nữa nha ✍️', BAD_WORD: 'Lời chúc có từ chưa phù hợp, bạn sửa lại giúp Mi nhé 🙏', CLOSED: 'Vườn đang tạm đóng 🌙' }[r.code];
+    if (r.code === 'NO_TURNS' || r.code === 'DEVICE_LIMIT') { left = 0; if (r.slot) slotSrv = { name: r.slot, next: r.next }; $('mNote').classList.remove('on'); toast(`Bạn đã gửi lời chúc buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); renderGarden(true); meBar(); return; }
+    if (r.code === 'BAD_ID' || r.code === 'BAD_NAME') { $('mNote').classList.remove('on'); me = null; save('vs_me', null); openJoin('note'); return; }
+    if (r.code === 'CLOSED') S.status = 'DONG';
+    $('nErr').textContent = m || 'Mạng hơi chậm, lời chúc chưa gửi được – thử lại nhé'; return;
   }
+  $('mNote').classList.remove('on'); $('nText').value = '';
+  left = r.left; limit = r.limit; if (r.slot) slotSrv = { name: r.slot, next: r.next };
+  const prevSt = stageOf(g.total).st;
+  Object.assign(g, r.garden); S.totalAll++;
+  const N = NOTES[g.sbd];
+  if (N) { if (r.mode === 'priv') N.privCount++; else { N.pubCount++; N.pub.unshift({ t: r.now || Date.now(), who: me.name, text: r.text }); } N._total = g.total; }
+  const newSt = stageOf(g.total).st;
+  lastAct = 'fert'; renderGarden(); animCare('fert');
+  window.SOUND && SOUND.play('sparkle'); setTimeout(() => window.SOUND && SOUND.play('coin'), 650);
+  if (newSt > prevSt) { window.SOUND && SOUND.play('up'); react('up', 2600); setTimeout(() => { toast(`🎉 Cây đã ${STAGES[newSt].toLowerCase()}!`, 3200); burst(innerWidth / 2, innerHeight * .4, 70); }, 500); }
+  else { react('note', 2200); toast(r.mode === 'priv' ? '🔒 Đã gửi lời chúc riêng tư 💌' : '💌 Đã gửi lời chúc!', 2400); }
+  if (r.bonus) setTimeout(() => toast(`🎁 Vườn nhận thưởng +${r.bonus} ⭐ vì cây lớn!`, 3200), 1800);
   setStatus(); meBar();
-  if (route) renderGarden(true);
-  if (queue.length) flush();
-}
+};
 
 /* hoạt ảnh khi chăm */
 function animCare(kind) {
   const svg = $('scene').querySelector('svg'); if (!svg) return;
-    const L = svg.querySelector('#fxl'), NS = 'http://www.w3.org/2000/svg';
+  const L = $('scene').querySelector('#fxl') || svg, NS = 'http://www.w3.org/2000/svg';
   const n = kind === 'bug' ? 1 : 14, t0 = performance.now();
   const parts = [];
   for (let i = 0; i < n; i++) {
@@ -1015,8 +1039,8 @@ $('jOk').onclick = async () => {
   const r = await api({ action: 'me', id }, false);
   if (r.ok) { left = r.left; limit = r.limit; }
   meBar(); if (route) renderGarden(true);
-  toast(`Chào ${name.split(' ').pop()}! Bắt đầu chăm vườn nào 🌱`);
-  if (pendingKind && route) { const k = pendingKind; pendingKind = null; doCare(k, null); }
+  toast(`Chào ${name.split(' ').pop()}! Gửi lời chúc nào 💌`);
+  if (pendingKind && route) { pendingKind = null; openNote(); }
 };
 $('tsLink').onclick = () => { $('tCode').value = ''; $('tErr').textContent = ''; $('mTS').classList.add('on'); setTimeout(() => $('tCode').focus(), 60); };
 $('tOk').onclick = async () => {
@@ -1028,14 +1052,13 @@ $('tOk').onclick = async () => {
   if (!r.ok) { $('tErr').textContent = r.code === 'BAD_CODE' ? 'Mã không đúng, kiểm tra lại giúp mình nhé.' : 'Mạng chậm, thử lại nhé.'; return; }
   tsCode = code; save('vs_code', code);
   tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco };
-  if (r.info) { left = r.info.left; limit = r.info.limit; } else { left = null; }
   $('mTS').classList.remove('on');
   toast(`Chào ${r.name}! Đây là khu vườn của bạn 🌟`);
   if (route !== r.sbd) go(r.sbd); else renderGarden();
-  if (left == null) { const m = await api({ action: 'me', id: 'TS' + r.sbd }, false); if (m.ok) { left = m.left; limit = m.limit; renderGarden(true); } }
+  NOTES[r.sbd] = null; loadNotes(r.sbd);
   meBar();
 };
-function logoutTS() { tsCode = ''; tsInfo = null; save('vs_code', null); left = null; }
+function logoutTS() { tsCode = ''; tsInfo = null; save('vs_code', null); }
 $('tsSave').onclick = async () => {
   $('tsSave').disabled = true;
   const msg = $('tsMsg').value.trim();
@@ -1055,13 +1078,13 @@ const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 function thr() { return (S && S.thresholds) || [15, 40, 90, 160]; }
 function lim() { return (S && S.limits) || { audience: 10, contestant: 25 }; }
 const FAQ = [
-  { q: 'Chơi thế nào?', k: ['choi', 'cach', 'huong dan', 'lam sao', 'bat dau'], a: () => 'Bạn chọn một khu vườn ở trang chính, rồi bấm 💧 Tưới nước, ✨ Bón phân hoặc 🐞 Bắt sâu. Mỗi lần bấm là 1 lượt chăm, giúp Cây Sao của vườn đó lớn lên. Lần đầu chăm, Mi sẽ hỏi mã sinh viên (khách mời nhập số điện thoại) và họ tên của bạn nha!' },
-  { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han', 'buoi'], a: () => `Mỗi buổi bạn có ${lim().audience} lượt chăm: buổi sáng (5:00–11:59), buổi chiều (12:00–17:59) và buổi tối (18:00–4:59) – tức ${lim().audience * 3} lượt mỗi ngày. Lượt buổi nào dùng trong buổi đó nha. Thí sinh có ${lim().contestant} lượt mỗi buổi. Bây giờ đang là buổi ${slotName()} 🌙` },
-  { q: 'Cây lớn như thế nào?', k: ['lon', 'giai doan', 'qua', 'no', 'cay sao', 'ket qua', 'hat'], a: () => { const t = thr(); return `Cây Sao lớn qua 5 giai đoạn theo tổng lượt chăm của cả vườn: 🌰 Hạt sao → 🌱 Nảy mầm (${t[0]} lượt) → 🌿 Cây non (${t[1]}) → ✨ Ra nụ sao (${t[2]}) → ⭐ Kết quả sao (${t[3]}). Sau đó chăm thêm thì cây càng sai quả!`; } },
-  { q: 'Xu sao dùng để làm gì?', k: ['xu', 'tien', 'mua', 'cua hang', 'shop', 'trang tri', 'noi that', 'trang phuc', 'quan ao', 'do'], a: () => 'Mỗi lượt chăm tặng khu vườn 1 ⭐ xu. Mỗi lần Cây Sao lên giai đoạn mới, vườn được thưởng thêm 30–120 ⭐. Thí sinh dùng xu trong 🛍️ Cửa hàng để mua đồ trang trí vườn (khinh khí cầu, đài phun nước, nhà nấm, thú cưng…) và trang phục cho nhân vật (áo dài, hanbok, váy công chúa, vương miện…). Có món phải chờ cây lớn mới mở khoá nha!' },
-  { q: 'Sao cây bị rũ, có sâu?', k: ['ru', 'heo', 'khat', 'sau', 'bo', 'buon', 'kho'], a: () => 'Cây cần được chăm đều tay: quá 3 tiếng không ai tưới thì cây khát và rũ xuống, cứ khoảng 45 phút không ai bắt sâu là bọ rùa bò lên lá. Bón phân xong cây sẽ lấp lánh một lúc. Ghé vườn và chăm giúp nha!' },
+  { q: 'Chơi thế nào?', k: ['choi', 'cach', 'huong dan', 'lam sao', 'bat dau'], a: () => 'Bạn chọn một khu vườn ở trang chính, bấm ✍️ Viết lời chúc và gửi vài lời cổ vũ thí sinh. Mỗi lời chúc là một ngôi sao treo lên Cây Sao, giúp cây lớn lên. Lần đầu, Mi sẽ hỏi mã sinh viên (khách mời nhập số điện thoại) và họ tên của bạn nha!' },
+  { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han', 'buoi'], a: () => `Mỗi buổi bạn được gửi ${lim().audience} lời chúc: buổi sáng (5:00–11:59), buổi chiều (12:00–17:59) và buổi tối (18:00–4:59) – tức ${lim().audience * 3} lời chúc mỗi ngày, gửi cho thí sinh nào cũng được. Bây giờ đang là buổi ${slotName()} 🌙` },
+  { q: 'Cây lớn như thế nào?', k: ['lon', 'giai doan', 'qua', 'no', 'cay sao', 'ket qua', 'hat'], a: () => { const t = thr(); return `Cây Sao lớn qua 5 giai đoạn theo tổng số lời chúc vườn nhận được: 🌰 Hạt sao → 🌱 Nảy mầm (${t[0]} lời chúc) → 🌿 Cây non (${t[1]}) → ✨ Ra nụ sao (${t[2]}) → ⭐ Kết quả sao (${t[3]}). Sau đó mỗi lời chúc lại thêm một ngôi sao!`; } },
+  { q: 'Xu sao dùng để làm gì?', k: ['xu', 'tien', 'mua', 'cua hang', 'shop', 'trang tri', 'noi that', 'trang phuc', 'quan ao', 'do'], a: () => 'Mỗi lời chúc tặng khu vườn 1 ⭐ xu. Mỗi lần Cây Sao lên giai đoạn mới, vườn được thưởng thêm 30–120 ⭐. Thí sinh dùng xu trong 🛍️ Cửa hàng để mua đồ trang trí vườn (khinh khí cầu, đài phun nước, nhà nấm, thú cưng…) và trang phục cho nhân vật (áo dài, hanbok, váy công chúa, vương miện…). Có món phải chờ cây lớn mới mở khoá nha!' },
+  { q: 'Công khai hay riêng tư?', k: ['cong khai', 'rieng tu', 'an danh', 'giau ten', 'ai doc', 'ai xem', 'bi mat'], a: () => 'Khi viết bạn chọn: 🌍 Công khai – ai vào vườn cũng đọc được, kèm tên bạn; hoặc 🔒 Riêng tư – ẩn danh, chỉ thí sinh đó (đăng nhập bằng mã) và BTC đọc được. Lời chúc thiếu lịch sự sẽ bị BTC xoá nha.' },
   { q: 'Có tính điểm cuộc thi không?', k: ['diem', 'tinh', 'giai', 'xep hang', 'binh chon', 'thang'], a: () => 'Không nha! Vườn Sao chỉ là mini game cho vui, không tính vào điểm hay kết quả cuộc thi MIRAE 2026. Bình chọn chính thức làm riêng ở Chung kết 💜' },
-  { q: 'Thí sinh đăng nhập sao?', k: ['thi sinh', 'ma', 'dang nhap', 'loi nhan'], a: () => 'Mỗi thí sinh nhận một mã khu vườn riêng từ BTC. Vào vườn của mình, bấm "Bạn là thí sinh? Đăng nhập khu vườn" ở cuối, nhập mã là có thể chăm vườn, viết lời nhắn và bày nội thất.' },
+  { q: 'Thí sinh đăng nhập sao?', k: ['thi sinh', 'ma', 'dang nhap', 'loi nhan'], a: () => 'Mỗi thí sinh nhận một mã khu vườn riêng từ BTC. Vào vườn của mình, bấm "Bạn là thí sinh? Đăng nhập khu vườn" ở cuối, nhập mã là đọc được cả lời chúc riêng tư, viết lời nhắn và mua đồ trang trí.' },
   { q: 'Đổi người chơi?', k: ['doi', 'nham', 'sai', 'ten', 'msv', 'so dien thoai'], a: () => 'Ở trang chính, bấm "Đổi người chơi" cạnh tên bạn để nhập lại mã sinh viên/SĐT và họ tên nha.' },
   { q: 'Liên hệ BTC', k: ['lien he', 'btc', 'ban to chuc', 'loi', 'bug', 'khong vao', 'ho tro'], a: () => 'Nếu gặp lỗi hay có thắc mắc khác, bạn nhắn fanpage Khoa Cơ bản và Ngoại ngữ Kinh tế – APD để BTC MIRAE 2026 hỗ trợ nhé!' },
   { q: 'Mi là ai?', k: ['mi la ai', 'ban la ai', 'ten gi', 'mi'], a: () => 'Mình là Mi – ngôi sao nhỏ trông coi Vườn Sao MIRAE ✨ Có gì thắc mắc về game cứ hỏi Mi nha!' },
@@ -1070,7 +1093,7 @@ function miAnswer(q) {
   const n = norm(q); let best = null, sc = 0;
   FAQ.forEach(f => { let v = 0; f.k.forEach(k => { if (n.indexOf(k) >= 0) v += k.length; }); if (v > sc) { sc = v; best = f; } });
   if (/^(hi|hello|chao|xin chao|alo)/.test(n)) return 'Chào bạn! Mi đây ✨ Bạn muốn hỏi gì về Vườn Sao nè?';
-  if (/cam on|thank/.test(n)) return 'Không có chi! Chăm vườn vui vẻ nha 💜';
+  if (/cam on|thank/.test(n)) return 'Không có chi! Gửi thật nhiều lời chúc nha 💜';
   return best ? best.a() : 'Hmm, Mi chưa hiểu câu này lắm 😅 Bạn thử chọn một câu hỏi bên dưới nha!';
 }
 function miSay(t, who) { const d = document.createElement('div'); d.className = 'mm ' + (who || 'bot'); d.textContent = t; $('miLog').appendChild(d); $('miLog').scrollTop = 1e6; }
@@ -1118,20 +1141,19 @@ async function refresh(first) {
   r._recv = Date.now();
   const oldSlot = S && S.slot;
   S = r;
-  if (oldSlot && r.slot && oldSlot !== r.slot) { slotSrv = null; const id = tsInfo ? 'TS' + tsInfo.sbd : me && me.id; if (id) api({ action: 'me', id }, false).then(m => { if (m.ok) { left = m.left; limit = m.limit; meBar(); if (route) renderGarden(true); } }); }
+  if (oldSlot && r.slot && oldSlot !== r.slot) { slotSrv = null; const id = me && me.id; if (id) api({ action: 'me', id }, false).then(m => { if (m.ok) { left = m.left; limit = m.limit; meBar(); if (route) renderGarden(true); } }); }
   if (r.title && r.title !== 'Vườn Sao MIRAE') $('title').textContent = r.title;
   setStatus();
   if (route) renderGarden(true); else renderHub();
   // cập nhật cảnh khi trạng thái hiển thị thay đổi (giai đoạn/bọ/khát)
-  if (route) { const g = gardenOf(route), key = sceneKey(g); if (key !== refresh._k) { refresh._k = key; renderGarden(); } }
+  if (route) { const g = gardenOf(route), key = sceneKey(g); if (key !== refresh._k) { refresh._k = key; renderGarden(); } if (g && NOTES[route] && NOTES[route]._total !== g.total) loadNotes(route); }
 }
 function sceneKey(g) { if (!g) return ''; const c = condition(g, S.now); return [stageOf(g.total).st, c.bugs, c.dry, c.wet, c.fed, JSON.stringify(g.deco)].join('|'); }
 async function init() {
   setStatus();
-  if (tsCode) { const r = await api({ action: 'login', code: tsCode }, true); if (r.ok) { tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco }; if (r.info) { left = r.info.left; limit = r.info.limit; } } else if (r.code === 'BAD_CODE') logoutTS(); }
+  if (tsCode) { const r = await api({ action: 'login', code: tsCode }, true); if (r.ok) { tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco }; } else if (r.code === 'BAD_CODE') logoutTS(); }
   await refresh(true);
-  if (!tsInfo && me) { const r = await api({ action: 'me', id: me.id }, false); if (r.ok) { left = r.left; limit = r.limit; } }
-  else if (tsInfo && left == null) { const r = await api({ action: 'me', id: 'TS' + tsInfo.sbd }, false); if (r.ok) { left = r.left; limit = r.limit; } }
+  if (me) { const r = await api({ action: 'me', id: me.id }, false); if (r.ok) { left = r.left; limit = r.limit; } }
   onRoute(); meBar(); tornAll();
   const poll = () => setTimeout(async () => { if (!document.hidden) await refresh(); poll(); }, ((CFG.POLL_SECONDS || 12) * (0.75 + Math.random() * .5)) * 1000);
   poll();

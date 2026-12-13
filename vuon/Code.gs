@@ -1,5 +1,5 @@
 /**
- * MIRAE 2026 – VƯỜN SAO (game chăm vườn của 8 thí sinh)
+ * MIRAE 2026 – VƯỜN SAO (khán giả gửi lời chúc → Cây Sao của 8 thí sinh lớn lên)
  * Bản sao code Apps Script. Sửa ở editor Apps Script rồi triển khai "Phiên bản mới".
  *
  * Sheet do setup() tự tạo, ID lưu trong Script Properties: SHEET_ID
@@ -7,6 +7,8 @@
  *   Vuon     : SBD | Họ tên | Lớp | Mã thí sinh | Tưới | Bón | Bắt sâu | Tổng | Tưới cuối | Bón cuối | Bắt sâu cuối | Lời nhắn | Trang trí
  *   NguoiChoi: Mã | Họ tên | Ngày | Đã dùng hôm nay | Tổng lượt | Thiết bị
  *   NhatKy   : Thời gian | Mã | Họ tên | SBD | Hành động | Số lượt | Thiết bị
+ *   LoiChuc  : Thời gian | SBD | Mã | Họ tên | Chế độ (CONG_KHAI/RIENG_TU) | Nội dung | Trạng thái (BTC gõ XOA để ẩn) | Thiết bị
+ *   Vuon cột E/F = số lời chúc công khai/riêng tư, H = tổng, I = lúc nhận lời chúc gần nhất.
  */
 
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -92,7 +94,7 @@ function state_() {
   let feed = [];
   try {
     const nk = sh_('NhatKy'), last = nk.getLastRow();
-    if (last > 1) { const k = Math.min(8, last - 1); feed = nk.getRange(last - k + 1, 1, k, 5).getValues().reverse().map(r => ({ t: new Date(r[0]).getTime(), who: String(r[2] || '').trim().split(/\s+/).pop(), sbd: sbd_(r[3]), acts: String(r[4] || '') })); }
+    if (last > 1) { const k = Math.min(8, last - 1); feed = nk.getRange(last - k + 1, 1, k, 5).getValues().reverse().map(r => ({ t: new Date(r[0]).getTime(), who: String(r[4]) === 'priv' ? '' : String(r[2] || '').trim().split(/\s+/).pop(), sbd: sbd_(r[3]), acts: String(r[4] || '') })); }
   } catch (e) { feed = []; }
   const o = { ok: true, status: cfg.status, title: cfg.title, limits: { audience: cfg.audience, contestant: cfg.contestant }, slot: sl.name, next: sl.next, feed: feed,
     thresholds: cfg.thresholds, gardens: gs, totalAll: gs.reduce((a, g) => a + g.total, 0), now: Date.now() };
@@ -135,6 +137,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.action === 'state') return json_(state_());
+    if (p.action === 'notes') return json_(notes_(p.sbd, p.code));
     if (p.action === 'me') {
       const id = checkId_(p.id);
       if (!id) return json_({ ok: false, code: 'BAD_ID' });
@@ -150,7 +153,7 @@ function doPost(e) {
   let b = {};
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, code: 'BAD_REQ' }); }
   try {
-    if (b.action === 'care') return json_(care_(b));
+    if (b.action === 'note') return json_(note_(b));
     if (b.action === 'login') return json_(login_(b));
     if (b.action === 'decor') return json_(decor_(b));
     if (b.action === 'buy') return json_(buy_(b));
@@ -161,66 +164,100 @@ function doPost(e) {
   }
 }
 
-function care_(b) {
+/* ---------- lời chúc ---------- */
+const NOTE_MAX = 200;
+const BAD_WORDS = ['lồn', 'buồi', 'cặc', 'địt', 'đụ', 'đéo', 'đ m', 'đm', 'dm', 'dmm', 'đmm', 'đcm', 'dcm', 'vcl', 'vkl', 'vl', 'cl', 'clm', 'cc', 'ngu', 'óc chó', 'chó chết', 'đồ chó', 'con chó', 'mặt dày', 'xấu xí', 'xấu như', 'con điên', 'thằng điên', 'đĩ', 'cave', 'phò', 'fuck', 'shit', 'bitch'];
+function badWord_(t) {
+  const s = ' ' + String(t).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+  return BAD_WORDS.some(w => s.indexOf(' ' + w + ' ') >= 0);
+}
+function cleanNote_(t) { return String(t || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX); }
+function hidden_(v) { v = String(v || '').trim().toUpperCase(); return v === 'XOA' || v === 'XÓA' || v === 'AN' || v === 'ẨN'; }
+
+/** Lời chúc của 1 vườn: công khai cho mọi người; riêng tư chỉ trả về khi có đúng mã thí sinh của vườn đó. */
+function notes_(sbdIn, code) {
+  const sbd = sbd_(sbdIn), c = CacheService.getScriptCache();
+  let all = null; const hit = c.get('notes');
+  if (hit) all = JSON.parse(hit);
+  else {
+    const sh = sh_('LoiChuc'), n = sh.getLastRow() - 1;
+    const v = n > 0 ? sh.getRange(2, 1, n, 7).getValues() : [];
+    all = v.filter(r => r[5] !== '' && !hidden_(r[6])).map(r => ({ t: new Date(r[0]).getTime(), s: sbd_(r[1]), w: String(r[3] || '').trim(), p: String(r[4]) === 'RIENG_TU' ? 1 : 0, x: String(r[5]) }));
+    try { c.put('notes', JSON.stringify(all), 10); } catch (e) {}
+  }
+  const mine = all.filter(x => x.s === sbd);
+  const pub = mine.filter(x => !x.p).reverse().slice(0, 80).map(x => ({ t: x.t, who: x.w, text: x.x }));
+  const out = { ok: true, sbd: sbd, pub: pub, pubCount: mine.length - mine.filter(x => x.p).length, privCount: mine.filter(x => x.p).length };
+  if (code) {
+    const g = gardens_(true).find(x => x.code && x.code === key_(code));
+    if (g && g.sbd === sbd) out.priv = mine.filter(x => x.p).reverse().slice(0, 200).map(x => ({ t: x.t, text: x.x }));
+  }
+  return out;
+}
+
+function note_(b) {
   const cfg = config_();
   if (cfg.status !== 'MO') return { ok: false, code: 'CLOSED' };
-  const sbd = sbd_(b.sbd);
-  const acts = (b.acts || []).filter(a => KIND[a] !== undefined).slice(0, 5);
-  if (!acts.length) return { ok: false, code: 'BAD_REQ' };
-  let id = checkId_(b.id), isTS = false, name = String(b.name || '').trim().slice(0, 60);
-
-  if (b.code) { // thí sinh
-    const g = gardens_(true).find(x => x.code && x.code === key_(b.code));
-    if (!g) return { ok: false, code: 'BAD_CODE' };
-    id = 'TS' + g.sbd; isTS = true; name = g.name;
-  } else {
-    if (!id) return { ok: false, code: 'BAD_ID' };
-    if (id.indexOf('TS') === 0) return { ok: false, code: 'BAD_ID' };
-    if (name.length < 2) return { ok: false, code: 'BAD_NAME' };
-  }
+  const sbd = sbd_(b.sbd), id = checkId_(b.id), name = String(b.name || '').trim().slice(0, 60);
+  if (!id || id.indexOf('TS') === 0) return { ok: false, code: 'BAD_ID' };
+  if (name.length < 2) return { ok: false, code: 'BAD_NAME' };
+  const text = cleanNote_(b.text), priv = b.mode === 'priv';
+  if (text.length < 3) return { ok: false, code: 'SHORT' };
+  if (badWord_(text)) return { ok: false, code: 'BAD_WORD' };
   const device = String(b.device || '').slice(0, 40);
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(8000)) return { ok: false, code: 'BUSY' };
   try {
-    const c = CacheService.getScriptCache(), day = today_();
-    // giới hạn theo thiết bị (mềm)
-    if (device && !isTS) {
-      const dk = 'd:' + day + ':' + device, du = +(c.get(dk) || 0);
-      if (du >= cfg.device) { const sl = slot_(); return { ok: false, code: 'DEVICE_LIMIT', left: 0, slot: sl.name, next: sl.next }; }
+    const c = CacheService.getScriptCache(), day = today_(), sl = slot_();
+    if (device) {
+      const dk = 'd:' + day + ':' + device;
+      if (+(c.get(dk) || 0) >= cfg.device) return { ok: false, code: 'DEVICE_LIMIT', left: 0, slot: sl.name, next: sl.next };
     }
-    const lim = isTS ? cfg.contestant : cfg.audience;
-    const ps = sh_('NguoiChoi'); let r = findPlayer_(ps, id), used = 0, totalP = 0;
-    if (r) {
-      const v = ps.getRange(r, 1, 1, 6).getValues()[0];
-      used = key_(v[2]) === day ? (+v[3] || 0) : 0; totalP = +v[4] || 0;
-    }
-    const n = Math.min(acts.length, lim - used);
-    if (n <= 0) { const sl = slot_(); return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next }; }
-    const done = acts.slice(0, n);
+    const lim = cfg.audience, ps = sh_('NguoiChoi');
+    let r = findPlayer_(ps, id), used = 0, totalP = 0;
+    if (r) { const v = ps.getRange(r, 1, 1, 6).getValues()[0]; used = key_(v[2]) === day ? (+v[3] || 0) : 0; totalP = +v[4] || 0; }
+    if (used >= lim) return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next };
 
-    const vs = sh_('Vuon'), gs = gardens_(false), g = gs.find(x => x.sbd === sbd);
+    const vs = sh_('Vuon'), g = gardens_(false).find(x => x.sbd === sbd);
     if (!g) return { ok: false, code: 'BAD_SBD' };
     const row = vs.getRange(g.row, 1, 1, 11).getValues()[0], now = Date.now();
-    const before = (+row[4] || 0) + (+row[5] || 0) + (+row[6] || 0);
-    done.forEach(a => { row[KIND[a]] = (+row[KIND[a]] || 0) + 1; row[LAST[a]] = now; });
-    row[7] = (+row[4] || 0) + (+row[5] || 0) + (+row[6] || 0);
-    vs.getRange(g.row, 5, 1, 7).setValues([row.slice(4, 11)]);
+    const before = +row[7] || 0;
+    if (priv) row[5] = (+row[5] || 0) + 1; else row[4] = (+row[4] || 0) + 1;
+    row[7] = before + 1; row[8] = now;
+    vs.getRange(g.row, 5, 1, 5).setValues([row.slice(4, 9)]);
     const stOf = t => { let k = 0; while (k < cfg.thresholds.length && t >= cfg.thresholds[k]) k++; return k; };
     let bonus = 0; for (let k = stOf(before) + 1; k <= stOf(row[7]); k++) bonus += STAGE_BONUS[k] || 0;
-    const coins = (g.coins || 0) + done.length + bonus;
+    const coins = (g.coins || 0) + 1 + bonus;
     vs.getRange(g.row, COL.coins + 1).setValue(coins);
 
-    const prow = ["'" + id, name, "'" + day, used + n, totalP + n, "'" + device];
+    const prow = ["'" + id, name, "'" + day, used + 1, totalP + 1, "'" + device];
     if (r) ps.getRange(r, 1, 1, 6).setValues([prow]);
     else { ps.appendRow(prow); c.put('p:' + id, String(ps.getLastRow()), 21600); }
-    sh_('NhatKy').appendRow([new Date(), "'" + id, name, "'" + sbd, done.join(','), n, "'" + device]);
-    if (device && !isTS) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + n), 21600); }
-    c.remove('state');
-    const sl = slot_();
-    return { ok: true, done: n, left: lim - used - n, limit: lim, slot: sl.name, next: sl.next, bonus: bonus,
-      garden: { sbd: sbd, water: +row[4], fert: +row[5], bug: +row[6], total: row[7], lastW: +row[8] || 0, lastF: +row[9] || 0, lastB: +row[10] || 0, coins: coins }, now: now };
+    sh_('LoiChuc').appendRow([new Date(), "'" + sbd, "'" + id, name, priv ? 'RIENG_TU' : 'CONG_KHAI', text, '', "'" + device]);
+    sh_('NhatKy').appendRow([new Date(), "'" + id, name, "'" + sbd, priv ? 'priv' : 'pub', 1, "'" + device]);
+    if (device) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + 1), 21600); }
+    c.removeAll(['state', 'notes']);
+    return { ok: true, left: lim - used - 1, limit: lim, slot: sl.name, next: sl.next, bonus: bonus, text: text, mode: priv ? 'priv' : 'pub',
+      garden: { sbd: sbd, water: +row[4], fert: +row[5], total: row[7], lastW: now, coins: coins }, now: now };
   } finally { lock.releaseLock(); }
+}
+
+/** Chạy 1 lần: tạo trang LoiChuc, đổi tên cột trong Vuon / CauHinh cho phần lời chúc. */
+function capNhatLoiChuc() {
+  const ss = ss_();
+  let sh = ss.getSheetByName('LoiChuc');
+  if (!sh) {
+    sh = ss.insertSheet('LoiChuc');
+    sh.getRange(1, 1, 1, 8).setValues([['Thời gian', 'SBD', 'Mã (MSV/SĐT)', 'Họ tên', 'Chế độ', 'Nội dung', 'Trạng thái (gõ XOA để ẩn)', 'Thiết bị']]);
+    sh.setFrozenRows(1); sh.setColumnWidth(6, 420); sh.setColumnWidth(7, 170);
+    sh.getRange('G2:G').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['XOA'], true).setAllowInvalid(true).build());
+  }
+  sh_('Vuon').getRange(1, 5, 1, 7).setValues([['Lời chúc công khai', 'Lời chúc riêng tư', '(không dùng)', 'Tổng lời chúc', 'Lời chúc gần nhất', '(không dùng)', '(không dùng)']]);
+  const cf = sh_('CauHinh'), v = cf.getDataRange().getValues();
+  const note = { LUOT_MOI_BUOI: 'Số lời chúc 1 khán giả được gửi mỗi buổi (sáng 5–12h, chiều 12–18h, tối 18–5h)', LUOT_TS_MOI_BUOI: '(không dùng – thí sinh không gửi lời chúc)', NGUONG: 'Tổng lời chúc để lên giai đoạn: Nảy mầm, Cây non, Ra nụ sao, Kết quả sao' };
+  v.forEach((r, i) => { const k = String(r[0]).trim(); if (note[k]) cf.getRange(i + 1, 3).setValue(note[k]); });
+  CacheService.getScriptCache().removeAll(['cfg', 'state', 'notes']);
 }
 
 function login_(b) {
@@ -317,15 +354,15 @@ function capNhatCauHinh() {
   CacheService.getScriptCache().removeAll(['cfg', 'state']);
 }
 
-/** Xoá toàn bộ lượt chăm, đưa 8 vườn về hạt giống, xu về mức khởi đầu, xoá đồ đã mua (giữ mã thí sinh, lời nhắn). */
+/** Xoá toàn bộ lời chúc & lượt, đưa 8 vườn về hạt giống, xu về mức khởi đầu, xoá đồ đã mua (giữ mã thí sinh, lời nhắn). */
 function xoaHetLuotCham() {
   const vs = sh_('Vuon'), n = vs.getLastRow() - 1;
   if (n > 0) {
     vs.getRange(2, 5, n, 7).setValues(Array.from({ length: n }, () => [0, 0, 0, 0, '', '', '']));
     vs.getRange(2, 14, n, 3).setValues(Array.from({ length: n }, () => [START_COINS, '[]', JSON.stringify(FREE_EQUIP)]));
   }
-  ['NguoiChoi', 'NhatKy'].forEach(t => { const s = sh_(t); if (s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
-  CacheService.getScriptCache().removeAll(['cfg', 'state']);
+  ['NguoiChoi', 'NhatKy', 'LoiChuc'].forEach(t => { const s = sh_(t); if (s && s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
+  CacheService.getScriptCache().removeAll(['cfg', 'state', 'notes']);
 }
 
 /** Chỉ chạy 1 lần: tạo Sheet + các trang + 8 vườn + mã thí sinh ngẫu nhiên. */
