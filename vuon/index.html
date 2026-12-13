@@ -398,6 +398,9 @@ body.hubv .topbar{display:none}
 .btn,.act,.cambtn,.tab,.lbt,.psh,.ppt,.item{transition:transform .12s ease,box-shadow .2s ease,background-color .2s ease}
 .btn:active,.cambtn:active,.tab:active,.lbt:active,.psh:active,.ppt:active,.item:active{transform:scale(.95)}
 #hub.enter{animation:hubIn .45s ease both}@keyframes hubIn{from{opacity:0;transform:translateY(10px)}}
+
+.modal{overflow:hidden}
+.modal .mbox:not(.shopbox):not(.lookbox){max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -532,6 +535,6 @@ body.hubv .topbar{display:none}
 <script src="audio.js?v=2"></script>
 <script src="catalog.js?v=2"></script>
 <script src="chibi.js?v=6"></script>
-<script src="game.js?v=19"></script>
+<script src="game.js?v=20"></script>
 </body>
 </html>

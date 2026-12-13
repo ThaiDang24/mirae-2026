@@ -811,6 +811,14 @@ let HEARTS = [];
 function heartsAt(x, y, n) { const t0 = performance.now(); for (let i = 0; i < (n || 5); i++) HEARTS.push({ x: x + (Math.random() - .5) * 30, y, vx: (Math.random() - .5) * 18, d: i * 90, t0, c: ['255,143,192', '255,214,240', '255,231,163'][i % 3] }); }
 let HSPR = null;
 function heartSprite() { if (HSPR) return HSPR; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#ff8fc0'; x.beginPath(); x.moveTo(16, 28); x.bezierCurveTo(-6, 14, 4, -2, 16, 9); x.bezierCurveTo(28, -2, 38, 14, 16, 28); x.fill(); x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(10, 10, 3, 0, 6.3); x.fill(); return HSPR = c; }
+/* điều khiển khi quay video (?film=1) */
+if (/[?&]film=1/.test(location.search)) window.VS_FILM = {
+  cam: (b, d) => { tourT = 0; camTo(b, d || 1200); },
+  full: d => { tourT = 0; camTo(CAM_FULL, d || 900); },
+  walk(sb, pid, si) { const w = WK[sb], pl = PLACES.find(p => p.id === pid); if (!w || !pl) return; const sp = pl.spots[si || 0]; w.place = pid; w.spot = si || 0; w.toTower = false; w.sx = w.x; w.sy = w.y; w.tx = pl.x - 38 + sp[0]; w.ty = pl.y + 12 + sp[1]; w.st = 'go'; w.t0 = performance.now(); w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 90 * 1000; updWS(sb); },
+  hold(on) { Object.values(WK).forEach(w => { if (w.st === 'home') { w.t0 = performance.now(); w.wait = on ? 1e9 : 2000 + Math.random() * 4000; } }); },
+  say: (sb, t) => WK[sb] && say(WK[sb], t), hearts: sb => WK[sb] && heartsAt(WK[sb].x + 38, WK[sb].y - 80, 7), places: PLACES,
+};
 function updWS(sb) { const e = document.querySelector(`.ws[data-s="${sb}"]`); if (e) e.textContent = walkStatus(sb); }
 function say(w, text) { if (!text || !w.b) return; w.b.textContent = text; w.b.classList.add('on'); w.sayUntil = performance.now() + 2600; }
 function firework(x, y) { const cols = ['255,231,163', '255,159,196', '142,232,245', '199,155,255']; FW.push({ x, y, c: cols[Math.floor(Math.random() * cols.length)], t0: performance.now() }); }
