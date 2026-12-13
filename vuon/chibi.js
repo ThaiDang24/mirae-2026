@@ -226,13 +226,13 @@ function chibi(sbd, ex, pose, U, wear) {
 }
 
 /** Trợ lý ngôi sao Mi. */
-function mi(ex) {
-  ex = ex || 'happy';
+function mi(ex, uid) {
+  ex = ex || 'happy'; const G = 'miG' + (uid || (mi._n = (mi._n || 0) + 1));
   let d = '';
   for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 23 : 46; d += (k ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r + 4).toFixed(1); }
-  let s = `<defs><linearGradient id="miG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".55" stop-color="#ffd15c"/><stop offset="1" stop-color="#ff9ccf"/></linearGradient></defs>`;
+  let s = `<defs><linearGradient id="${G}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".55" stop-color="#ffd15c"/><stop offset="1" stop-color="#ff9ccf"/></linearGradient></defs>`;
   s += `<circle cx="0" cy="4" r="52" fill="#ffe7a3" opacity=".25"/>`;
-  s += `<path d="${d}Z" fill="url(#miG)" stroke="url(#miG)" stroke-width="14" stroke-linejoin="round"/>`;
+  s += `<path d="${d}Z" fill="url(#${G})" stroke="url(#${G})" stroke-width="14" stroke-linejoin="round"/>`;
   s += `<path d="${d}Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" opacity=".7"/>`;
   s += `<path d="M-18 -16 q6 -10 16 -12" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/>`;
   if (ex === 'wink') s += `<ellipse cx="-11" cy="4" rx="4.6" ry="6" fill="#4a2a3a"/><circle cx="-12.5" cy="1.5" r="1.8" fill="#fff"/><path d="M6 4 q5 -5 10 0" stroke="#4a2a3a" stroke-width="3" fill="none" stroke-linecap="round"/>`;

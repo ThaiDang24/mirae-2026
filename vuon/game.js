@@ -412,7 +412,7 @@ function sceneSVG(g, opts) {
   const t = TS[g.sbd], hue = t.hue, now = (S && S.now ? S.now + (Date.now() - S._recv) : Date.now());
   const cond = condition(g, now), { st } = stageOf(g.total);
   const R = rnd(+g.sbd * 31 + 3), U = (opts.big ? 'G' : 'h') + g.sbd, pd = period(now), P = SKY[pd] || SKY.night;
-  let s = `<svg viewBox="${opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
+  let s = `<svg${opts.noChar ? ' class="scn"' : ''} viewBox="${opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
   s += `<defs><filter id="pp${U}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".55"/></filter>
     <filter id="ol${U}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="3" stdDeviation="2" flood-color="#12052e" flood-opacity=".6" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="th${U}"><stop offset="0" stop-color="${hsl(hue, 100, 82)}" stop-opacity=".85"/><stop offset=".5" stop-color="${hsl(hue, 95, 72)}" stop-opacity=".35"/><stop offset="1" stop-color="${hsl(hue, 95, 72)}" stop-opacity="0"/></radialGradient></defs>`;
@@ -435,12 +435,14 @@ function sceneSVG(g, opts) {
   if (st >= 2) { s += `<g class="orbit" style="transform-origin:262px ${cyT}px">`; for (let i = 0; i < 4 + st; i++) { const a = i / (4 + st) * 6.283, rx = 44 + st * 18, ry = 30 + st * 12; s += `<path class="tw" style="animation-delay:-${(i * .4).toFixed(1)}s" d="${sparkPath(262 + Math.cos(a) * rx, cyT + Math.sin(a) * ry, 3.5 + (i % 3))}" fill="${['#fff', '#ffe7a3', hsl(hue, 100, 88)][i % 3]}"/>`; } s += `</g>`; }
   let [ex, pose] = opts.ex ? [opts.ex, opts.pose || 'idle'] : moodOf(g, now);
   if (!opts.big && ex === 'surprised') ex = 'normal';
-  s += `<g id="charWrap" transform="translate(122 418)"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U, EQ)}</g></g>`;
+  if (!opts.noChar) s += `<g id="charWrap" transform="translate(122 418)"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U, EQ)}</g></g>`;
   { let f = ''; SLOT_ORDER_FRONT.forEach(k => { if (DE[k]) f += decorSVG(DE[k], hue); }); s += paper(f); }
   s += frontGrass(rnd(+g.sbd * 13 + 5), hue, P.grass);
   const nf = (pd === 'day' ? 2 : 4) + st * (pd === 'day' ? 1 : 3);
   for (let i = 0; i < nf; i++) { const fx = (30 + R() * 340).toFixed(0), fy = (170 + R() * 220).toFixed(0); s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s;animation-duration:${(5 + R() * 4).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${fx}" cy="${fy}" r="6" fill="${pd === 'day' ? '#ffffff' : '#fff3b0'}" opacity=".3"/><circle cx="${fx}" cy="${fy}" r="2.2" fill="#fff8d0"/></g></g>`; }
-  s += `<g id="fxl"></g></svg>`;
+  if (!opts.noChar) s += `<g id="fxl"></g>`;
+  s += `</svg>`;
+  if (opts.noChar) s += `<div class="charbox" id="charBox"><svg viewBox="-80 -235 160 245">${window.CHIBI.chibi(g.sbd, ex, pose, U + 'c', EQ)}</svg></div><svg class="fxov" viewBox="0 80 400 360"><g id="fxl"></g></svg>`;
   return s;
 }
 
@@ -513,19 +515,6 @@ function islandSVG() {
   return s;
 }
 
-function islandOverlaySVG() {
-  const now = S.now + (Date.now() - S._recv), cx = 400, cy = 480;
-  const gs = S.gardens.filter(g => TS[g.sbd]);
-  const pos = gs.map((g, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length; return { g, x: cx + Math.cos(a) * 282, y: cy + 4 + Math.sin(a) * 176 }; });
-  let s = `<svg class="isl-ov" viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg">`;
-  pos.forEach(p => { const g = p.g, x = p.x, y = p.y, cond = condition(g, now), { st } = stageOf(g.total);
-  { const tg = statusTag(g, now, cond, st); if (tg) s += `<g class="floaty" style="animation-delay:-${(+g.sbd % 5) * .4}s"><g><rect x="${x + 22 - tg.w / 2}" y="${y - 130 - st * 14}" width="${tg.w}" height="24" rx="12" fill="${tg.bg}"/><text x="${x + 22}" y="${y - 113 - st * 14}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="${tg.fg}">${tg.t}</text></g></g>`; }
-  });
-  s += `<g id="walkers">` + pos.map(p => { const g = p.g, [ex] = moodOf(g, now); return `<g class="walker" data-s="${g.sbd}" data-x="${(p.x - 38).toFixed(1)}" data-y="${(p.y + 12).toFixed(1)}" transform="translate(${(p.x - 38).toFixed(1)} ${(p.y + 12).toFixed(1)})"><g class="wk"><g class="wkf" transform="scale(.32)">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd, equipOf(g))}</g></g><g class="wb" opacity="0"><rect x="-60" y="-104" width="120" height="26" rx="13" fill="#fff"/><path d="M-6 -79 l6 7 l6 -7z" fill="#fff"/><text x="0" y="-86" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#2b1450"></text></g></g>`; }).join('') + `</g><g id="fw"></g>`;
-  s += `</svg>`;
-  return s;
-}
-
 function plotSVG(p, now) {
   const g = p.g, t = TS[g.sbd], hue = t.hue, cond = condition(g, now), { st } = stageOf(g.total);
   const x = p.x, y = p.y, k = .38;
@@ -557,105 +546,140 @@ function statusTag(g, now, cond, st) {
 }
 /* ---------- chuyển động trên đảo: nhân vật đi dạo, pháo hoa, camera ---------- */
 const WALK_LINES = ['Đi tưới cây nè! 💧', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
-const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [];
+const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [], TAGS = [], camDirty = true;
 const CAM_FULL = [0, 150, 800, 710];
 function islandKey() { const now = S.now + (Date.now() - S._recv); return period(now) + '|' + S.gardens.map(g => { const c = condition(g, now); return [g.sbd, stageOf(g.total).st, c.bugs, c.dry, c.fed, JSON.stringify(g.equip || '')].join(','); }).join(';'); }
-
-/* hạt sáng lung linh trên đảo (canvas riêng, rất nhẹ) */
-let IFX = null;
+/* Lớp HTML cho nhân vật & nhãn: trình duyệt chỉ dịch chuyển (GPU), không phải vẽ lại cả đảo */
+function islandLayersHTML() {
+  const now = S.now + (Date.now() - S._recv), cx = 400, cy = 480;
+  const gs = S.gardens.filter(g => TS[g.sbd]);
+  let h = '<div class="isl-walk">';
+  gs.forEach((g, i) => {
+    const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length, x = cx + Math.cos(a) * 282, y = cy + 4 + Math.sin(a) * 176;
+    const cond = condition(g, now), { st } = stageOf(g.total), tg = statusTag(g, now, cond, st);
+    if (tg) h += `<div class="itag" data-x="${(x + 22).toFixed(1)}" data-y="${(y - 122 - st * 14).toFixed(1)}"><span style="background:${tg.bg};color:${tg.fg};animation-delay:-${(i * .4).toFixed(1)}s">${tg.t}</span></div>`;
+    const [ex] = moodOf(g, now);
+    h += `<div class="wkr" data-s="${g.sbd}" data-x="${(x - 38).toFixed(1)}" data-y="${(y + 12).toFixed(1)}"><div class="wkb"><svg class="wks" viewBox="-80 -235 160 245">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd, equipOf(g))}</svg></div><div class="wbub"></div></div>`;
+  });
+  return h + '</div>';
+}
+/* hạt sáng, sao băng, pháo hoa: một canvas, dùng ảnh mẫu vẽ sẵn */
+let IFX = null; const SPR = {};
+function sprite(c) {
+  if (SPR[c]) return SPR[c];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(.25, `rgba(${c},.8)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+  return SPR[c] = cv;
+}
+function mote(w, h, any) { return { x: Math.random() * w, y: any ? Math.random() * h : h + 10, r: .8 + Math.random() * 2.2, vy: 8 + Math.random() * 22, ph: Math.random() * 6.3, sp: 1 + Math.random() * 2, c: ['255,243,176', '255,214,240', '207,232,255', '231,200,255'][Math.floor(Math.random() * 4)], k: Math.random() < .2 }; }
 function islFxInit() {
   const isl = $('island'); if (!isl) return;
   let c = isl.querySelector('.isl-fx');
   if (!c) { c = document.createElement('canvas'); c.className = 'isl-fx'; isl.insertBefore(c, $('popcard')); }
-  const r = isl.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
-  if (!IFX || IFX.w !== r.width) {
-    c.width = r.width * d; c.height = r.height * d;
+  const r = isl.getBoundingClientRect(), d = Math.min(1.25, devicePixelRatio || 1);
+  isl.style.setProperty('--k', (r.width / 800).toFixed(4));
+  if (!IFX || IFX.w !== r.width || IFX.h !== r.height) {
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
     const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
-    const N = Math.round(Math.min(60, r.width / 12));
+    const N = Math.round(Math.min(46, r.width / 15));
     IFX = { c, x, w: r.width, h: r.height, p: Array.from({ length: N }, () => mote(r.width, r.height, true)), sh: [], nextSh: 0 };
+    camDirty = true;
   }
 }
-function mote(w, h, any) { return { x: Math.random() * w, y: any ? Math.random() * h : h + 10, r: .8 + Math.random() * 2.2, vy: 8 + Math.random() * 22, ph: Math.random() * 6.3, sp: 1 + Math.random() * 2, c: ['255,243,176', '255,214,240', '207,232,255', '231,200,255'][Math.floor(Math.random() * 4)], k: Math.random() < .25 }; }
+function starPath(x, p, r) { x.beginPath(); x.moveTo(p.x, p.y - r); x.quadraticCurveTo(p.x, p.y, p.x + r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y + r); x.quadraticCurveTo(p.x, p.y, p.x - r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y - r); x.fill(); }
 function islFx(now, dt) {
   if (!IFX) return; const { x, w, h } = IFX; x.clearRect(0, 0, w, h);
-  const night = period(S ? S.now + (Date.now() - S._recv) : Date.now()) !== 'day';
+  const night = period(S ? S.now + (Date.now() - S._recv) : Date.now()) !== 'day', t = now / 1000;
   for (const p of IFX.p) {
-    p.y -= p.vy * dt; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .25;
+    p.y -= p.vy * dt; p.x += Math.sin(t * p.sp + p.ph) * .25;
     if (p.y < -10) Object.assign(p, mote(w, h, false));
-    const a = (.35 + .65 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2)) * (night ? 1 : .8);
-    if (p.k) { const r = p.r * 2.6; x.globalAlpha = a; x.fillStyle = `rgb(${p.c})`; x.beginPath(); x.moveTo(p.x, p.y - r); x.quadraticCurveTo(p.x, p.y, p.x + r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y + r); x.quadraticCurveTo(p.x, p.y, p.x - r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y - r); x.fill(); }
-    else { const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4); g.addColorStop(0, `rgba(${p.c},${a})`); g.addColorStop(1, `rgba(${p.c},0)`); x.globalAlpha = 1; x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 4, 0, 6.283); x.fill(); }
+    const a = (.35 + .65 * Math.pow(Math.max(0, Math.sin(t * p.sp * 1.6 + p.ph)), 2)) * (night ? 1 : .8);
+    x.globalAlpha = a;
+    if (p.k) { x.fillStyle = `rgb(${p.c})`; starPath(x, p, p.r * 2.6); }
+    else { const s = p.r * 8; x.drawImage(sprite(p.c), p.x - s / 2, p.y - s / 2, s, s); }
   }
   if (night && now > IFX.nextSh) { IFX.nextSh = now + 3500 + Math.random() * 5000; IFX.sh.push({ x: w * (.3 + Math.random() * .7), y: h * Math.random() * .3, t0: now }); }
-  IFX.sh = IFX.sh.filter(s => { const t = (now - s.t0) / 900; if (t > 1) return false; const sx = s.x - t * 220, sy = s.y + t * 110; const g = x.createLinearGradient(sx, sy, sx + 70, sy - 35); g.addColorStop(0, `rgba(255,255,255,${1 - t})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.globalAlpha = 1; x.strokeStyle = g; x.lineWidth = 2.2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 70, sy - 35); x.stroke(); return true; });
+  IFX.sh = IFX.sh.filter(s => { const k = (now - s.t0) / 900; if (k > 1) return false; const sx = s.x - k * 220, sy = s.y + k * 110; x.globalAlpha = 1 - k; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 50, sy - 25); x.stroke(); x.globalAlpha = (1 - k) * .4; x.beginPath(); x.moveTo(sx + 50, sy - 25); x.lineTo(sx + 90, sy - 45); x.stroke(); return true; });
+  // pháo hoa (toạ độ đảo → toạ độ màn hình)
+  const C = camVB || CAM_FULL, k = w / C[2];
+  FW = FW.filter(f => { const q = (now - f.t0) / 1400; if (q >= 1) return false; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = 10 + q * 70, X = (f.x + Math.cos(a) * r - C[0]) * k, Y = (f.y + Math.sin(a) * r + q * q * 30 - C[1]) * k, s = (i % 2 ? 9 : 6) * Math.max(.6, k); x.globalAlpha = 1 - q; x.drawImage(sprite(i % 3 ? f.c : '255,255,255'), X - s / 2, Y - s / 2, s, s); } return true; });
   x.globalAlpha = 1;
 }
-
 function islandInit() {
   islFxInit();
-  const svg = $('island').querySelector('.isl-ov'); if (!svg) return;
-  if (camVB) $('island').querySelectorAll('.isl-svg svg').forEach(v => v.setAttribute('viewBox', camVB.join(' ')));
-  svg.querySelectorAll('.walker').forEach(el => {
+  const isl = $('island'), base = isl.querySelector('.isl-base'); if (!base) return;
+  if (camVB && !camAnim) base.setAttribute('viewBox', camVB.join(' '));
+  isl.querySelectorAll('.wkr').forEach(el => {
     const sb = el.dataset.s, hx = +el.dataset.x, hy = +el.dataset.y;
     const w = WK[sb] || (WK[sb] = { st: 'home', t0: performance.now(), wait: 2000 + Math.random() * 7000, x: hx, y: hy });
-    w.hx = hx; w.hy = hy; w.el = el; w.f = el.querySelector('.wkf'); w.b = el.querySelector('.wb'); w.k = el.querySelector('.wk');
+    w.hx = hx; w.hy = hy; w.el = el; w.b = el.querySelector('.wbub'); w.k = el.querySelector('.wkb'); w.s = el.querySelector('.wks'); w.flip = 0; w.walk = 0;
     if (w.st === 'home') { w.x = hx; w.y = hy; }
   });
+  TAGS = [...isl.querySelectorAll('.itag')].map(e => ({ e, x: +e.dataset.x, y: +e.dataset.y }));
+  camDirty = true;
   if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop);
 }
+function place(e, x, y, C, k, s) { e.style.transform = `translate3d(${((x - C[0]) * k).toFixed(1)}px,${((y - C[1]) * k).toFixed(1)}px,0) scale(${s.toFixed(3)})`; }
 function isoLoop(now) {
   isoRAF = 0;
   const dtI = Math.min(.05, (now - (isoLoop._t || now)) / 1000); isoLoop._t = now;
   if (route || !$('island') || document.hidden || document.body.classList.contains('paused')) return;
-  const svg = $('island').querySelector('.isl-ov'); if (!svg) return;
+  const isl = $('island'), base = isl.querySelector('.isl-base'); if (!base || !IFX) { isoRAF = requestAnimationFrame(isoLoop); return; }
+  // camera: trong lúc bay dùng transform (GPU), xong mới đổi viewBox cho nét
+  if (camAnim) {
+    const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e);
+    const V0 = camAnim.a, C = camVB, kk = IFX.w / C[2];
+    base.style.transform = `translate3d(${((V0[0] - C[0]) * kk).toFixed(1)}px,${((V0[1] - C[1]) * kk).toFixed(1)}px,0) scale(${(V0[2] / C[2]).toFixed(4)})`;
+    camDirty = true;
+    if (p >= 1) { base.setAttribute('viewBox', camVB.map(v => v.toFixed(1)).join(' ')); base.style.transform = ''; const cb = camAnim.cb; camAnim = null; if (cb) cb(); }
+  } else if (tourT && now > tourT) tourStep();
+  const C = camVB || CAM_FULL, k = IFX.w / C[2], sc = k / (IFX.w / 800);
   const ids = Object.keys(WK);
   ids.forEach(sb => {
     const w = WK[sb]; if (!w.el || !w.el.isConnected) return;
-    const el = now - w.t0;
+    const el = now - w.t0; let moved = camDirty;
     if (w.st === 'home' && el > w.wait && !w.hold) {
-      // chọn điểm đến: Tháp Sao hoặc vườn bên cạnh
       const other = ids[(ids.indexOf(sb) + (Math.random() < .5 ? 1 : ids.length - 1)) % ids.length];
-      const toTower = Math.random() < .55 || !WK[other];
-      const a = Math.random() * 6.283;
+      const toTower = Math.random() < .55 || !WK[other], a = Math.random() * 6.283;
       w.toTower = toTower; w.tx = toTower ? 400 - 38 + Math.cos(a) * 70 : WK[other].hx + 50; w.ty = toTower ? 480 + 12 + Math.abs(Math.sin(a)) * 30 + 8 : WK[other].hy - 6;
       w.sx = w.x; w.sy = w.y; w.st = 'go'; w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
       updWS(sb); say(w, Math.random() < .6 ? WALK_LINES[Math.floor(Math.random() * WALK_LINES.length)] : '');
     } else if (w.st === 'go' || w.st === 'back') {
       const p = Math.min(1, el / w.dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      w.x = w.sx + (w.tx - w.sx) * e; w.y = w.sy + (w.ty - w.sy) * e;
-      const dir = w.tx < w.sx ? -1 : 1;
-      w.f.setAttribute('transform', `scale(${(.32 * dir).toFixed(2)} .32) translate(0 ${(-Math.abs(Math.sin(now / 110)) * 10).toFixed(1)})`);
-      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = 1800 + Math.random() * 2500; } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; w.f.setAttribute('transform', 'scale(.32)'); } updWS(sb); }
+      w.x = w.sx + (w.tx - w.sx) * e; w.y = w.sy + (w.ty - w.sy) * e; moved = true;
+      const flip = w.tx < w.sx ? 1 : 0;
+      if (flip !== w.flip) { w.flip = flip; w.s.style.transform = flip ? 'scaleX(-1)' : ''; }
+      if (!w.walk) { w.walk = 1; w.k.classList.add('walking'); }
+      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = 1800 + Math.random() * 2500; } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; if (w.flip) { w.flip = 0; w.s.style.transform = ''; } } w.walk = 0; w.k.classList.remove('walking'); updWS(sb); }
     } else if (w.st === 'stay' && el > w.wait) {
       w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; setTimeout(() => updWS(sb)); w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
     }
-    w.el.setAttribute('transform', `translate(${w.x.toFixed(1)} ${w.y.toFixed(1)})`);
-    if (w.sayUntil && now > w.sayUntil) { w.b.setAttribute('opacity', 0); w.sayUntil = 0; }
+    if (moved) place(w.el, w.x, w.y, C, k, sc);
+    if (w.sayUntil && now > w.sayUntil) { w.b.classList.remove('on'); w.sayUntil = 0; }
   });
-  islFx(now, dtI);
-  // pháo hoa (đêm, hoàng hôn) trên Tháp Sao
+  if (camDirty) TAGS.forEach(t => place(t.e, t.x, t.y, C, k, sc));
+  camDirty = false;
   const pd = period(S ? S.now + (Date.now() - S._recv) : Date.now());
-  if (now > fwNext) { fwNext = now + (pd === 'day' ? 6000 : 2400) + Math.random() * 3000; firework(svg, 260 + Math.random() * 280, 190 + Math.random() * 90); }
-  FW = FW.filter(f => { const t = (now - f.t0) / 1400; if (t >= 1) { f.g.remove(); return false; } f.parts.forEach((c, i) => { const a = i / f.parts.length * 6.283, r = 10 + t * 70; c.setAttribute('cx', (f.x + Math.cos(a) * r).toFixed(1)); c.setAttribute('cy', (f.y + Math.sin(a) * r + t * t * 30).toFixed(1)); c.setAttribute('opacity', (1 - t).toFixed(2)); }); return true; });
-  // camera bay vòng quanh
-  if (camAnim) { const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e); { const vb = camVB.map(v => v.toFixed(1)).join(' '); $('island').querySelectorAll('.isl-svg svg').forEach(v => v.setAttribute('viewBox', vb)); } if (p >= 1) { const cb = camAnim.cb; camAnim = null; if (cb) cb(); } }
-  else if (tourT && now > tourT) { tourStep(); }
+  if (now > fwNext) { fwNext = now + (pd === 'day' ? 6000 : 2400) + Math.random() * 3000; firework(260 + Math.random() * 280, 190 + Math.random() * 90); }
+  isoLoop._fx = (isoLoop._fx || 0) + dtI; if ((isoLoop._n = (isoLoop._n || 0) + 1) % 2 === 0) { islFx(now, isoLoop._fx); isoLoop._fx = 0; }
   isoRAF = requestAnimationFrame(isoLoop);
 }
 function updWS(sb) { const e = document.querySelector(`.ws[data-s="${sb}"]`); if (e) e.textContent = walkStatus(sb); }
-function say(w, text) { if (!text) return; w.b.querySelector('text').textContent = text; const wdt = text.length * 7 + 24; const r = w.b.querySelector('rect'); r.setAttribute('width', wdt); r.setAttribute('x', -wdt / 2); w.b.setAttribute('opacity', 1); w.sayUntil = performance.now() + 2600; }
-function firework(svg, x, y) {
-  const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'), parts = [];
-  const cols = ['#ffe7a3', '#ff9fc4', '#8ee8f5', '#c79bff', '#fff'], c0 = cols[Math.floor(Math.random() * cols.length)];
-  for (let i = 0; i < 22; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', i % 2 ? 3.2 : 2); c.setAttribute('fill', i % 3 ? c0 : '#fff'); g.appendChild(c); parts.push(c); }
-  (svg.querySelector('#fw') || svg).appendChild(g); FW.push({ g, parts, x, y, t0: performance.now() });
+function say(w, text) { if (!text || !w.b) return; w.b.textContent = text; w.b.classList.add('on'); w.sayUntil = performance.now() + 2600; }
+function firework(x, y) { const cols = ['255,231,163', '255,159,196', '142,232,245', '199,155,255']; FW.push({ x, y, c: cols[Math.floor(Math.random() * cols.length)], t0: performance.now() }); }
+function camTo(b, d, cb) {
+  const base = $('island') && $('island').querySelector('.isl-base');
+  let a = camVB || CAM_FULL;
+  if (camAnim && base) { base.setAttribute('viewBox', a.map(v => v.toFixed(1)).join(' ')); base.style.transform = ''; }
+  camAnim = { a: a.slice(), b, d: d || 900, t0: performance.now(), cb };
+  if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop);
 }
-function camTo(b, d, cb) { const a = camVB || CAM_FULL; camAnim = { a: a.slice(), b, d: d || 900, t0: performance.now(), cb }; if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop); }
 let tourIdx = 0;
 function tourStep() {
   const ids = Object.keys(WK); if (!ids.length) return;
   const w = WK[ids[tourIdx % ids.length]]; tourIdx++;
-  camTo([w.hx + 38 - 190, w.hy - 175, 380, 340], 1600, () => { tourT = performance.now() + 2200; });
+  camTo([w.hx + 38 - 190, w.hy - 168, 380, 337], 1600, () => { tourT = performance.now() + 2200; });
   tourT = 0;
   say(w, pick(LINES.hi));
 }
@@ -725,10 +749,10 @@ function unfocus() { Object.values(WK).forEach(x => x.hold = false); focusS = ''
 function renderHub() {
   if (!S) return;
   const isl = $('island');
-  if (isl) { const k = islandKey(); if (k !== renderHub._k || !isl.querySelector('.isl-svg svg')) { renderHub._k = k; isl.querySelector('.isl-svg').innerHTML = islandSVG() + islandOverlaySVG(); } islandInit(); }
+  if (isl) { const k = islandKey(); if (k !== renderHub._k || !isl.querySelector('.isl-svg svg')) { renderHub._k = k; isl.querySelector('.isl-svg').innerHTML = islandSVG() + islandLayersHTML(); } islandInit(); }
   if (isl && !isl._b) {
     isl._b = 1;
-    isl.addEventListener('click', e => { if (e.target.closest('#popcard')) return; const p = e.target.closest('.plot') || e.target.closest('.walker'); if (p) { if (focusS === p.dataset.s) return $('popcard').querySelector('.go').click(); return focusGarden(p.dataset.s); } if (e.target.closest('#isMi')) return $('miBtn').click(); if (focusS) unfocus(); });
+    isl.addEventListener('click', e => { if (e.target.closest('#popcard')) return; const p = e.target.closest('.plot') || e.target.closest('.wkr'); if (p) { if (focusS === p.dataset.s) return $('popcard').querySelector('.go').click(); return focusGarden(p.dataset.s); } if (e.target.closest('#isMi')) return $('miBtn').click(); if (focusS) unfocus(); });
     isl.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.plot'); if (p && e.key === 'Enter') focusGarden(p.dataset.s); });
     $('members').addEventListener('click', e => { const m = e.target.closest('.mem'); if (!m) return; if (focusS === m.dataset.s) return $('popcard').querySelector('.go').click(); focusGarden(m.dataset.s); if (innerWidth < 1100) $('island').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }
@@ -739,7 +763,7 @@ let lastAct = 'water';
 function renderGarden(keepScene) {
   const g = gardenOf(route); if (!g) return;
   const t = TS[g.sbd], { st, p, hi } = stageOf(g.total), now = S.now + (Date.now() - S._recv), cond = condition(g, now);
-  if (!keepScene) { $('scene').innerHTML = sceneSVG(g, { big: true, act: lastAct }); gardenFx(); }
+  if (!keepScene) { $('scene').innerHTML = sceneSVG(g, { big: true, act: lastAct, noChar: true }); gardenFx(); }
   $('gName').textContent = t.name;
   $('gSub').innerHTML = `SBD <b style="color:#c23b86">${g.sbd}</b> · Lớp ${esc(t.lop)} · ${STAGE_IC[st]} <b>${STAGES[st]}</b>`;
   $('gBar').style.width = (hi ? p * 100 : 100).toFixed(1) + '%';
@@ -846,9 +870,9 @@ const EX = { water: ['happy', 'water'], fert: ['star', 'fert'], bug: ['determine
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 let reactT = 0, bubT = 0;
 function setChar(ex, pose) {
-  const w = $('scene').querySelector('#charWrap .bob'); if (!w || !route) return;
+  const w = $('charBox'); if (!w || !route) return;
   const gg = gardenOf(route);
-  w.innerHTML = window.CHIBI.chibi(route, ex, pose, 'G' + route, gg ? equipOf(gg, tsPreview()) : null);
+  w.innerHTML = `<svg viewBox="-80 -235 160 245">${window.CHIBI.chibi(route, ex, pose, 'G' + route + 'c', gg ? equipOf(gg, tsPreview()) : null)}</svg>`;
 }
 function bubble(text, ms) {
   let b = $('bubble');
@@ -874,7 +898,7 @@ function greet() {
   if (m[0] === 'sleepy') { bubble(pick(LINES.sleepy), 3000); return; }
   react('hi', 2200);
 }
-$('scene').addEventListener('click', e => { if (e.target.closest && e.target.closest('#charWrap')) { window.SOUND && SOUND.play('pop'); react('tap', 1600); } });
+$('scene').addEventListener('click', e => { if (e.target.closest && e.target.closest('#charBox')) { window.SOUND && SOUND.play('pop'); react('tap', 1600); } });
 
 /* ---------- điều hướng ---------- */
 function go(sbd) { location.hash = sbd ? '#/v/' + sbd : '#/'; }
@@ -1146,7 +1170,7 @@ function spark(x, y, r, a, c) { fc.globalAlpha = a; fc.fillStyle = c; fc.beginPa
 function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 220; B.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0, life: .8 + Math.random() * .7, r: 1.2 + Math.random() * 2.2, c: ['#fff', '#ffe7a3', '#f4a6e6', '#8ee8f5'][i % 4] }); } }
 let lt = performance.now();
 function loop(now) {
-  if (document.hidden || document.body.classList.contains('paused') || now - lt < 32) { requestAnimationFrame(loop); return; }
+  if (document.hidden || document.body.classList.contains('paused') || document.body.classList.contains('hubv') || now - lt < 32) { requestAnimationFrame(loop); return; }
   const dt = Math.min(.05, (now - lt) / 1000); lt = now; const t = now / 1000;
   fc.clearRect(0, 0, innerWidth, innerHeight);
   for (const p of P) { p.y += p.vy * dt; if (p.y < -10) { p.y = innerHeight + 10; p.x = Math.random() * innerWidth; } const a = .25 + .75 * Math.pow(Math.max(0, Math.sin(t * p.sp + p.ph)), 3); spark(p.x, p.y, p.r, a * .8, '#fff'); }
