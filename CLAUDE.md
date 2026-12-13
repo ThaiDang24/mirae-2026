@@ -81,6 +81,8 @@ Game chăm vườn của 8 thí sinh, **tách riêng** khỏi bình chọn (Shee
 - Backend: project Apps Script **"MIRAE 2026 - Vuon Sao"**, Sheet **"MIRAE 2026 – Vườn Sao (game)"** (ID trong Script Properties `SHEET_ID`). URL `/exec` trong `vuon/config.js`. `API_URL` để trống = chế độ thử (lưu localStorage).
 - Sheet: `CauHinh` (TRANG_THAI, LUOT_MOI_BUOI=1, LUOT_TS_MOI_BUOI=3, LUOT_THIET_BI_MOI_BUOI=3, NGUONG=15,40,90,160). Lượt tính theo buổi: sáng 5–12h, chiều 12–18h, tối 18–5h, `Vuon` (mã thí sinh ở cột D – **không** đưa mã vào repo), `NguoiChoi`, `NhatKy`.
 - Hàm điều khiển: `moGame()`, `dongGame()`, `xoaHetLuotCham()`; `setup()` và `capNhatCauHinh()` đã chạy, không chạy lại.
+- Xu sao: mỗi lượt chăm +1 xu cho vườn, lên giai đoạn thưởng 30/50/80/120, khởi đầu 50. Cửa hàng (`catalog.js` ↔ `CATALOG` trong Code.gs, giá kiểm tra phía server): ~48 món trang trí theo vị trí đặt (1 món/vị trí) + ~35 món trang phục (outfit/head/hand/back). Cột Sheet `Vuon` N–P: Xu, Đồ đã mua (JSON), Trang bị (JSON). `capNhatCuaHang()` đã chạy.
+- Đảo có nhân vật đi dạo + bóng thoại, nhãn trạng thái, pháo hoa (tối), nút Toàn cảnh / Bay vòng quanh / Ngày-Đêm (localStorage `vs_time`).
 - Trang chính là hòn đảo bay (8 khu vườn quanh Tháp Sao) + danh sách thẻ bên dưới. Web bình chọn (`index.html` gốc) có nút ngôi sao Mi góc phải dưới mở `vuon/` ở tab mới.
 - Files: `index.html` (UI giấy cắt), `game.js` (cảnh SVG, ngày/đêm theo giờ VN, Cây Sao, nội thất, phản ứng nhân vật, trợ lý Mi), `chibi.js` (nhân vật chibi tự vẽ theo đặc điểm từng thí sinh + Mi), `Code.gs` (bản sao backend, sửa xong phải triển khai "Phiên bản mới").
 - Không ghi lượt chăm thử vào Sheet thật khi chưa được Thái cho phép.
