@@ -19,14 +19,31 @@ window.SHOP = (function () {
     ['stones', 'path', 'Lối đá', '🪨', 0, 0], ['planks', 'path', 'Lối gỗ', '🪵', 40, 1], ['petals', 'path', 'Thảm cánh hoa', '🌸', 45, 1],
     ['pots', 'base', 'Chậu hoa', '🪴', 0, 0], ['mushroom', 'base', 'Nấm phát sáng', '🍄', 30, 0], ['tulips', 'base', 'Luống tulip', '🌷', 30, 0], ['jars', 'base', 'Hũ đom đóm', '🫙', 45, 1],
     ['cat', 'pet', 'Mèo con', '🐱', 80, 1], ['bunny', 'pet', 'Thỏ trắng', '🐰', 80, 1], ['dog', 'pet', 'Cún con', '🐶', 80, 1], ['chick', 'pet', 'Gà con', '🐥', 50, 0], ['fox', 'pet', 'Cáo nhỏ', '🦊', 120, 2],
+    ['birds', 'skyD', 'Đàn chim', '🕊️', 40, 0],
+    ['ufo', 'skyD', 'Đĩa bay', '🛸', 120, 0],
+    ['constell', 'skyD', 'Chòm sao', '✨', 60, 0],
+    ['paperstars', 'garland', 'Sao giấy treo', '⭐', 45, 0],
+    ['bookshelf', 'backL', 'Tủ sách', '📚', 70, 0],
+    ['ferris', 'backL', 'Đu quay mini', '🎡', 180, 0],
+    ['cafe', 'backR', 'Quầy cà phê', '☕', 120, 0],
+    ['icecream', 'backR', 'Xe kem', '🍦', 100, 0],
+    ['pool', 'pond', 'Bể bơi phao', '🛟', 100, 0],
+    ['candles', 'base', 'Nến lung linh', '🕯️', 35, 0],
+    ['sofa', 'frontL', 'Ghế sofa', '🛋️', 90, 0],
+    ['easel', 'frontL', 'Giá vẽ', '🎨', 60, 0],
+    ['teddy', 'frontR', 'Gấu bông', '🧸', 50, 0],
+    ['radio', 'frontR', 'Máy hát', '📻', 70, 0],
+    ['aquarium', 'frontR', 'Bể cá', '🐠', 110, 0],
+    ['hamster', 'pet', 'Hamster', '🐹', 60, 0],
+    ['penguin', 'pet', 'Chim cánh cụt', '🐧', 90, 0],
   ];
   const W = [
     // trang phục
-    ['uniform', 'outfit', 'Sơ mi trắng', '👔', 0, 0], ['cardigan', 'outfit', 'Áo cardigan', '🧶', 60, 0], ['hoodie', 'outfit', 'Áo hoodie', '🧥', 60, 0], ['sundress', 'outfit', 'Váy hoa', '👗', 70, 0], ['overall', 'outfit', 'Quần yếm', '👖', 70, 0],
+    ['uniform', 'outfit', 'Sơ mi trắng', '👔', 0, 0], ['cardigan', 'outfit', 'Áo cardigan', '🧶', 0, 0], ['hoodie', 'outfit', 'Áo hoodie', '🧥', 0, 0], ['sundress', 'outfit', 'Váy hoa', '👗', 0, 0], ['overall', 'outfit', 'Quần yếm', '👖', 0, 0],
     ['aodai', 'outfit', 'Áo dài', '🎀', 90, 1], ['sailor', 'outfit', 'Đồng phục thủy thủ', '⚓', 90, 1], ['hanbok', 'outfit', 'Hanbok', '🌸', 120, 1], ['coat', 'outfit', 'Áo khoác mùa đông', '🧣', 90, 1], ['kimono', 'outfit', 'Kimono', '🎐', 120, 2],
     ['gown', 'outfit', 'Váy công chúa', '👸', 160, 2], ['stargown', 'outfit', 'Váy dạ hội ngàn sao', '🌌', 220, 3],
     // trên đầu
-    ['bow', 'head', 'Nơ hồng', '🎀', 25, 0], ['flowerclip', 'head', 'Hoa cài tóc', '🌼', 25, 0], ['starclip', 'head', 'Kẹp sao', '⭐', 30, 0], ['catears', 'head', 'Tai mèo', '😺', 40, 0], ['bunnyears', 'head', 'Tai thỏ', '🐇', 40, 0],
+    ['bow', 'head', 'Nơ hồng', '🎀', 0, 0], ['flowerclip', 'head', 'Hoa cài tóc', '🌼', 0, 0], ['starclip', 'head', 'Kẹp sao', '⭐', 30, 0], ['catears', 'head', 'Tai mèo', '😺', 40, 0], ['bunnyears', 'head', 'Tai thỏ', '🐇', 40, 0],
     ['beret', 'head', 'Mũ nồi', '🎨', 45, 0], ['strawhat', 'head', 'Mũ cói', '👒', 45, 0], ['santa', 'head', 'Mũ Noel', '🎅', 40, 0], ['headphones', 'head', 'Tai nghe', '🎧', 60, 1], ['witch', 'head', 'Mũ phù thủy', '🧙', 70, 1],
     ['tiara', 'head', 'Vương miện nhỏ', '💎', 140, 2], ['halo', 'head', 'Vòng hào quang', '😇', 120, 2], ['crown', 'head', 'Vương miện MIRAE', '👑', 200, 3],
     // cầm tay
@@ -37,7 +54,7 @@ window.SHOP = (function () {
   const all = D.map(a => ({ id: a[0], slot: a[1], name: a[2], ic: a[3], price: a[4], st: a[5], kind: 'decor' }))
     .concat(W.map(a => ({ id: a[0], slot: a[1], name: a[2], ic: a[3], price: a[4], st: a[5], kind: 'wear' })));
   const by = {}; all.forEach(i => by[i.id] = i);
-  const SLOT_NAME = { skyA: 'Bầu trời (phải)', skyB: 'Bầu trời (trái)', skyC: 'Cầu vồng', garland: 'Dây treo', backL: 'Góc trái', backR: 'Góc phải', pond: 'Hồ nước', arch: 'Quanh cây', post: 'Cột đèn', frontL: 'Phía trước trái', frontR: 'Phía trước phải', path: 'Lối đi', base: 'Gốc cây', pet: 'Thú cưng', outfit: 'Trang phục', head: 'Trên đầu', hand: 'Cầm tay', back: 'Sau lưng' };
+  const SLOT_NAME = { skyA: 'Bầu trời (phải)', skyB: 'Bầu trời (trái)', skyD: 'Bầu trời (giữa)', skyC: 'Cầu vồng', garland: 'Dây treo', backL: 'Góc trái', backR: 'Góc phải', pond: 'Hồ nước', arch: 'Quanh cây', post: 'Cột đèn', frontL: 'Phía trước trái', frontR: 'Phía trước phải', path: 'Lối đi', base: 'Gốc cây', pet: 'Thú cưng', outfit: 'Trang phục', head: 'Trên đầu', hand: 'Cầm tay', back: 'Sau lưng' };
   const FREE = { decor: { post: 'lantern', path: 'stones', base: 'pots' }, outfit: 'uniform' };
   return { all, by, SLOT_NAME, FREE };
 })();

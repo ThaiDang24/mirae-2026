@@ -12,7 +12,7 @@ const TS = {
   '01': { name: 'Bùi Thị Diệu Hương', lop: 'TAKT15B', hue: 335, hair: '#3a1a12', longHair: true, bottom: 'pants', w: 420, h: 397 },
   '02': { name: 'Nguyễn Thùy Dương', lop: 'TAKT15B', hue: 275, hair: '#1c1a1d', longHair: true, bottom: 'pants', w: 420, h: 387 },
   '05': { name: 'Vũ Quỳnh Chi', lop: 'TAKT15B', hue: 200, hair: '#241c20', longHair: true, bottom: 'pants', w: 420, h: 399 },
-  '06': { name: 'Cao Thị Duyên', lop: 'TAKT15B', hue: 20, hair: '#4a2a22', longHair: false, bottom: 'jeans', w: 420, h: 362 },
+  '06': { name: 'Cao Thị Duyến', lop: 'TAKT15B', hue: 20, hair: '#4a2a22', longHair: false, bottom: 'jeans', w: 420, h: 362 },
   '07': { name: 'Lò Lan Anh', lop: 'TAKT16A', hue: 255, hair: '#181619', longHair: true, bottom: 'skirt', w: 420, h: 374 },
   '09': { name: 'Tiêu Kim Ngân', lop: 'TAKT16B', hue: 160, hair: '#231a18', longHair: false, bottom: 'jeans', w: 420, h: 358 },
   '10': { name: 'Lê Phương Nhi', lop: 'TAKT16B', hue: 315, hair: '#2a1712', longHair: true, bottom: 'pants', w: 420, h: 438 },
@@ -72,7 +72,7 @@ function mockDB() {
 function mockCall(p) {
   const db = mockDB(), now = Date.now(), sl = slotInfo(now), day = sl.key;
   const thresholds = [15, 40, 90, 160];
-  const hangOf = sb => (db.notes || []).filter(n => n.s === sb).slice(0, 36).map(n => [n.k || 'note', n.c || 0, n.p]);
+  const hangOf = sb => (db.notes || []).filter(n => n.s === sb).slice(0, 36).map(n => [n.k || 'note', n.c || 0, n.p, n.pt || '']);
   const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 10, contestant: 0 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; g.hang = hangOf(s); return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), feed: (db.log || [{ t: now - 3 * MIN, who: 'Minh Anh', sbd: '07', acts: 'pub' }, { t: now - 12 * MIN, who: '', sbd: '15', acts: 'priv' }, { t: now - 40 * MIN, who: 'Tuấn', sbd: '02', acts: 'pub' }]).slice(0, 8), now });
   if (p.action === 'state') return stateOut();
   if (p.action === 'me') { const pl = db.players[p.id]; const lim = 10; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim, slot: sl.name, next: sl.next }; }
@@ -85,14 +85,14 @@ function mockCall(p) {
     if (p.action === 'equip') { g.equip = p.equip; save('vs_mock', db); return { ok: true, equip: g.equip }; }
     p.id = 'TS' + g.sbd;
   }
-  if (p.action === 'notes') { const L = (db.notes || []).filter(n => n.s === p.sbd && !n.x0); const mine = p.code && db.gardens[p.sbd] && db.gardens[p.sbd].code === String(p.code).toUpperCase(); const pub = L.filter(n => !n.p).map(n => ({ t: n.t, who: n.w, text: n.x, k: n.k || 'note', c: n.c || 0 })); const o = { ok: true, sbd: p.sbd, pub, pubCount: pub.length, privCount: L.length - pub.length }; if (mine) o.priv = L.filter(n => n.p).map(n => ({ t: n.t, text: n.x, k: n.k || 'note', c: n.c || 0 })); return o; }
+  if (p.action === 'notes') { const L = (db.notes || []).filter(n => n.s === p.sbd && !n.x0); const mine = p.code && db.gardens[p.sbd] && db.gardens[p.sbd].code === String(p.code).toUpperCase(); const pub = L.filter(n => !n.p).map(n => ({ t: n.t, who: n.w, text: n.x, k: n.k || 'note', c: n.c || 0, pt: n.pt || '' })); const o = { ok: true, sbd: p.sbd, pub, pubCount: pub.length, privCount: L.length - pub.length }; if (mine) o.priv = L.filter(n => n.p).map(n => ({ t: n.t, text: n.x, k: n.k || 'note', c: n.c || 0, pt: n.pt || '' })); return o; }
   if (p.action === 'note') {
     if (db.status !== 'MO') return { ok: false, code: 'CLOSED' };
     const pl = db.players[p.id] || { day, used: 0 }; if (pl.day !== day) { pl.day = day; pl.used = 0; }
     if (pl.used >= 10) return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next };
     const g = db.gardens[p.sbd], st0 = stageOf(g.total).st; g.total++; g.lastW = now; g.coins = (g.coins || 0) + 1;
     const bonus = 0;
-    pl.used++; db.players[p.id] = pl; db.notes = [{ t: now, s: p.sbd, w: p.name, p: p.mode === 'priv' ? 1 : 0, x: p.text, k: p.k, c: p.c }].concat(db.notes || []);
+    pl.used++; db.players[p.id] = pl; db.notes = [{ t: now, s: p.sbd, w: p.name, p: p.mode === 'priv' ? 1 : 0, x: p.text, k: p.k, c: p.c, pt: p.pt }].concat(db.notes || []);
     db.log = [{ t: now, who: p.mode === 'priv' ? '' : String(p.name).split(' ').pop(), sbd: p.sbd, acts: p.mode === 'priv' ? 'priv' : 'pub' }].concat(db.log || []).slice(0, 10); save('vs_mock', db);
     return { ok: true, left: 10 - pl.used, limit: 10, slot: sl.name, next: sl.next, bonus, text: p.text, mode: p.mode === 'priv' ? 'priv' : 'pub', garden: { sbd: g.sbd, total: g.total, lastW: now, coins: g.coins }, now };
   }
@@ -211,24 +211,35 @@ const PAPER_NAME = { note: 'Giấy note', heart: 'Trái tim', star: 'Ngôi sao',
 const PAPER_C = ['#fff3a8', '#ffd0e6', '#cfeaff', '#d6ffd8', '#e6d6ff', '#ffe0c2'];
 const PAPER_C2 = ['#f0c94a', '#f08cbc', '#79b8ef', '#6fcf86', '#a98cf0', '#f2a56b'];
 /* vẽ 1 tờ giấy (tâm 0,0, cỡ ~r) */
-function paperShape(k, c, r, priv) {
+const PAPER_PAT = ['', 'dots', 'stripe', 'grid', 'heart', 'star', 'wave'];
+const PAT_NAME = { '': 'Trơn', dots: 'Chấm bi', stripe: 'Kẻ sọc', grid: 'Ô caro', heart: 'Trái tim', star: 'Ngôi sao', wave: 'Gợn sóng' };
+function paperGeo(k, r, at, e, sw) {
+  if (k === 'heart') return `<path d="M0 ${r * .9}C${-r * 1.3} ${r * .1} ${-r * 1.05} ${-r * 1.05} 0 ${-r * .45}C${r * 1.05} ${-r * 1.05} ${r * 1.3} ${r * .1} 0 ${r * .9}Z" ${at}/>`;
+  if (k === 'star') { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r * 1.05; p += (i ? 'L' : 'M') + (Math.cos(a) * q).toFixed(1) + ' ' + (Math.sin(a) * q).toFixed(1); } return `<path d="${p}Z" ${at}/>`; }
+  if (k === 'cloud') return `<path d="M${-r * .9} ${r * .5}A${r * .42} ${r * .42} 0 0 1 ${-r * .7} ${-r * .15}A${r * .5} ${r * .5} 0 0 1 ${r * .05} ${-r * .55}A${r * .45} ${r * .45} 0 0 1 ${r * .8} ${-r * .05}A${r * .35} ${r * .35} 0 0 1 ${r * .85} ${r * .5}Z" ${at}/>`;
+  if (k === 'flower') { let d = ''; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566; d += `<circle cx="${(Math.cos(a) * r * .55).toFixed(1)}" cy="${(Math.sin(a) * r * .55).toFixed(1)}" r="${(r * .5).toFixed(1)}" ${at}/>`; } return d; }
+  if (k === 'circle') return `<circle r="${r * .95}" ${at}/>`;
+  if (k === 'tag') return `<path d="M${-r * .7} ${-r * .55}L${r * .2} ${-r * .95}L${r * .95} ${-r * .2}L${r * .55} ${r * .7}L${-r * .5} ${r * .95}Z" ${at}/>`;
+  if (k === 'mail') return `<rect x="${-r}" y="${-r * .65}" width="${r * 2}" height="${r * 1.3}" rx="${r * .15}" ${at}/>`;
+  if (k === 'moon') return `<path d="M${r * .35} ${-r * .95}A${r} ${r} 0 1 0 ${r * .35} ${r * .95}A${r * .78} ${r * .78} 0 1 1 ${r * .35} ${-r * .95}Z" ${at}/>`;
+  if (k === 'leaf') return `<path d="M0 ${-r}C${r * .95} ${-r * .4} ${r * .8} ${r * .6} 0 ${r}C${-r * .8} ${r * .6} ${-r * .95} ${-r * .4} 0 ${-r}Z" ${at}/>`;
+  return `<path d="M${-r * .9} ${-r * .9}H${r * .9}V${r * .45}L${r * .45} ${r * .9}H${-r * .9}Z" ${at}/>`;
+}
+/* vẽ 1 tờ giấy (tâm 0,0, cỡ ~r), pat = hoa văn */
+function paperShape(k, c, r, priv, pat) {
   const f = PAPER_C[c] || PAPER_C[0], e = PAPER_C2[c] || PAPER_C2[0], sw = (r * .12).toFixed(1);
-  const st = `fill="${f}" stroke="${e}" stroke-width="${sw}" stroke-linejoin="round"`;
-  let d = '';
-  if (k === 'heart') d = `<path d="M0 ${r * .9}C${-r * 1.3} ${r * .1} ${-r * 1.05} ${-r * 1.05} 0 ${-r * .45}C${r * 1.05} ${-r * 1.05} ${r * 1.3} ${r * .1} 0 ${r * .9}Z" ${st}/>`;
-  else if (k === 'star') { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r * 1.05; p += (i ? 'L' : 'M') + (Math.cos(a) * q).toFixed(1) + ' ' + (Math.sin(a) * q).toFixed(1); } d = `<path d="${p}Z" ${st}/>`; }
-  else if (k === 'cloud') d = `<path d="M${-r * .9} ${r * .5}A${r * .42} ${r * .42} 0 0 1 ${-r * .7} ${-r * .15}A${r * .5} ${r * .5} 0 0 1 ${r * .05} ${-r * .55}A${r * .45} ${r * .45} 0 0 1 ${r * .8} ${-r * .05}A${r * .35} ${r * .35} 0 0 1 ${r * .85} ${r * .5}Z" ${st}/>`;
-  else if (k === 'flower') { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 1.2566; d += `<circle cx="${(Math.cos(a) * r * .55).toFixed(1)}" cy="${(Math.sin(a) * r * .55).toFixed(1)}" r="${(r * .5).toFixed(1)}" ${st}/>`; } d += `<circle r="${(r * .38).toFixed(1)}" fill="#fff8d0" stroke="${e}" stroke-width="${sw}"/>`; }
-  else if (k === 'circle') d = `<circle r="${r * .95}" ${st}/><circle r="${r * .72}" fill="none" stroke="${e}" stroke-width="${(r * .06).toFixed(1)}" stroke-dasharray="${(r * .18).toFixed(1)} ${(r * .14).toFixed(1)}"/>`;
-  else if (k === 'tag') d = `<path d="M${-r * .7} ${-r * .55}L${r * .2} ${-r * .95}L${r * .95} ${-r * .2}L${r * .55} ${r * .7}L${-r * .5} ${r * .95}Z" ${st}/><circle cx="${r * .3}" cy="${-r * .4}" r="${(r * .14).toFixed(1)}" fill="#fff"/>`;
-  else if (k === 'mail') d = `<rect x="${-r}" y="${-r * .65}" width="${r * 2}" height="${r * 1.3}" rx="${r * .15}" ${st}/><path d="M${-r} ${-r * .6}L0 ${r * .15}L${r} ${-r * .6}" fill="none" stroke="${e}" stroke-width="${sw}"/>`;
-  else if (k === 'moon') d = `<path d="M${r * .35} ${-r * .95}A${r} ${r} 0 1 0 ${r * .35} ${r * .95}A${r * .78} ${r * .78} 0 1 1 ${r * .35} ${-r * .95}Z" ${st}/>`;
-  else if (k === 'leaf') d = `<path d="M0 ${-r}C${r * .95} ${-r * .4} ${r * .8} ${r * .6} 0 ${r}C${-r * .8} ${r * .6} ${-r * .95} ${-r * .4} 0 ${-r}Z" ${st}/><path d="M0 ${-r * .7}V${r * .8}" stroke="${e}" stroke-width="${(r * .08).toFixed(1)}"/>`;
-  else d = `<path d="M${-r * .9} ${-r * .9}H${r * .9}V${r * .45}L${r * .45} ${r * .9}H${-r * .9}Z" ${st}/><path d="M${r * .9} ${r * .45}H${r * .45}V${r * .9}" fill="${e}" opacity=".55"/>`;
+  let d = paperGeo(k, r, `fill="${f}" stroke="${e}" stroke-width="${sw}" stroke-linejoin="round"`);
+  if (pat && PAPER_PAT.indexOf(pat) > 0) d += paperGeo(k, r, `fill="url(#pt-${pat})"`);
+  if (k === 'flower') d += `<circle r="${(r * .38).toFixed(1)}" fill="#fff8d0" stroke="${e}" stroke-width="${sw}"/>`;
+  else if (k === 'circle') d += `<circle r="${r * .72}" fill="none" stroke="${e}" stroke-width="${(r * .06).toFixed(1)}" stroke-dasharray="${(r * .18).toFixed(1)} ${(r * .14).toFixed(1)}"/>`;
+  else if (k === 'tag') d += `<circle cx="${r * .3}" cy="${-r * .4}" r="${(r * .14).toFixed(1)}" fill="#fff"/>`;
+  else if (k === 'mail') d += `<path d="M${-r} ${-r * .6}L0 ${r * .15}L${r} ${-r * .6}" fill="none" stroke="${e}" stroke-width="${sw}"/>`;
+  else if (k === 'leaf') d += `<path d="M0 ${-r * .7}V${r * .8}" stroke="${e}" stroke-width="${(r * .08).toFixed(1)}"/>`;
+  else if (k === 'note' || !k) d += `<path d="M${r * .9} ${r * .45}H${r * .45}V${r * .9}" fill="${e}" opacity=".55"/>`;
   if (priv) d += `<circle cx="${r * .45}" cy="${r * .45}" r="${(r * .3).toFixed(1)}" fill="#d9465f" stroke="#fff" stroke-width="${(r * .08).toFixed(1)}"/>`;
   return d;
 }
-function paperIcon(k, c, sz) { return `<svg viewBox="-14 -14 28 28" width="${sz || 26}" height="${sz || 26}">${paperShape(k, c, 11)}</svg>`; }
+function paperIcon(k, c, sz, pat) { return `<svg viewBox="-14 -14 28 28" width="${sz || 26}" height="${sz || 26}">${paperShape(k, c, 11, 0, pat)}</svg>`; }
 
 /* Cây Sao: quả là những ngôi sao */
 function plantSVG(g, hue, cond) {
@@ -270,7 +281,7 @@ function plantSVG(g, hue, cond) {
       const H2 = (g.hang || []).slice(0, 36), RP = rnd(+g.sbd * 131 + 3), spots = [];
       for (let i = 0; i < H2.length; i++) { let fx, fy, ok = false; for (let tr = 0; tr < 14 && !ok; tr++) { const a = RP() * 6.283, rr = .25 + Math.sqrt(RP()) * .68; fx = x + Math.cos(a) * rw * rr; fy = cy + Math.sin(a) * rh * rr * .9 + 8; ok = spots.every(q => Math.hypot(q[0] - fx, q[1] - fy) > 19); } spots.push([fx, fy]);
         const h = H2[i], len = 7 + RP() * 9, rot = (RP() - .5) * 26, cls = i === 0 && g._newNote ? ' hnew' : '';
-        b += `<g class="hng${cls}"><path d="M${fx.toFixed(1)} ${(fy - 6).toFixed(1)}V${(fy + len).toFixed(1)}" stroke="#fff6c8" stroke-width="1.1" opacity=".9"/><g transform="translate(${fx.toFixed(1)} ${(fy + len + 9).toFixed(1)}) rotate(${rot.toFixed(0)})">${paperShape(h[0], h[1], 9.5, h[2])}</g>${star5(fx, fy - 6, 3.2, '#fff6c8', '#ffd95a', i)}</g>`; }
+        b += `<g class="hng${cls}"><path d="M${fx.toFixed(1)} ${(fy - 6).toFixed(1)}V${(fy + len).toFixed(1)}" stroke="#fff6c8" stroke-width="1.1" opacity=".9"/><g transform="translate(${fx.toFixed(1)} ${(fy + len + 9).toFixed(1)}) rotate(${rot.toFixed(0)})">${paperShape(h[0], h[1], 9.5, h[2], h[3])}</g>${star5(fx, fy - 6, 3.2, '#fff6c8', '#ffd95a', i)}</g>`; }
       const nF = Math.max(0, 8 - H2.length);
       for (let i = 0; i < nF; i++) {
         const a = R() * 6.283, rr = Math.sqrt(R()) * .85, fx = x + Math.cos(a) * rw * rr, fy = cy + Math.sin(a) * rh * rr;
@@ -350,6 +361,24 @@ function decorSVG(id, hue) {
     case 'crystal': return `<g><path d="M332 418 h36 l-6 -10 h-24z" fill="#9a86c8"/><circle cx="350" cy="390" r="30" fill="#c79bff" opacity=".2" class="glow"/><circle cx="350" cy="392" r="18" fill="rgba(200,180,255,.55)" stroke="#fff" stroke-width="2"/><ellipse cx="344" cy="386" rx="5" ry="7" fill="#fff" opacity=".55"/>${sp(356, 396, 4, '#fff3c4', .4)}</g>`;
     case 'gift': return `<g><rect x="328" y="396" width="34" height="24" rx="3" fill="${fl}"/><rect x="326" y="390" width="38" height="8" rx="2" fill="${fl2}"/><path d="M345 390 v30" stroke="#fff3a8" stroke-width="5"/><path d="M345 390 q-14 -14 -16 -2 q8 4 16 2 q14 -14 16 -2 q-8 4 -16 2" fill="#fff3a8"/></g>`;
     case 'xmastree': return `<g><path d="M346 300 L376 350 h-60Z M346 326 L382 384 h-72Z M346 354 L388 412 h-84Z" fill="#2f9a6a"/><rect x="340" y="412" width="12" height="10" fill="#7a5640"/>${star5(346, 298, 9, '#ffd95a', '#fff6c8', 0, 'tw2')}${[[332, 370, '#ff8fc0'], [362, 364, '#fff3a8'], [346, 340, '#8ecbff'], [324, 400, '#ffd36b'], [370, 396, '#ff8fc0'], [348, 386, '#fff']].map(([a, b, c], i) => `<circle cx="${a}" cy="${b}" r="3.5" fill="${c}" class="tw" style="animation-delay:-${i * .3}s"/>`).join('')}</g>`;
+    /* --- đồ mới --- */
+    case 'birds': return `<g>${[[170, 118, 1], [196, 108, .8], [214, 124, .9], [236, 112, .7]].map(([bx, by, k]) => `<path d="M${bx - 9 * k} ${by} q${4.5 * k} ${-6 * k} ${9 * k} 0 q${4.5 * k} ${-6 * k} ${9 * k} 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>`).join('')}</g>`;
+    case 'ufo': return `<g><ellipse cx="205" cy="146" rx="26" ry="26" fill="#bff3ff" opacity=".18" class="glow"/><path d="M190 132 a15 13 0 0 1 30 0z" fill="rgba(200,240,255,.8)" stroke="#fff" stroke-width="1.5"/><ellipse cx="205" cy="134" rx="30" ry="9" fill="${fl2}"/><ellipse cx="205" cy="132" rx="30" ry="6" fill="${fl}"/>${[-18, -6, 6, 18].map(d => `<circle cx="${205 + d}" cy="136" r="2" fill="#fff3a8"/>`).join('')}<path d="M196 142 L186 170 H224 L214 142Z" fill="#fff3a8" opacity=".25"/></g>`;
+    case 'constell': { const P = [[166, 120], [186, 108], [208, 116], [226, 102], [240, 124], [214, 134]]; return `<g><path d="M${P.map(p => p.join(' ')).join(' L')}" stroke="#cfe8ff" stroke-width="1.2" fill="none" opacity=".7"/>${P.map(([px, py], i) => sp(px, py, 4 + (i % 2) * 2, i % 2 ? '#fff3a8' : '#fff', i * .3)).join('')}</g>`; }
+    case 'paperstars': { let s = `<path d="M0 116 Q100 162 200 122 Q300 162 400 116" stroke="#6b5a9a" stroke-width="1.6" fill="none"/>`; for (let i = 0; i < 10; i++) { const tx = 20 + i * 40, ty = tx < 200 ? 116 + Math.sin(tx / 200 * Math.PI) * 30 : 122 + Math.sin((tx - 200) / 200 * Math.PI) * 30, L = 10 + (i % 3) * 7; s += `<path d="M${tx} ${ty} V${ty + L}" stroke="#fff" stroke-width="1"/>` + star5(tx, ty + L + 6, 6, ['#fff3a8', '#ffd0e6', '#cfeaff', '#d6ffd8'][i % 4], '#fff', i); } return s; }
+    case 'bookshelf': return `<g><rect x="14" y="296" width="70" height="78" rx="4" fill="#b98a66"/><rect x="18" y="300" width="62" height="70" fill="#7a5640"/>${[302, 326, 350].map((y, r) => Array.from({ length: 6 }, (_, i) => `<rect x="${21 + i * 10}" y="${y + 2 + (i * r % 3)}" width="8" height="${20 - (i * r % 3)}" rx="1.5" fill="${['#ff8fc0', '#8ecbff', '#fff3a8', '#9fe6c2', '#c79bff', '#ffb07a'][(i + r) % 6]}"/>`).join('') + `<rect x="18" y="${y + 22}" width="62" height="3" fill="#b98a66"/>`).join('')}</g>`;
+    case 'ferris': return `<g><path d="M48 372 L22 372 L48 250 L74 372Z" fill="none" stroke="#b9a6e0" stroke-width="4"/><circle cx="48" cy="250" r="54" fill="none" stroke="${fl}" stroke-width="4"/><circle cx="48" cy="250" r="44" fill="none" stroke="#fff" stroke-width="1.2" opacity=".6"/>${Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 6.283, x2 = 48 + Math.cos(a) * 54, y2 = 250 + Math.sin(a) * 54; return `<path d="M48 250 L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="${(x2 - 7).toFixed(1)}" y="${(y2 + 1).toFixed(1)}" width="14" height="11" rx="3" fill="${['#ff8fc0', '#8ecbff', '#fff3a8', '#9fe6c2'][i % 4]}"/>`; }).join('')}<circle cx="48" cy="250" r="6" fill="#fff3a8"/></g>`;
+    case 'cafe': return `<g><rect x="292" y="330" width="78" height="44" rx="4" fill="#fff6ee"/><rect x="292" y="350" width="78" height="24" fill="${fl}"/><path d="M286 330 h90 l-6 -22 h-78z" fill="#8a5a3c"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${292 + i * 16} 330 h16 l-2 10 q-6 4 -12 0z" fill="${i % 2 ? '#fff' : fl2}"/>`).join('')}<rect x="304" y="314" width="54" height="13" rx="3" fill="#2b1a3a"/><text x="331" y="324" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="9" fill="#fff3b0">CÀ PHÊ</text><text x="331" y="368" text-anchor="middle" font-size="13">☕🧁</text></g>`;
+    case 'icecream': return `<g><circle cx="304" cy="370" r="7" fill="#4a3a6a"/><circle cx="352" cy="370" r="7" fill="#4a3a6a"/><rect x="292" y="330" width="72" height="36" rx="8" fill="#cfeaff"/><rect x="292" y="350" width="72" height="8" fill="${fl}"/><path d="M296 330 Q328 290 360 330Z" fill="#ffd0e6"/><path d="M328 300 V284" stroke="#8a6a50" stroke-width="2"/><path d="M318 286 q10 -14 20 0z" fill="#fff3a8"/><path d="M322 344 l6 14 l6 -14z" fill="#e8b878"/><circle cx="328" cy="341" r="6" fill="#ff9fc4"/><circle cx="346" cy="343" r="5" fill="#9fe6c2"/></g>`;
+    case 'pool': return `<g><ellipse cx="62" cy="362" rx="60" ry="14" fill="#5fb8e6"/><ellipse cx="62" cy="360" rx="52" ry="10" fill="#9fe0ff"/><path d="M20 358 q8 -4 16 0 t16 0 t16 0 t16 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/><ellipse cx="48" cy="358" rx="12" ry="5" fill="none" stroke="#ff8fc0" stroke-width="5"/><ellipse cx="82" cy="362" rx="9" ry="4" fill="none" stroke="#fff3a8" stroke-width="4"/></g>`;
+    case 'candles': return [[196, 404], [208, 410], [316, 408], [328, 402]].map(([cx2, cy2], i) => `<g><circle cx="${cx2}" cy="${cy2 - 16}" r="9" fill="#ffd36b" opacity=".3" class="glow"/><rect x="${cx2 - 3.5}" y="${cy2 - 12}" width="7" height="12" rx="2" fill="${i % 2 ? '#fff6ee' : '#ffd0e6'}"/><path d="M${cx2} ${cy2 - 20} q3 4 0 7 q-3 -3 0 -7z" fill="#ffb03a"/></g>`).join('');
+    case 'sofa': return `<g><rect x="8" y="388" width="78" height="26" rx="10" fill="${fl}"/><rect x="14" y="378" width="66" height="18" rx="8" fill="${fl2}"/><rect x="4" y="390" width="14" height="24" rx="6" fill="${fl2}"/><rect x="76" y="390" width="14" height="24" rx="6" fill="${fl2}"/><rect x="12" y="414" width="5" height="7" fill="#7a5640"/><rect x="77" y="414" width="5" height="7" fill="#7a5640"/><rect x="24" y="384" width="18" height="12" rx="4" fill="#fff3a8" transform="rotate(-8 33 390)"/></g>`;
+    case 'easel': return `<g><path d="M30 422 L46 360 L62 422 M46 360 V422" stroke="#a8784e" stroke-width="3" fill="none"/><rect x="24" y="366" width="44" height="34" rx="2" fill="#fff" stroke="#a8784e" stroke-width="2"/><circle cx="38" cy="380" r="6" fill="#ffd36b"/><path d="M28 396 Q40 384 52 392 T66 388" stroke="#8ecbff" stroke-width="3" fill="none"/><path d="M28 398 h38" stroke="#9fe6c2" stroke-width="3"/><ellipse cx="78" cy="416" rx="10" ry="5" fill="#e8c9a6"/>${['#ff8fc0', '#8ecbff', '#fff3a8'].map((c, i) => `<circle cx="${74 + i * 4}" cy="415" r="1.8" fill="${c}"/>`).join('')}</g>`;
+    case 'teddy': return `<g><circle cx="334" cy="388" r="6" fill="#c98a5a"/><circle cx="356" cy="388" r="6" fill="#c98a5a"/><circle cx="345" cy="396" r="13" fill="#d99a6a"/><ellipse cx="345" cy="412" rx="15" ry="11" fill="#d99a6a"/><ellipse cx="345" cy="400" rx="5" ry="4" fill="#f3d6b8"/><circle cx="340" cy="393" r="1.6" fill="#2a1420"/><circle cx="350" cy="393" r="1.6" fill="#2a1420"/><path d="M341 408 l4 3 l4 -3 l-4 -3z" fill="#ff8fc0"/></g>`;
+    case 'radio': return `<g><rect x="328" y="396" width="44" height="24" rx="4" fill="#e8c9a6"/><circle cx="342" cy="408" r="7" fill="#8a5a3c"/><circle cx="342" cy="408" r="3" fill="#5a3a2a"/><rect x="354" y="402" width="12" height="4" rx="1" fill="#fff3a8"/><rect x="354" y="410" width="12" height="4" rx="1" fill="#fff3a8"/><path d="M350 396 L364 380" stroke="#4a3a6a" stroke-width="1.5"/><text x="372" y="388" font-size="10" fill="#fff">♪</text><text x="380" y="378" font-size="8" fill="#ffd0e6">♫</text></g>`;
+    case 'aquarium': return `<g><rect x="326" y="388" width="50" height="30" rx="4" fill="rgba(160,220,255,.6)" stroke="#fff" stroke-width="2"/><rect x="326" y="388" width="50" height="6" fill="#cfeaff" opacity=".8"/><path d="M330 418 q6 -12 4 -20 M366 418 q-4 -10 0 -18" stroke="#3fbf8f" stroke-width="2" fill="none"/><path d="M344 404 q6 -5 12 0 q-6 5 -12 0z M356 404 l4 -3 v6z" fill="#ffb03a"/><path d="M338 412 q4 -3 8 0 q-4 3 -8 0z" fill="#ff8fc0"/><circle cx="360" cy="396" r="1.5" fill="#fff"/><rect x="322" y="418" width="58" height="4" rx="2" fill="#a8784e"/></g>`;
+    case 'hamster': return `<g class="petb"><ellipse cx="196" cy="428" rx="11" ry="3" fill="#12052e" opacity=".3"/><ellipse cx="196" cy="418" rx="12" ry="10" fill="#f3c48a"/><ellipse cx="196" cy="422" rx="8" ry="6" fill="#fff6e6"/><circle cx="188" cy="410" r="3" fill="#f3c48a"/><circle cx="204" cy="410" r="3" fill="#f3c48a"/><circle cx="192" cy="416" r="1.4" fill="#2a1420"/><circle cx="200" cy="416" r="1.4" fill="#2a1420"/><circle cx="196" cy="419" r="1" fill="#ff8fc0"/></g>`;
+    case 'penguin': return `<g class="petb"><ellipse cx="196" cy="428" rx="12" ry="3" fill="#12052e" opacity=".3"/><ellipse cx="196" cy="414" rx="12" ry="15" fill="#2b2d4c"/><ellipse cx="196" cy="418" rx="8" ry="10" fill="#fff"/><circle cx="192" cy="406" r="1.6" fill="#fff"/><circle cx="200" cy="406" r="1.6" fill="#fff"/><circle cx="192" cy="406" r=".8" fill="#2a1420"/><circle cx="200" cy="406" r=".8" fill="#2a1420"/><path d="M193 410 l3 3 l3 -3z" fill="#ffb03a"/><path d="M189 428 h6 M197 428 h6" stroke="#ffb03a" stroke-width="2.5"/><path d="M184 412 q-4 8 0 12 M208 412 q4 8 0 12" stroke="#2b2d4c" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
     /* thú cưng */
     case 'cat': return `<g class="petb"><ellipse cx="196" cy="428" rx="14" ry="4" fill="#12052e" opacity=".3"/><ellipse cx="196" cy="418" rx="13" ry="9" fill="#f6b56b"/><circle cx="186" cy="408" r="9" fill="#f6b56b"/><path d="M179 403 l2 -9 l6 6z M193 403 l-2 -9 l-6 6z" fill="#f6b56b"/><circle cx="183" cy="408" r="1.6" fill="#2a1420"/><circle cx="189" cy="408" r="1.6" fill="#2a1420"/><path d="M209 416 q10 -4 6 -14" stroke="#f6b56b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="186" cy="411" r="1" fill="#ff8fa0"/></g>`;
     case 'bunny': return `<g class="petb"><ellipse cx="196" cy="428" rx="13" ry="4" fill="#12052e" opacity=".3"/><ellipse cx="196" cy="418" rx="12" ry="10" fill="#fff"/><circle cx="188" cy="406" r="8" fill="#fff"/><path d="M184 400 q-4 -16 2 -16 q4 0 2 16z M190 400 q2 -16 7 -14 q3 2 -3 15z" fill="#fff" stroke="#ffd6e6" stroke-width="1.5"/><circle cx="186" cy="406" r="1.5" fill="#2a1420"/><circle cx="208" cy="420" r="3.5" fill="#fff"/><circle cx="190" cy="409" r="1" fill="#ff8fa0"/></g>`;
@@ -365,7 +394,7 @@ function equipOf(g, opts) {
   const e = (opts && opts.equip) || g.equip || {};
   const dec = Object.assign({}, window.SHOP.FREE.decor, e.decor || {});
   Object.keys(dec).forEach(k => { if (!dec[k]) delete dec[k]; });
-  return { decor: dec, outfit: e.outfit || 'uniform', head: e.head || '', hand: e.hand || '', back: e.back || '' };
+  return { decor: dec, outfit: e.outfit || 'uniform', head: e.head || '', hand: e.hand || '', back: e.back || '', pos: e.pos || {}, look: e.look || {} };
 }
 
 /* Biểu cảm mặc định theo tình trạng vườn */
@@ -375,8 +404,8 @@ function moodOf(g, now) {
   if (c.dry) return ['sad', 'idle'];
   const last = Math.max(g.lastW || 0, g.lastF || 0, g.lastB || 0);
   if (st > 0 && last && now - last > 8 * 60 * MIN) return ['sleepy', 'idle'];
-  if (st === 4) return ['happy', 'idle'];
-  return ['normal', 'idle'];
+  const lx = g.equip && g.equip.look && g.equip.look.ex;
+  return [lx || 'happy', 'idle'];
 }
 
 function paperLayer(d, fill, dy) { return `<path d="${d}" fill="#12052e" opacity=".45" transform="translate(0 ${dy || 4})"/><path d="${d}" fill="${fill}"/>`; }
@@ -453,22 +482,23 @@ function sceneSVG(g, opts) {
   const t = TS[g.sbd], hue = t.hue, now = (S && S.now ? S.now + (Date.now() - S._recv) : Date.now());
   const cond = condition(g, now), { st } = stageOf(g.total);
   const R = rnd(+g.sbd * 31 + 3), U = (opts.big ? 'G' : 'h') + g.sbd, pd = period(now), P = SKY[pd] || SKY.night;
-  let s = `<svg${opts.noChar ? ' class="scn"' : ''} viewBox="${opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
+  let s = `<svg${opts.noChar ? ' class="scn"' : ''} viewBox="${opts.prev === 'full' ? '0 80 400 360' : opts.prev === 'top' ? '0 82 400 270' : opts.prev ? '0 170 400 270' : opts.big ? '0 80 400 360' : '0 100 400 340'}"${opts.prev === 'top' ? ' preserveAspectRatio="xMidYMin slice"' : opts.prev && opts.prev !== 'full' ? ' preserveAspectRatio="xMidYMax slice"' : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Khu vườn của ${esc(t.name)}">`;
   s += `<defs><filter id="pp${U}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".55"/></filter>
     <filter id="ol${U}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="3" stdDeviation="2" flood-color="#12052e" flood-opacity=".6" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <radialGradient id="th${U}"><stop offset="0" stop-color="${hsl(hue, 100, 82)}" stop-opacity=".85"/><stop offset=".5" stop-color="${hsl(hue, 95, 72)}" stop-opacity=".35"/><stop offset="1" stop-color="${hsl(hue, 95, 72)}" stop-opacity="0"/></radialGradient></defs>`;
   s += skySVG(pd, R, U, hue);
-  { const e0 = equipOf(g, opts); if (e0.decor.skyC) s += decorSVG(e0.decor.skyC, hue); }
+  const EQ0 = equipOf(g, opts), POS = EQ0.pos || {};
+  const DS = (k, id) => { const p = POS[k]; return `<g data-slot="${k}"${p ? ` transform="translate(${+p[0] || 0} ${+p[1] || 0})"` : ''}>${decorSVG(id, hue)}</g>`; };
+  if (EQ0.decor.skyC) s += DS('skyC', EQ0.decor.skyC);
   s += paperLayer('M0 300 Q80 252 160 286 T320 270 T400 282 V440 H0z', P.hills[0], 4);
   s += paperLayer('M0 330 Q100 302 200 324 T400 318 V440 H0z', P.hills[1], 4);
   s += paperLayer('M0 352 Q200 332 400 352 V440 H0z', P.hills[2], 4);
   s += paperLayer('M0 380 Q200 366 400 384 V440 H0z', P.hills[3], 3);
   s += paperLayer('M200 440 Q238 414 246 388 h24 Q276 414 262 440z', P.path, 2);
   const EQ = equipOf(g, opts), DE = EQ.decor;
-  if (DE.skyA) s += decorSVG(DE.skyA, hue);
-  if (DE.skyB) s += decorSVG(DE.skyB, hue);
-  { let b = ''; SLOT_ORDER_BACK.forEach(k => { if (DE[k] && k !== 'garland') b += decorSVG(DE[k], hue); }); s += paper(b); }
-  if (DE.garland) s += decorSVG(DE.garland, hue);
+  ['skyA', 'skyB', 'skyD'].forEach(k => { if (DE[k]) s += DS(k, DE[k]); });
+  { let b = ''; SLOT_ORDER_BACK.forEach(k => { if (DE[k] && k !== 'garland') b += DS(k, DE[k]); }); s += paper(b); }
+  if (DE.garland) s += DS('garland', DE.garland);
   // quầng sáng sau Cây Sao
   const H = [30, 70, 110, 150, 185][st], cyT = 384 - H * 1.1;
   s += `<ellipse cx="262" cy="${cyT}" rx="${60 + st * 22}" ry="${56 + st * 20}" fill="url(#th${U})" class="glow"/>`;
@@ -477,7 +507,7 @@ function sceneSVG(g, opts) {
   let [ex, pose] = opts.ex ? [opts.ex, opts.pose || 'idle'] : moodOf(g, now);
   if (!opts.big && ex === 'surprised') ex = 'normal';
   if (!opts.noChar) s += `<g id="charWrap" transform="translate(122 418)"><g class="bob">${window.CHIBI.chibi(g.sbd, ex, pose, U, EQ)}</g></g>`;
-  { let f = ''; SLOT_ORDER_FRONT.forEach(k => { if (DE[k]) f += decorSVG(DE[k], hue); }); s += paper(f); }
+  { let f = ''; SLOT_ORDER_FRONT.forEach(k => { if (DE[k]) f += DS(k, DE[k]); }); s += paper(f); }
   s += frontGrass(rnd(+g.sbd * 13 + 5), hue, P.grass);
   const nf = (pd === 'day' ? 2 : 4) + st * (pd === 'day' ? 1 : 3);
   for (let i = 0; i < nf; i++) { const fx = (30 + R() * 340).toFixed(0), fy = (170 + R() * 220).toFixed(0); s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s;animation-duration:${(5 + R() * 4).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${fx}" cy="${fy}" r="6" fill="${pd === 'day' ? '#ffffff' : '#fff3b0'}" opacity=".3"/><circle cx="${fx}" cy="${fy}" r="2.2" fill="#fff8d0"/></g></g>`; }
@@ -491,11 +521,53 @@ function sceneSVG(g, opts) {
 /* ---------- hòn đảo Vườn Sao (trang chính) ---------- */
 const ISLE_G = { night: ['#24686a', '#2f857c', '#45a58f'], dawn: ['#3f8f84', '#56aa94', '#77c3a8'], day: ['#4fa886', '#6cc29e', '#92d8b6'], dusk: ['#3a7e7c', '#4f9a8c', '#6cb39e'] };
 function shortName(n) { return n.length <= 15 ? n : n.split(' ').slice(-2).join(' '); }
+/* Thế giới đảo: rộng 1000. Vòng 8 vườn quanh Tháp Sao ở trên, khu vui chơi chung ở dưới */
+const IW = { cx: 500, cy: 430, icy: 590, rx: 475, ry: 365, gx: 336, gy: 196 };
+const PLACES = [
+  { id: 'park', x: 238, y: 800, name: '🌳 Công viên Sao', spots: [[-50, 6], [30, 14], [-10, 26]], lines: ['Ngồi ghế đá hóng gió nè 🍃', 'Công viên mát ghê!', 'Ai chơi trốn tìm hông? 🙈', 'Chụp ảnh với cây này nha 📸'] },
+  { id: 'fountain', x: 500, y: 848, name: '⛲ Đài phun nước', spots: [[-82, 4], [70, 6], [-30, 34], [24, 36]], lines: ['Ước gì mình toả sáng đêm Chung kết ✨', 'Thả đồng xu ước nguyện nào 🪙', 'Nước mát quá trời!', 'Cùng chụp ảnh ở đây nha 📸'] },
+  { id: 'food', x: 762, y: 800, name: '🧋 Quán Trà Sữa Sao', spots: [[-60, 16], [26, 22], [-16, 34]], lines: ['Cho mình 1 trà sữa trân châu! 🧋', 'Bánh ở đây ngon xỉu 🍰', 'Mình mời cậu nha! 💕', 'Ăn xong lại có sức tập luyện!'] },
+];
+const PAIR_LINES = ['Cùng cố gắng nha! 💪', 'Gặp cậu vui ghê! 💕', 'Hôm nay tập tới đâu rồi?', 'Chung kết cùng toả sáng nhé ✨', 'Cậu xinh quá đi! 🥰', 'Đi chơi tiếp không? 🎈'];
+function placeSVG(p, day) {
+  const x = p.x, y = p.y, pc = (d, f) => `<g class="shd" transform="translate(0 4)">${d}</g>${d}`;
+  let s = '';
+  if (p.id === 'park') {
+    s += `<ellipse cx="${x}" cy="${y + 6}" rx="118" ry="52" fill="${day ? '#b4ecc4' : '#5fc29a'}"/><ellipse cx="${x}" cy="${y + 6}" rx="118" ry="52" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-dasharray="6 8"/>`;
+    s += `<path d="M${x - 118} ${y + 10} Q${x} ${y + 30} ${x + 118} ${y + 4}" stroke="#fff3dc" stroke-width="14" fill="none" stroke-linecap="round" opacity=".9"/>`;
+    const tree = (tx, ty, k, c) => pc(`<rect x="${tx - 4 * k}" y="${ty - 22 * k}" width="${8 * k}" height="${24 * k}" rx="3" fill="#8a5a3c"/><circle cx="${tx}" cy="${ty - 38 * k}" r="${24 * k}" fill="${c}"/><circle cx="${tx - 14 * k}" cy="${ty - 28 * k}" r="${15 * k}" fill="${c}"/><circle cx="${tx + 15 * k}" cy="${ty - 27 * k}" r="${16 * k}" fill="${c}"/><circle cx="${tx - 7 * k}" cy="${ty - 46 * k}" r="${8 * k}" fill="#fff" opacity=".35"/>`);
+    s += tree(x - 78, y - 8, 1.1, '#3fbf8f') + tree(x + 84, y - 12, 1, '#56d1a0');
+    for (let i = 0; i < 10; i++) { const a = i * 2.39, r = 30 + (i * 17 % 60); s += `<circle cx="${(x + Math.cos(a) * r * 1.4).toFixed(0)}" cy="${(y + 14 + Math.sin(a) * r * .45).toFixed(0)}" r="3.2" fill="${['#ff9fc4', '#fff3a8', '#cfe8ff', '#e3c4ff'][i % 4]}"/>`; }
+    const bench = (bx, by) => pc(`<rect x="${bx}" y="${by}" width="44" height="6" rx="3" fill="#d9c4a6"/><rect x="${bx}" y="${by - 12}" width="44" height="6" rx="3" fill="#e8d6ba"/><rect x="${bx + 4}" y="${by + 5}" width="4" height="10" fill="#8a6a50"/><rect x="${bx + 36}" y="${by + 5}" width="4" height="10" fill="#8a6a50"/>`);
+    s += bench(x - 30, y - 2) + bench(x + 20, y + 24);
+    s += pc(`<path d="M${x + 44} ${y - 4} V${y - 52}" stroke="#5a4a7a" stroke-width="4"/><circle cx="${x + 44}" cy="${y - 56}" r="${day ? 6 : 16}" fill="#fff3b0" opacity="${day ? .9 : .35}"/><circle cx="${x + 44}" cy="${y - 56}" r="6" fill="#fff8d6"/>`);
+    s += tree(x - 6, y - 26, .8, '#2fae80');
+  } else if (p.id === 'fountain') {
+    s += `<ellipse cx="${x}" cy="${y + 4}" rx="128" ry="58" fill="#efe4ff"/><ellipse cx="${x}" cy="${y + 4}" rx="128" ry="58" fill="none" stroke="#fff" stroke-width="3"/>`;
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; s += `<path d="M${x} ${y + 4} L${(x + Math.cos(a) * 128).toFixed(1)} ${(y + 4 + Math.sin(a) * 58).toFixed(1)}" stroke="#d6c6f2" stroke-width="1.5"/>`; }
+    s += `<ellipse cx="${x}" cy="${y + 10}" rx="72" ry="30" fill="#9a86c8"/><path d="M${x - 70} ${y} A70 28 0 0 0 ${x + 70} ${y} L${x + 70} ${y + 12} A70 28 0 0 1 ${x - 70} ${y + 12}Z" fill="#cbbde8"/><ellipse cx="${x}" cy="${y}" rx="70" ry="28" fill="#e4dafa"/><ellipse cx="${x}" cy="${y + 1}" rx="60" ry="22" fill="${day ? '#7fd3ff' : '#4fa8e6'}"/><ellipse cx="${x - 18}" cy="${y - 4}" rx="20" ry="5" fill="#fff" opacity=".45"/>`;
+    s += `<rect x="${x - 7}" y="${y - 44}" width="14" height="44" rx="4" fill="#f4eeff"/><ellipse cx="${x}" cy="${y - 44}" rx="26" ry="8" fill="#e4dafa"/><ellipse cx="${x}" cy="${y - 46}" rx="21" ry="5" fill="${day ? '#9fe0ff' : '#6fc0f0'}"/>`;
+    [[-1, 1], [1, 1], [-1, .6], [1, .6]].forEach(([d, k]) => s += `<path d="M${x} ${y - 52} Q${x + d * 30 * k} ${y - 90 * k} ${x + d * 52 * k} ${y - 6}" stroke="#d8f4ff" stroke-width="3.2" fill="none" opacity=".85"/>`);
+    s += `<path d="M${x} ${y - 50} V${y - 84}" stroke="#eafaff" stroke-width="4" stroke-linecap="round"/>` + star5(x, y - 92, 8, '#fff6c8', '#ffd95a', 0);
+    for (let i = 0; i < 7; i++) s += `<circle cx="${x - 50 + i * 16}" cy="${y + 4 + (i % 2) * 6}" r="2" fill="#fff" opacity=".8"/>`;
+  } else if (p.id === 'food') {
+    s += `<ellipse cx="${x}" cy="${y + 8}" rx="120" ry="50" fill="${day ? '#ffe9d6' : '#e8c9b8'}"/><ellipse cx="${x}" cy="${y + 8}" rx="120" ry="50" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/>`;
+    let k = `<rect x="${x - 46}" y="${y - 52}" width="92" height="50" rx="6" fill="#fff6ee"/><rect x="${x - 46}" y="${y - 22}" width="92" height="20" fill="#ffd0e6"/><rect x="${x - 38}" y="${y - 46}" width="76" height="20" rx="3" fill="#5a3a8a"/><text x="${x}" y="${y - 32}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="11" fill="#fff3b0">TRÀ SỮA SAO</text>`;
+    for (let i = 0; i < 6; i++) k += `<path d="M${x - 54 + i * 18} ${y - 56} h18 l-2 16 q-7 6 -14 0z" fill="${i % 2 ? '#fff' : '#ff8fc0'}"/>`;
+    k += `<path d="M${x - 56} ${y - 56} H${x + 56}" stroke="#e2557e" stroke-width="4" stroke-linecap="round"/><rect x="${x - 50}" y="${y - 84}" width="100" height="28" rx="5" fill="#ff8fc0"/><text x="${x}" y="${y - 65}" text-anchor="middle" font-size="16">🧋🍰🍦</text>`;
+    s += pc(k);
+    const tbl = (tx, ty, c) => pc(`<path d="M${tx} ${ty - 34} V${ty}" stroke="#8a6a50" stroke-width="2.5"/><path d="M${tx - 22} ${ty - 30} Q${tx} ${ty - 48} ${tx + 22} ${ty - 30}Z" fill="${c}"/><ellipse cx="${tx}" cy="${ty}" rx="16" ry="5" fill="#fff"/><circle cx="${tx - 20}" cy="${ty + 6}" r="5" fill="#f3d48a"/><circle cx="${tx + 20}" cy="${ty + 6}" r="5" fill="#f3d48a"/>`);
+    s += tbl(x - 86, y + 18, '#8ecbff') + tbl(x + 86, y + 16, '#c79bff');
+  }
+  s += `<g><rect x="${x - 66}" y="${y + 44}" width="132" height="24" rx="12" fill="#12052e" opacity=".3"/><rect x="${x - 66}" y="${y + 41}" width="132" height="24" rx="12" fill="#fffdfb"/><text x="${x}" y="${y + 58}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="12.5" fill="#2b1450">${p.name}</text></g>`;
+  return `<g class="place" data-p="${p.id}">${s}</g>`;
+}
+function gardenPos(i, n) { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / n; return { x: IW.cx + Math.cos(a) * IW.gx, y: IW.cy + 4 + Math.sin(a) * IW.gy }; }
 function islandSVG() {
   const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night;
-  const R = rnd(2026), cx = 400, cy = 480, day = pd === 'day' || pd === 'dawn';
+  const R = rnd(2026), cx = IW.cx, cy = IW.cy, icy = IW.icy, IRX = IW.rx, IRY = IW.ry, day = pd === 'day' || pd === 'dawn';
   const GR = day ? ['#c4f0d8', '#86d3ae', '#4fae8c'] : ['#8fe0c8', '#4fb39e', '#2a7f80'];
-  let s = `<svg class="isl-base" viewBox="0 150 800 710" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
+  let s = `<svg class="isl-base" viewBox="0 50 1000 1040" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
   s += `<defs>
     <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
     <radialGradient id="iunder"><stop offset="0" stop-color="#d9a6ff" stop-opacity=".6"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient>
@@ -506,10 +578,10 @@ function islandSVG() {
     <linearGradient id="ipath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#f3d9ff"/></linearGradient>
     <linearGradient id="ipet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6f0"/><stop offset=".6" stop-color="#d9a6ff"/><stop offset="1" stop-color="#9a6ae0"/></linearGradient>
     <linearGradient id="ipet2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffc2e6"/></linearGradient>
-    <radialGradient id="ifade" cx="50%" cy="52%" r="60%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="imask"><rect width="800" height="860" fill="url(#ifade)"/></mask></defs>`;
-  s += `<g mask="url(#imask)"><g transform="scale(2 1.955)">${skySVG(pd, R, 'I', 300)}</g></g>`;
-  s += `<ellipse cx="${cx}" cy="${cy + 30}" rx="480" ry="340" fill="url(#iback)"/>`;
-  s += `<ellipse cx="${cx}" cy="790" rx="280" ry="80" fill="url(#iunder)"/>`;
+    <radialGradient id="ifade" cx="50%" cy="52%" r="60%"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="imask"><rect width="1000" height="1100" fill="url(#ifade)"/></mask></defs>`;
+  s += `<g mask="url(#imask)"><g transform="scale(2.5 2.4)">${skySVG(pd, R, 'I', 300)}</g></g>`;
+  s += `<ellipse cx="${cx}" cy="${icy + 30}" rx="600" ry="440" fill="url(#iback)"/>`;
+  s += `<ellipse cx="${cx}" cy="${icy + 360}" rx="340" ry="90" fill="url(#iunder)"/>`;
   // các tầng đảo xếp chồng (kiểu bánh kem)
   const disc = (ty, rx, ry, h, k) => {
     const side = `M${cx - rx} ${ty} A${rx} ${ry} 0 0 0 ${cx + rx} ${ty} L${cx + rx} ${ty + h} A${rx} ${ry} 0 0 1 ${cx - rx} ${ty + h}Z`;
@@ -518,23 +590,24 @@ function islandSVG() {
     for (let i = 0; i < k; i++) { const t = (i + .5) / k, a = Math.PI * t, x = cx - Math.cos(a) * rx * .97, y = ty + Math.sin(a) * ry + h * (.35 + (i % 2) * .3); d += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#ffe7a3" opacity=".25"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff6d8"/>`; }
     return d;
   };
-  s += disc(cy + 150, 200, 96, 44, 6) + `<ellipse cx="${cx}" cy="${cy + 150}" rx="200" ry="96" fill="#7a5fd0"/>`;
-  s += disc(cy + 78, 300, 168, 46, 9) + `<ellipse cx="${cx}" cy="${cy + 78}" rx="300" ry="168" fill="#8a6ee0"/>`;
-  s += disc(cy, 384, 252, 48, 12);
+  s += disc(icy + 190, 250, 120, 46, 7) + `<ellipse cx="${cx}" cy="${icy + 190}" rx="250" ry="120" fill="#7a5fd0"/>`;
+  s += disc(icy + 96, 370, 214, 48, 10) + `<ellipse cx="${cx}" cy="${icy + 96}" rx="370" ry="214" fill="#8a6ee0"/>`;
+  s += disc(icy, IRX, IRY, 52, 14);
   // pha lê treo dưới đảo
-  [[-150, 690, '#8ee8f5', 26], [-60, 742, '#e3a6ff', 34], [40, 750, '#ffd6f0', 30], [130, 700, '#8ee8f5', 24], [80, 726, '#fff3c4', 20], [-110, 720, '#c9b2ff', 22]].forEach(([dx, y, c, h]) => {
+  [[-190, 960, '#8ee8f5', 30], [-80, 1016, '#e3a6ff', 38], [50, 1026, '#ffd6f0', 34], [170, 970, '#8ee8f5', 28], [110, 1000, '#fff3c4', 22], [-140, 994, '#c9b2ff', 24]].forEach(([dx, y, c, h]) => {
     s += `<circle cx="${cx + dx}" cy="${y + h * .4}" r="${h * .9}" fill="${c}" opacity=".22"/><path d="M${cx + dx - 9} ${y - 10} L${cx + dx + 9} ${y - 10} L${cx + dx} ${y + h}Z" fill="${c}"/><path d="M${cx + dx - 9} ${y - 10} L${cx + dx} ${y - 10} L${cx + dx} ${y + h}Z" fill="#fff" opacity=".45"/>`;
   });
-  s += `<g opacity=".95">${cloud(150, 770, 1.5, P.cloud[0])}${cloud(650, 745, 1.25, P.cloud[1])}${cloud(410, 835, 1.7, P.cloud[0])}</g>`;
+  s += `<g opacity=".95">${cloud(170, 1010, 1.8, P.cloud[0])}${cloud(820, 985, 1.5, P.cloud[1])}${cloud(500, 1070, 2, P.cloud[0])}</g>`;
   // mặt đảo
-  s += `<ellipse cx="${cx}" cy="${cy}" rx="384" ry="252" fill="url(#itop)"/>`;
-  s += `<ellipse cx="${cx}" cy="${cy}" rx="380" ry="248" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>`;
+  s += `<ellipse cx="${cx}" cy="${icy}" rx="${IRX}" ry="${IRY}" fill="url(#itop)"/>`;
+  s += `<ellipse cx="${cx}" cy="${icy}" rx="${IRX - 4}" ry="${IRY - 4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>`;
   s += `<ellipse cx="${cx}" cy="${cy - 6}" rx="330" ry="205" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="10"/>`;
-  for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, x = cx + Math.cos(a) * 372, y = cy + Math.sin(a) * 242; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#fff3b0" opacity=".22"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="${['#fff6d8', '#ffd6f0', '#cfe8ff'][i % 3]}"/>`; }
-  for (let i = 0; i < 70; i++) { const a = R() * 6.283, r = Math.sqrt(R()), x = cx + Math.cos(a) * 330 * r, y = cy + Math.sin(a) * 215 * r; s += i % 5 ? `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q2 -7 4 0 M${(x + 5).toFixed(0)} ${y.toFixed(0)} q2 -5 4 0" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" fill="none"/>` : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3" fill="${['#ffd6f0', '#fff3a8', '#cfe8ff'][i % 3]}"/>`; }
+  for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283, x = cx + Math.cos(a) * (IRX - 12), y = icy + Math.sin(a) * (IRY - 10); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#fff3b0" opacity=".22"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="${['#fff6d8', '#ffd6f0', '#cfe8ff'][i % 3]}"/>`; }
+  for (let i = 0; i < 90; i++) { const a = R() * 6.283, r = Math.sqrt(R()), x = cx + Math.cos(a) * (IRX - 50) * r, y = icy + Math.sin(a) * (IRY - 40) * r; s += i % 5 ? `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q2 -7 4 0 M${(x + 5).toFixed(0)} ${y.toFixed(0)} q2 -5 4 0" stroke="#fff" stroke-opacity=".3" stroke-width="1.5" fill="none"/>` : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3" fill="${['#ffd6f0', '#fff3a8', '#cfe8ff'][i % 3]}"/>`; }
   // vị trí 8 khu vườn
   const gs = S.gardens.filter(g => TS[g.sbd]);
-  const pos = gs.map((g, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length; return { g, x: cx + Math.cos(a) * 282, y: cy + 4 + Math.sin(a) * 176 }; });
+  const pos = gs.map((g, i) => Object.assign({ g }, gardenPos(i, gs.length)));
+  PLACES.forEach(p => s += `<path d="M${cx} ${cy + 30} Q${(cx + p.x) / 2} ${(cy + p.y) / 2 + 40} ${p.x} ${p.y}" stroke="#fff3c4" stroke-opacity=".3" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M${cx} ${cy + 30} Q${(cx + p.x) / 2} ${(cy + p.y) / 2 + 40} ${p.x} ${p.y}" stroke="#fff8e6" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="2 16" opacity=".9"/>`);
   // lối đi phát sáng
   pos.forEach(p => s += `<path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#fff3c4" stroke-opacity=".25" stroke-width="30" stroke-linecap="round"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#3a2a8a" stroke-opacity=".25" stroke-width="18" stroke-linecap="round" transform="translate(0 3)"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="url(#ipath)" stroke-width="16" stroke-linecap="round"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 14" stroke-linecap="round" opacity=".9"/>`);
   // đài sen pha lê ở giữa (Tháp Sao)
@@ -550,7 +623,7 @@ function islandSVG() {
   lotus += `<g transform="translate(${cx - 86} ${cy - 54}) scale(.34)">${window.CHIBI.mi('happy')}</g>`;
   lotus += `<rect x="${cx - 70}" y="${cy + 25}" width="140" height="30" rx="15" fill="#3a2a8a" opacity=".35"/><rect x="${cx - 70}" y="${cy + 22}" width="140" height="30" rx="15" fill="#fffdfb"/><text x="${cx}" y="${cy + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="15" fill="#2b1450">✦ Tháp Sao MIRAE</text>`;
   const center = `<g id="isMi" style="cursor:pointer">${lotus}</g>`;
-  const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }]).sort((a, b) => a.y - b.y);
+  const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }], PLACES.map(p => ({ y: p.y, html: placeSVG(p, day) }))).sort((a, b) => a.y - b.y);
   s += items.map(i => i.html).join('');
   s += `</svg>`;
   return s;
@@ -558,7 +631,7 @@ function islandSVG() {
 
 function plotSVG(p, now) {
   const g = p.g, t = TS[g.sbd], hue = t.hue, cond = condition(g, now), { st } = stageOf(g.total);
-  const x = p.x, y = p.y, k = .38;
+  const x = p.x, y = p.y, k = .33;
   let s = `<g class="plot" data-s="${g.sbd}" tabindex="0" role="button" aria-label="Vào vườn của ${esc(t.name)}">`;
   s += `<ellipse class="hl" cx="${x}" cy="${y}" rx="90" ry="54" fill="none" stroke="#f3d48a" stroke-width="4"/>`;
   s += `<ellipse cx="${x}" cy="${y + 16}" rx="84" ry="46" fill="#2a1a6a" opacity=".3"/><path d="M${x - 78} ${y} A78 44 0 0 0 ${x + 78} ${y} L${x + 78} ${y + 12} A78 44 0 0 1 ${x - 78} ${y + 12}Z" fill="${hsl(hue, 45, 58)}"/><path d="M${x - 78} ${y} A78 44 0 0 0 ${x + 78} ${y} L${x + 78} ${y + 12} A78 44 0 0 1 ${x - 78} ${y + 12}Z" fill="url(#iside2)"/>`;
@@ -577,25 +650,24 @@ function statusTag(g, now, cond, st) {
   const recent = Math.max(g.lastW || 0, g.lastF || 0, g.lastB || 0);
   let t = null;
   if (recent && now - recent < 30 * MIN) t = ['💌 Vừa nhận lời chúc', '#ffe6f2', '#b0287a'];
-  else if (st === 4) t = ['⭐ Đang kết quả', '#fff1c9', '#8a5a00'];
-  else if (st === 0) t = ['🌰 Chờ lời chúc', '#f1e8ff', '#5a3a9a'];
+  else if (!g.total) t = ['🌟 Chờ lời chúc', '#f1e8ff', '#5a3a9a'];
   if (!t) return null;
   return { t: t[0], bg: t[1], fg: t[2], w: t[0].length * 7.2 + 22 };
 }
 /* ---------- chuyển động trên đảo: nhân vật đi dạo, pháo hoa, camera ---------- */
 const WALK_LINES = ['Đi đọc lời chúc nè! 💌', 'Ghé Tháp Sao chơi~', 'Mi ơi, chào cậu!', 'Hôm nay vui ghê ✨', 'Sang vườn bạn chơi!', 'Cây mình lớn nhanh lắm!', 'Ai ghé vườn mình hông?', 'Đi hái quả sao nè ⭐'];
 const WK = {}; let isoRAF = 0, camVB = null, camAnim = null, tourT = 0, fwNext = 0, FW = [], TAGS = [], camDirty = true;
-const CAM_FULL = [0, 150, 800, 710];
+const CAM_FULL = [0, 50, 1000, 1040];
 function islandKey() { const now = S.now + (Date.now() - S._recv); return period(now) + '|' + S.gardens.map(g => { const c = condition(g, now); return [g.sbd, g.total, (g.hang || []).length, c.fed, JSON.stringify(g.equip || '')].join(','); }).join(';'); }
 /* Lớp HTML cho nhân vật & nhãn: trình duyệt chỉ dịch chuyển (GPU), không phải vẽ lại cả đảo */
 function islandLayersHTML() {
-  const now = S.now + (Date.now() - S._recv), cx = 400, cy = 480;
+  const now = S.now + (Date.now() - S._recv);
   const gs = S.gardens.filter(g => TS[g.sbd]);
   let h = '<div class="isl-walk">';
   gs.forEach((g, i) => {
-    const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length, x = cx + Math.cos(a) * 282, y = cy + 4 + Math.sin(a) * 176;
+    const { x, y } = gardenPos(i, gs.length);
     const cond = condition(g, now), { st } = stageOf(g.total), tg = statusTag(g, now, cond, st);
-    if (tg) h += `<div class="itag" data-x="${(x + 22).toFixed(1)}" data-y="${(y - 122 - st * 14).toFixed(1)}"><span style="background:${tg.bg};color:${tg.fg};animation-delay:-${(i * .4).toFixed(1)}s">${tg.t}</span></div>`;
+    if (tg) h += `<div class="itag" data-x="${(x + 22).toFixed(1)}" data-y="${(y - 150).toFixed(1)}"><span style="background:${tg.bg};color:${tg.fg};animation-delay:-${(i * .4).toFixed(1)}s">${tg.t}</span></div>`;
     const [ex] = moodOf(g, now);
     h += `<div class="wkr" data-s="${g.sbd}" data-x="${(x - 38).toFixed(1)}" data-y="${(y + 12).toFixed(1)}"><div class="wkb"><svg class="wks" viewBox="-80 -235 160 245">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd, equipOf(g))}</svg></div><div class="wbub"></div></div>`;
   });
@@ -609,12 +681,29 @@ function sprite(c) {
   g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(.25, `rgba(${c},.8)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
   return SPR[c] = cv;
 }
+/* ban ngày: mây trôi + tia nắng xoay; mọi lúc: lấp lánh (ảnh mẫu vẽ sẵn, rất nhẹ) */
+let CSPR = null, RSPR = null, GLSPR = null;
+function cloudSprite() { if (CSPR) return CSPR; const c = document.createElement('canvas'); c.width = 180; c.height = 80; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.95)'; [[50, 50, 26], [82, 38, 32], [118, 46, 26], [140, 56, 18], [30, 60, 16]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 6.3); x.fill(); }); x.fillRect(30, 50, 115, 24); x.fillStyle = 'rgba(210,225,255,.55)'; x.fillRect(30, 66, 115, 8); return CSPR = c; }
+function raySprite() { if (RSPR) return RSPR; const c = document.createElement('canvas'); c.width = c.height = 360; const x = c.getContext('2d'), g = x.createRadialGradient(180, 180, 10, 180, 180, 180); g.addColorStop(0, 'rgba(255,248,200,.9)'); g.addColorStop(1, 'rgba(255,248,200,0)'); x.fillStyle = g; x.translate(180, 180); for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(-14, -180); x.lineTo(14, -180); x.closePath(); x.fill(); } return RSPR = c; }
+function glintSprite() { if (GLSPR) return GLSPR; const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.translate(20, 20); x.beginPath(); for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.moveTo(0, 0); x.quadraticCurveTo(2, -2, 0, -19); x.quadraticCurveTo(-2, -2, 0, 0); } x.fill(); const g = x.createRadialGradient(0, 0, 0, 0, 0, 8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-8, -8, 16, 16); return GLSPR = c; }
+function skyFx(x, w, h, now, dt, st, sun, cy0, ra) {
+  const t = now / 1000, pd = period(S ? S.now + (Date.now() - S._recv) : Date.now()), day = pd === 'day' || pd === 'dawn';
+  if (day) {
+    const rs = Math.min(w, h) * .55; x.save(); x.globalAlpha = (ra || .28) + .06 * Math.sin(t * .8); x.translate(w * sun[0], h * sun[1]); x.rotate(t * .06); x.drawImage(raySprite(), -rs, -rs, rs * 2, rs * 2); x.restore();
+    if (!st.cl) st.cl = Array.from({ length: 4 }, (_, i) => ({ x: Math.random() * w, y: h * ((cy0 || .06) + i * (cy0 ? .025 : .07) + Math.random() * .03), s: .45 + Math.random() * .5, v: 6 + Math.random() * 10 }));
+    for (const c of st.cl) { c.x += c.v * dt; const cw = 180 * c.s * Math.max(.6, w / 900); if (c.x > w + 20) c.x = -cw - 20; x.globalAlpha = .55 + c.s * .3; x.drawImage(cloudSprite(), c.x, c.y, cw, cw * .44); }
+  }
+  // lấp lánh: ngôi sao 4 cánh loé lên rồi tắt
+  st.gl = st.gl || []; if (now > (st.nextGl || 0)) { st.nextGl = now + (day ? 260 : 160) + Math.random() * 220; st.gl.push({ x: w * (.1 + Math.random() * .8), y: h * (.15 + Math.random() * .7), t0: now, z: 8 + Math.random() * 12 }); }
+  st.gl = st.gl.filter(g => { const q = (now - g.t0) / 900; if (q >= 1) return false; const a = Math.sin(q * Math.PI); x.globalAlpha = a * (day ? .8 : 1); const z = g.z * (.5 + a * .7); x.drawImage(glintSprite(), g.x - z / 2, g.y - z / 2, z, z); return true; });
+  x.globalAlpha = 1;
+}
 function mote(w, h, any) { return { x: Math.random() * w, y: any ? Math.random() * h : h + 10, r: .8 + Math.random() * 2.2, vy: 8 + Math.random() * 22, ph: Math.random() * 6.3, sp: 1 + Math.random() * 2, c: ['255,243,176', '255,214,240', '207,232,255', '231,200,255'][Math.floor(Math.random() * 4)], k: Math.random() < .2 }; }
 function islFxInit() {
   const isl = $('island'); if (!isl) return;
   let c = isl.querySelector('.isl-fx');
   if (!c) { c = document.createElement('canvas'); c.className = 'isl-fx'; isl.insertBefore(c, $('popcard')); }
-  const r = isl.getBoundingClientRect(), d = Math.min(1.25, devicePixelRatio || 1);
+  const r = isl.getBoundingClientRect(), d = Math.min(1, devicePixelRatio || 1);
   isl.style.setProperty('--k', (r.width / 800).toFixed(4));
   if (!IFX || IFX.w !== r.width || IFX.h !== r.height) {
     c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
@@ -627,6 +716,7 @@ function islFxInit() {
 function starPath(x, p, r) { x.beginPath(); x.moveTo(p.x, p.y - r); x.quadraticCurveTo(p.x, p.y, p.x + r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y + r); x.quadraticCurveTo(p.x, p.y, p.x - r, p.y); x.quadraticCurveTo(p.x, p.y, p.x, p.y - r); x.fill(); }
 function islFx(now, dt) {
   if (!IFX) return; const { x, w, h } = IFX; x.clearRect(0, 0, w, h);
+  skyFx(x, w, h, now, dt, IFX, [.9, .06], .01, .16);
   const night = period(S ? S.now + (Date.now() - S._recv) : Date.now()) !== 'day', t = now / 1000;
   for (const p of IFX.p) {
     p.y -= p.vy * dt; p.x += Math.sin(t * p.sp + p.ph) * .25;
@@ -638,8 +728,9 @@ function islFx(now, dt) {
   }
   if (night && now > IFX.nextSh) { IFX.nextSh = now + 3500 + Math.random() * 5000; IFX.sh.push({ x: w * (.3 + Math.random() * .7), y: h * Math.random() * .3, t0: now }); }
   IFX.sh = IFX.sh.filter(s => { const k = (now - s.t0) / 900; if (k > 1) return false; const sx = s.x - k * 220, sy = s.y + k * 110; x.globalAlpha = 1 - k; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 50, sy - 25); x.stroke(); x.globalAlpha = (1 - k) * .4; x.beginPath(); x.moveTo(sx + 50, sy - 25); x.lineTo(sx + 90, sy - 45); x.stroke(); return true; });
-  // pháo hoa (toạ độ đảo → toạ độ màn hình)
+  // pháo hoa, tim (toạ độ đảo → toạ độ màn hình)
   const C = camVB || CAM_FULL, k = w / C[2];
+  HEARTS = HEARTS.filter(hh => { const q = (now - hh.t0 - hh.d) / 1600; if (q >= 1) return false; if (q < 0) return true; const X = (hh.x + hh.vx * q - C[0]) * k, Y = (hh.y - q * 70 - C[1]) * k, z = (14 + q * 6) * Math.max(.6, k); x.globalAlpha = q < .2 ? q * 5 : 1 - (q - .2) / .8; x.drawImage(heartSprite(), X - z / 2, Y - z / 2, z, z); return true; });
   FW = FW.filter(f => { const q = (now - f.t0) / 1400; if (q >= 1) return false; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, r = 10 + q * 70, X = (f.x + Math.cos(a) * r - C[0]) * k, Y = (f.y + Math.sin(a) * r + q * q * 30 - C[1]) * k, s = (i % 2 ? 9 : 6) * Math.max(.6, k); x.globalAlpha = 1 - q; x.drawImage(sprite(i % 3 ? f.c : '255,255,255'), X - s / 2, Y - s / 2, s, s); } return true; });
   x.globalAlpha = 1;
 }
@@ -678,9 +769,11 @@ function isoLoop(now) {
     const w = WK[sb]; if (!w.el || !w.el.isConnected) return;
     const el = now - w.t0; let moved = camDirty;
     if (w.st === 'home' && el > w.wait && !w.hold) {
-      const other = ids[(ids.indexOf(sb) + (Math.random() < .5 ? 1 : ids.length - 1)) % ids.length];
-      const toTower = Math.random() < .55 || !WK[other], a = Math.random() * 6.283;
-      w.toTower = toTower; w.tx = toTower ? 400 - 38 + Math.cos(a) * 70 : WK[other].hx + 50; w.ty = toTower ? 480 + 12 + Math.abs(Math.sin(a)) * 30 + 8 : WK[other].hy - 6;
+      const other = ids[(ids.indexOf(sb) + (Math.random() < .5 ? 1 : ids.length - 1)) % ids.length], r = Math.random();
+      w.toTower = false; w.place = null;
+      if (r < .55) { const pl = PLACES[Math.floor(Math.random() * PLACES.length)], taken = ids.filter(o => o !== sb && WK[o].place === pl.id).map(o => WK[o].spot); let si = pl.spots.findIndex((_, j) => taken.indexOf(j) < 0); if (si < 0) si = 0; const sp = pl.spots[si]; w.place = pl.id; w.spot = si; w.tx = pl.x - 38 + sp[0]; w.ty = pl.y + 12 + sp[1]; }
+      else if (r < .8 || !WK[other]) { const a = Math.random() * 6.283; w.toTower = true; w.tx = IW.cx - 38 + Math.cos(a) * 80; w.ty = IW.cy + 20 + Math.abs(Math.sin(a)) * 30 + 8; }
+      else { w.tx = WK[other].hx + 50; w.ty = WK[other].hy - 6; }
       w.sx = w.x; w.sy = w.y; w.st = 'go'; w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
       updWS(sb); say(w, Math.random() < .6 ? WALK_LINES[Math.floor(Math.random() * WALK_LINES.length)] : '');
     } else if (w.st === 'go' || w.st === 'back') {
@@ -689,9 +782,9 @@ function isoLoop(now) {
       const flip = w.tx < w.sx ? 1 : 0;
       if (flip !== w.flip) { w.flip = flip; w.s.style.transform = flip ? 'scaleX(-1)' : ''; }
       if (!w.walk) { w.walk = 1; w.k.classList.add('walking'); }
-      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = 1800 + Math.random() * 2500; } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; if (w.flip) { w.flip = 0; w.s.style.transform = ''; } } w.walk = 0; w.k.classList.remove('walking'); updWS(sb); }
+      if (p >= 1) { if (w.st === 'go') { w.st = 'stay'; w.t0 = now; w.wait = (w.place ? 4500 : 1800) + Math.random() * 3000; arrive(sb, w, now); } else { w.st = 'home'; w.t0 = now; w.wait = 5000 + Math.random() * 9000; if (w.flip) { w.flip = 0; w.s.style.transform = ''; } } w.walk = 0; w.k.classList.remove('walking'); updWS(sb); }
     } else if (w.st === 'stay' && el > w.wait) {
-      w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; setTimeout(() => updWS(sb)); w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
+      w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.place = null; setTimeout(() => updWS(sb)); w.t0 = now; w.dur = Math.hypot(w.tx - w.sx, w.ty - w.sy) / 55 * 1000;
     }
     if (moved) place(w.el, w.x, w.y, C, k, sc);
     if (w.sayUntil && now > w.sayUntil) { w.b.classList.remove('on'); w.sayUntil = 0; }
@@ -699,10 +792,25 @@ function isoLoop(now) {
   if (camDirty) TAGS.forEach(t => place(t.e, t.x, t.y, C, k, sc));
   camDirty = false;
   const pd = period(S ? S.now + (Date.now() - S._recv) : Date.now());
-  if (now > fwNext) { fwNext = now + (pd === 'day' ? 6000 : 2400) + Math.random() * 3000; firework(260 + Math.random() * 280, 190 + Math.random() * 90); }
+  if (now > fwNext) { fwNext = now + (pd === 'day' ? 6000 : 2400) + Math.random() * 3000; firework(330 + Math.random() * 340, 160 + Math.random() * 90); }
   isoLoop._fx = (isoLoop._fx || 0) + dtI; if ((isoLoop._n = (isoLoop._n || 0) + 1) % 2 === 0) { islFx(now, isoLoop._fx); isoLoop._fx = 0; }
   isoRAF = requestAnimationFrame(isoLoop);
 }
+/* tới khu vui chơi: nói câu riêng của khu, gặp bạn thì trò chuyện + thả tim */
+function arrive(sb, w, now) {
+  const pl = w.place && PLACES.find(p => p.id === w.place);
+  if (!pl) return;
+  const mates = Object.keys(WK).filter(o => o !== sb && WK[o].place === pl.id && WK[o].st === 'stay');
+  if (mates.length) {
+    const m = WK[mates[0]]; say(w, pick(PAIR_LINES)); setTimeout(() => say(m, pick(PAIR_LINES)), 900);
+    heartsAt(w.x + 38, w.y - 70); setTimeout(() => heartsAt(m.x + 38, m.y - 70), 900);
+    m.wait = Math.max(m.wait, now - m.t0 + 3500);
+  } else if (Math.random() < .8) say(w, pick(pl.lines));
+}
+let HEARTS = [];
+function heartsAt(x, y, n) { const t0 = performance.now(); for (let i = 0; i < (n || 5); i++) HEARTS.push({ x: x + (Math.random() - .5) * 30, y, vx: (Math.random() - .5) * 18, d: i * 90, t0, c: ['255,143,192', '255,214,240', '255,231,163'][i % 3] }); }
+let HSPR = null;
+function heartSprite() { if (HSPR) return HSPR; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#ff8fc0'; x.beginPath(); x.moveTo(16, 28); x.bezierCurveTo(-6, 14, 4, -2, 16, 9); x.bezierCurveTo(28, -2, 38, 14, 16, 28); x.fill(); x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.arc(10, 10, 3, 0, 6.3); x.fill(); return HSPR = c; }
 function updWS(sb) { const e = document.querySelector(`.ws[data-s="${sb}"]`); if (e) e.textContent = walkStatus(sb); }
 function say(w, text) { if (!text || !w.b) return; w.b.textContent = text; w.b.classList.add('on'); w.sayUntil = performance.now() + 2600; }
 function firework(x, y) { const cols = ['255,231,163', '255,159,196', '142,232,245', '199,155,255']; FW.push({ x, y, c: cols[Math.floor(Math.random() * cols.length)], t0: performance.now() }); }
@@ -716,6 +824,7 @@ function camTo(b, d, cb) {
 let tourIdx = 0;
 function tourStep() {
   const ids = Object.keys(WK); if (!ids.length) return;
+  if (tourIdx % 3 === 2) { const pl = PLACES[Math.floor(tourIdx / 3) % PLACES.length]; tourIdx++; camTo([pl.x - 210, pl.y - 230, 420, 372], 1600, () => { tourT = performance.now() + 2400; }); tourT = 0; return; }
   const w = WK[ids[tourIdx % ids.length]]; tourIdx++;
   camTo([w.hx + 38 - 190, w.hy - 168, 380, 337], 1600, () => { tourT = performance.now() + 2200; });
   tourT = 0;
@@ -738,20 +847,26 @@ function setStatus() {
 function meBar() {
   const b = $('meBox'); if (!b) return;
   let h = '';
-  if (tsInfo) h += `<div class="meline">🌟 Thí sinh <b>${esc(tsInfo.name)}</b></div>`;
-  if (me) h += `<div class="meline">👋 Chào <b>${esc(me.name)}</b> · <button class="btnlink" id="chgMe">đổi người chơi</button></div>`;
-  else h += `<div class="meline">Chọn một khu vườn rồi bấm ✍️ Viết lời chúc – lần đầu chỉ cần nhập mã sinh viên.</div>`;
-  if (left != null) h += `<div class="meline">💌 Còn <b>${left}</b>/${limit} lời chúc hôm nay${left === 0 ? ' · hẹn bạn ngày mai' : ''}</div>`;
-  else h += `<div class="meline">💌 Mỗi ngày bạn được gửi ${(S && S.limits && S.limits.audience) || 10} lời chúc</div>`;
+  if (me) {
+    h += `<div class="who"><div class="wav">🏡</div><div class="wtx"><div class="wl">Cư dân MIRAE</div><div class="wn">${esc(me.name)}</div></div><button class="btnlink" id="outMe">Đăng xuất</button></div>`;
+    h += left != null ? `<div class="meline">💌 Còn <b>${left}</b>/${limit} lời chúc hôm nay${left === 0 ? ' · hẹn bạn ngày mai' : ''}</div>` : `<div class="meline">💌 Mỗi ngày bạn gửi được ${(S && S.limits && S.limits.audience) || 10} lời chúc</div>`;
+  } else h += `<div class="meline">Trở thành cư dân MIRAE để gửi lời chúc tới các thí sinh – mỗi ngày ${(S && S.limits && S.limits.audience) || 10} lời chúc.</div><button class="btn sm" id="joinMe" style="width:100%;margin-top:8px">🏡 Trở thành cư dân</button>`;
   b.innerHTML = h;
-  const c = $('chgMe'); if (c) c.onclick = () => openJoin();
+  const t = $('tsCard');
+  if (t) {
+    t.innerHTML = tsInfo ? `<div class="who"><div class="wav">🌟</div><div class="wtx"><div class="wl">Thí sinh</div><div class="wn">${esc(tsInfo.name)}</div></div><button class="btnlink" id="outTS">Đăng xuất</button></div><button class="btn sm ghost" id="goMine" style="width:100%;margin-top:8px">Vào vườn của tôi →</button>`
+      : `<div class="meline">Thí sinh đăng nhập bằng mã vườn BTC gửi để đọc lời chúc riêng tư, trang trí vườn và tạo dáng nhân vật.</div><button class="btn sm ghost" id="tsIn" style="width:100%;margin-top:8px">🌟 Đăng nhập thí sinh</button>`;
+  }
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on('outMe', logoutMe); on('joinMe', () => openJoin()); on('outTS', () => { logoutTS(); toast('Đã đăng xuất thí sinh'); }); on('tsIn', openTS); on('goMine', () => tsInfo && go(tsInfo.sbd));
   if ($('totalTxt') && S) $('totalTxt').textContent = `${S.totalAll.toLocaleString('vi-VN')} lời chúc`;
 }
+function logoutMe() { me = null; left = null; limit = null; save('vs_me', null); meBar(); if (route) renderGarden(true); toast('Đã đăng xuất cư dân'); }
 function avatarSVG(g) { return `<svg viewBox="-56 -196 112 112">${window.CHIBI.chibi(g.sbd, 'happy', 'idle', 'A' + g.sbd, equipOf(g))}</svg>`; }
 function walkStatus(sb) {
   const w = WK[sb]; if (!w) return 'Đang ở vườn';
-  if (w.st === 'go') return w.toTower ? 'Đang đi tới Tháp Sao' : 'Đang sang vườn bạn';
-  if (w.st === 'stay') return w.toTower ? 'Đang chơi ở Tháp Sao' : 'Đang thăm vườn bạn';
+  if (w.st === 'go') { const pl = w.place && PLACES.find(p => p.id === w.place); return pl ? 'Đang tới ' + pl.name.replace(/^\S+\s/, '') : w.toTower ? 'Đang đi tới Tháp Sao' : 'Đang sang vườn bạn'; }
+  if (w.st === 'stay') { const pl = w.place && PLACES.find(p => p.id === w.place); return pl ? 'Đang ở ' + pl.name.replace(/^\S+\s/, '') : w.toTower ? 'Đang chơi ở Tháp Sao' : 'Đang thăm vườn bạn'; }
   if (w.st === 'back') return 'Đang về vườn';
   return 'Đang ở vườn';
 }
@@ -764,7 +879,7 @@ function renderMembers() {
 function renderSide() {
   if (!S) return;
   const gs = S.gardens.filter(g => TS[g.sbd]);
-  $('progress').innerHTML = gs.map(g => { const mx = Math.max(1, ...gs.map(q => q.total)); const pct = Math.round(g.total / mx * 100); return `<div class="prog"><span class="pn">${esc(shortName(TS[g.sbd].name))}</span><span class="pbar"><i style="width:${pct}%;background:${hsl(TS[g.sbd].hue, 85, 72)}"></i></span><span class="pv">💌 ${g.total}</span></div>`; }).join('');
+  if ($('progress')) $('progress').innerHTML = gs.map(g => { const mx = Math.max(1, ...gs.map(q => q.total)); const pct = Math.round(g.total / mx * 100); return `<div class="prog"><span class="pn">${esc(shortName(TS[g.sbd].name))}</span><span class="pbar"><i style="width:${pct}%;background:${hsl(TS[g.sbd].hue, 85, 72)}"></i></span><span class="pv">💌 ${g.total}</span></div>`; }).join('');
   const f = S.feed || [];
   $('feed').innerHTML = f.length ? `<div class="feed">${f.slice(0, 7).map(x => { const t = TS[x.sbd], nm = t ? esc(shortName(t.name)) : x.sbd, pv = x.acts === 'priv'; if (x.acts !== 'pub' && !pv) return `<div class="fi"><span>🌱</span><span><b>${esc(x.who)}</b> ghé vườn ${nm}</span><span class="tm">${ago(x.t)}</span></div>`; return `<div class="fi"><span>${pv ? '🔒' : '💌'}</span><span>${pv ? 'Một người giấu tên gửi lời chúc riêng cho' : `<b>${esc(x.who)}</b> gửi lời chúc cho`} ${nm}</span><span class="tm">${ago(x.t)}</span></div>`; }).join('')}</div>` : '<div class="meline" style="color:#8a80a8">Chưa có hoạt động nào – gửi lời chúc đầu tiên nhé! 💌</div>';
   meBar();
@@ -777,10 +892,11 @@ function focusGarden(sb) {
   Object.values(WK).forEach(x => x.hold = false);
   if (w) { w.hold = true; if (w.st !== 'home') { w.sx = w.x; w.sy = w.y; w.tx = w.hx; w.ty = w.hy; w.st = 'back'; w.t0 = performance.now(); w.dur = Math.max(400, Math.hypot(w.tx - w.sx, w.ty - w.sy) / 120 * 1000); } camTo([w.hx + 38 - 240, w.hy - 220, 480, 426], 700); setTimeout(() => say(w, pick(LINES.hi)), 400); }
   const { st, p, hi } = stageOf(g.total), t = TS[sb];
-  $('popcard').innerHTML = `<div class="pt">${esc(t.name)}</div><div class="ps">SBD ${sb} · Lớp ${t.lop} · ⭐ ${g.coins || 0} xu</div><div class="pb"><i style="width:${hi ? Math.round(p * 100) : 100}%"></i></div><div class="ps">💌 ${g.total} lời chúc treo trên Cây Sao${g.msg ? ' · 💌 ' + esc(g.msg.slice(0, 50)) : ''}</div><div class="row2"><button class="cl">Đóng</button><button class="go">Vào vườn gửi lời chúc →</button></div>`;
+  $('popcard').innerHTML = `<div class="pt">${esc(t.name)}</div><div class="ps">SBD ${sb} · Lớp ${t.lop} · ⭐ ${g.coins || 0} xu</div><div class="pb"><i style="width:${hi ? Math.round(p * 100) : 100}%"></i></div><div class="ps">💌 ${g.total} lời chúc treo trên Cây Sao${g.msg ? ' · 💌 ' + esc(g.msg.slice(0, 50)) : ''}</div><div class="row2"><button class="cl">Đóng</button><button class="wv">👋 Vẫy chào</button><button class="go">Vào vườn gửi lời chúc →</button></div>`;
   $('popcard').classList.add('on');
   $('popcard').querySelector('.go').onclick = () => { camTo([w ? w.hx + 38 - 130 : 270, w ? w.hy - 120 : 360, 260, 234], 450, () => { go(sb); camVB = null; }); };
   $('popcard').querySelector('.cl').onclick = unfocus;
+  $('popcard').querySelector('.wv').onclick = () => { if (!w) return; window.SOUND && SOUND.play('pop'); say(w, pick(['Chào cậu nha! 👋', 'Hihi, cảm ơn đã ghé thăm 💕', 'Nhớ gửi lời chúc cho mình nhé! 💌', 'Hôm nay vui ghê ✨', 'Yêu cậu 3000! 🥰'])); heartsAt(w.x + 38, w.y - 80, 7); w.k.classList.remove('jump'); void w.k.offsetWidth; w.k.classList.add('jump'); };
   renderMembers();
 }
 function unfocus() { Object.values(WK).forEach(x => x.hold = false); focusS = ''; $('popcard').classList.remove('on'); camMode('full'); renderMembers(); }
@@ -814,7 +930,7 @@ function renderGarden(keepScene) {
   $('gMsg').innerHTML = g.msg ? `<div class="msg">${esc(g.msg)}</div>` : '';
   const mine = tsInfo && tsInfo.sbd === g.sbd;
   $('tsBox').style.display = mine ? 'block' : 'none';
-  $('tsLink').style.display = tsInfo ? 'none' : 'inline';
+  $('tsLink').textContent = tsInfo ? `Đăng xuất thí sinh (${tsInfo.name})` : 'Bạn là thí sinh? Đăng nhập khu vườn';
   if (mine && document.activeElement !== $('tsMsg')) $('tsMsg').value = tsInfo.msg != null ? tsInfo.msg : (g.msg || '');
   $('gCoins').innerHTML = `⭐ Xu của vườn: <b>${g.coins || 0}</b>`;
 }
@@ -827,7 +943,7 @@ function gardenFx() {
   sc.appendChild(GFX.c);
   const r = sc.getBoundingClientRect(), d = Math.min(1.5, devicePixelRatio || 1);
   if (GFX.w !== r.width) { GFX.w = r.width; GFX.h = r.height; GFX.c.width = r.width * d; GFX.c.height = r.height * d; GFX.x.setTransform(d, 0, 0, d, 0, 0); GFX.p = Array.from({ length: 26 }, () => mote(r.width, r.height, true)); }
-  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; if (now - (GFX.t || 0) < 30) { GFX.raf = requestAnimationFrame(loop); return; } const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h);
+  if (!GFX.raf) { const loop = now => { GFX.raf = 0; if (!route || document.hidden || document.body.classList.contains('paused')) return; if (now - (GFX.t || 0) < 30) { GFX.raf = requestAnimationFrame(loop); return; } const dt = Math.min(.05, (now - (GFX.t || now)) / 1000); GFX.t = now; const { x, w, h } = GFX; x.clearRect(0, 0, w, h); skyFx(x, w, h, now, dt, GFX, [.86, .16]);
     for (const p of GFX.p) { p.y -= p.vy * dt * .7; p.x += Math.sin(now / 1000 * p.sp + p.ph) * .3; if (p.y < -10) Object.assign(p, mote(w, h, false)); const a = .3 + .7 * Math.pow(Math.max(0, Math.sin(now / 1000 * p.sp * 1.6 + p.ph)), 2); x.globalAlpha = a; if (p.k) { x.fillStyle = `rgb(${p.c})`; starPath(x, p, p.r * 2.4); } else { const z = p.r * 8; x.drawImage(sprite(p.c), p.x - z / 2, p.y - z / 2, z, z); } } x.globalAlpha = 1;
     GFX.raf = requestAnimationFrame(loop); }; GFX.raf = requestAnimationFrame(loop); }
 }
@@ -835,11 +951,61 @@ function gardenFx() {
 /* ---------- cửa hàng & tủ đồ ---------- */
 let shopTab = 'decor', shopPrevEq = null, shopSel = '';
 function tsPreview() { return shopPrevEq && $('mShop').classList.contains('on') ? { equip: shopPrevEq } : null; }
-function cloneEq(g) { const e = equipOf(g); return { decor: Object.assign({}, e.decor), outfit: e.outfit, head: e.head, hand: e.hand, back: e.back }; }
+function cloneEq(g) { const e = equipOf(g); return { decor: Object.assign({}, e.decor), outfit: e.outfit, head: e.head, hand: e.hand, back: e.back, pos: JSON.parse(JSON.stringify(e.pos || {})), look: Object.assign({}, e.look) }; }
 function isOn(eq, it) { return it.kind === 'decor' ? eq.decor[it.slot] === it.id : eq[it.slot] === it.id; }
 function setOn(eq, it, on) {
   if (it.kind === 'decor') { if (on) eq.decor[it.slot] = it.id; else eq.decor[it.slot] = ''; }
   else eq[it.slot] = on ? it.id : (it.slot === 'outfit' ? 'uniform' : '');
+}
+/* sắp xếp vị trí đồ trang trí: kéo thả trên khung xem trước */
+function renderArrange(g) {
+  const DE = shopPrevEq.decor, list = Object.keys(DE).filter(k => DE[k] && window.SHOP.by[DE[k]]);
+  $('shopList').innerHTML = `<div class="arrhint">🖐️ Kéo các món đồ trong khung phía trên để đổi vị trí. Xong bấm <b>Lưu vị trí</b>.</div><div class="arrlist">${list.map(k => `<span class="arrchip">${window.SHOP.by[DE[k]].ic} ${esc(window.SHOP.by[DE[k]].name)}</span>`).join('')}</div><div class="row"><button class="btn ghost" id="arrReset">Đặt lại như cũ</button><button class="btn" id="arrSave">💾 Lưu vị trí</button></div>`;
+  $('arrReset').onclick = () => { shopPrevEq.pos = {}; renderShop(); };
+  $('arrSave').onclick = async () => {
+    const r = await api({ action: 'equip', code: tsCode, equip: shopPrevEq }, true);
+    if (!r.ok) return toast('Chưa lưu được, thử lại nhé');
+    g.equip = r.equip || shopPrevEq; window.SOUND && SOUND.play('buy'); toast('Đã lưu vị trí đồ trang trí ✨'); renderGarden();
+  };
+  const svg = $('shopPrev').querySelector('svg'); if (!svg) return;
+  let drag = null;
+  svg.style.touchAction = 'none';
+  svg.addEventListener('pointerdown', e => {
+    const gEl = e.target.closest('[data-slot]'); if (!gEl) return;
+    const k = gEl.dataset.slot, m = svg.getScreenCTM().inverse(), p0 = new DOMPoint(e.clientX, e.clientY).matrixTransform(m), o = (shopPrevEq.pos[k] || [0, 0]).slice();
+    drag = { k, m, p0, o, els: svg.querySelectorAll(`[data-slot="${k}"]`) }; svg.setPointerCapture(e.pointerId); drag.els.forEach(el => el.classList.add('dragging')); e.preventDefault();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(drag.m);
+    const dx = Math.max(-140, Math.min(140, drag.o[0] + p.x - drag.p0.x)), dy = Math.max(-90, Math.min(90, drag.o[1] + p.y - drag.p0.y));
+    shopPrevEq.pos[drag.k] = [Math.round(dx), Math.round(dy)];
+    drag.els.forEach(el => el.setAttribute('transform', `translate(${Math.round(dx)} ${Math.round(dy)})`));
+  });
+  const end = () => { if (drag) { drag.els.forEach(el => el.classList.remove('dragging')); drag = null; window.SOUND && SOUND.play('pop'); } };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+}
+/* tạo dáng nhân vật: da, tóc, mái, màu tóc, biểu cảm, trang phục miễn phí */
+const LOOK_OPTS = {
+  skin: { t: 'Màu da' }, hair: { t: 'Kiểu tóc', n: ['Dài thẳng', 'Xoăn sóng', 'Búi tròn', 'Buộc lệch', 'Ngắn bob', 'Hai bím', 'Đuôi ngựa'] },
+  bang: { t: 'Tóc mái', n: ['Mái thưa', 'Mái giữa', 'Mái lệch', 'Mái dày'] }, hc: { t: 'Màu tóc' },
+  ex: { t: 'Biểu cảm', v: ['happy', 'normal', 'wink', 'star', 'shy', 'determined', 'sleepy'], n: ['Cười tươi', 'Dịu dàng', 'Nháy mắt', 'Mắt sao', 'Ngại ngùng', 'Quyết tâm', 'Buồn ngủ'] },
+};
+let lookEq = null;
+function openLook() {
+  const g = gardenOf(tsInfo && tsInfo.sbd); if (!g) return;
+  lookEq = cloneEq(g); renderLook(); $('mLook').classList.add('on');
+}
+function renderLook() {
+  const g = gardenOf(tsInfo.sbd), L = lookEq.look, C = window.CHIBI, cur = (k, i) => (L[k] != null ? L[k] : -1) === i;
+  $('lookPrev').innerHTML = `<svg viewBox="-80 -235 160 245">${C.chibi(g.sbd, L.ex || 'happy', 'wave', 'LK', lookEq)}</svg>`;
+  let h = `<div class="lrow"><b>${LOOK_OPTS.skin.t}</b><div class="lops">${C.SKINS.map((c, i) => `<button class="ldot${cur('skin', i) || (L.skin == null && !i) ? ' on' : ''}" data-k="skin" data-v="${i}" style="background:${c[0]}"></button>`).join('')}</div></div>`;
+  h += `<div class="lrow"><b>${LOOK_OPTS.hair.t}</b><div class="lops">${LOOK_OPTS.hair.n.map((n, i) => `<button class="lbt${cur('hair', i) ? ' on' : ''}" data-k="hair" data-v="${i}">${n}</button>`).join('')}</div></div>`;
+  h += `<div class="lrow"><b>${LOOK_OPTS.bang.t}</b><div class="lops">${LOOK_OPTS.bang.n.map((n, i) => `<button class="lbt${cur('bang', i) ? ' on' : ''}" data-k="bang" data-v="${i}">${n}</button>`).join('')}</div></div>`;
+  h += `<div class="lrow"><b>${LOOK_OPTS.hc.t}</b><div class="lops">${C.HAIRC.map((c, i) => `<button class="ldot${cur('hc', i) ? ' on' : ''}" data-k="hc" data-v="${i}" style="background:${c}"></button>`).join('')}</div></div>`;
+  h += `<div class="lrow"><b>${LOOK_OPTS.ex.t}</b><div class="lops">${LOOK_OPTS.ex.v.map((v, i) => `<button class="lbt${(L.ex || 'happy') === v ? ' on' : ''}" data-k="ex" data-v="${v}">${LOOK_OPTS.ex.n[i]}</button>`).join('')}</div></div>`;
+  const free = window.SHOP.all.filter(i => i.kind === 'wear' && i.slot === 'outfit' && (i.price === 0 || (g.owned || []).indexOf(i.id) >= 0));
+  h += `<div class="lrow"><b>Trang phục có sẵn</b><div class="lops">${free.map(i => `<button class="lbt${lookEq.outfit === i.id ? ' on' : ''}" data-k="outfit" data-v="${i.id}">${i.ic} ${esc(i.name)}</button>`).join('')}</div></div>`;
+  $('lookOpts').innerHTML = h;
 }
 function openShop() {
   const g = gardenOf(tsInfo && tsInfo.sbd); if (!g) return;
@@ -850,7 +1016,11 @@ function renderShop() {
   const g = gardenOf(tsInfo.sbd); if (!g) return;
   const { st } = stageOf(g.total), owned = g.owned || [], eq = cloneEq(g);
   $('shopCoins').textContent = '⭐ ' + (g.coins || 0) + ' xu';
-  $('shopPrev').innerHTML = sceneSVG(g, { big: true, prev: true, equip: shopPrevEq, ex: 'happy' });
+  const selIt = shopSel && window.SHOP.by[shopSel];
+  const pv = shopTab === 'arrange' ? 'full' : selIt && /^sky|garland/.test(selIt.slot) ? 'top' : true;
+  $('shopPrev').classList.toggle('arr', shopTab === 'arrange');
+  $('shopPrev').innerHTML = sceneSVG(g, { big: true, prev: pv, equip: shopPrevEq, ex: 'happy' });
+  if (shopTab === 'arrange') { renderArrange(g); return; }
   const items = window.SHOP.all.filter(i => i.kind === shopTab);
   const slots = []; items.forEach(i => { if (slots.indexOf(i.slot) < 0) slots.push(i.slot); });
   $('shopList').innerHTML = slots.map(sl => `<div class="slothd">${window.SHOP.SLOT_NAME[sl]}</div><div class="items">` + items.filter(i => i.slot === sl).map(i => {
@@ -887,6 +1057,15 @@ async function shopClick(id) {
 $('shopList').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) shopClick(b.dataset.id); });
 document.querySelectorAll('#mShop .tab').forEach(t => t.onclick = () => { document.querySelectorAll('#mShop .tab').forEach(x => x.classList.toggle('on', x === t)); shopTab = t.dataset.t; renderShop(); });
 $('shopOpen').onclick = openShop;
+$('lookOpen').onclick = openLook;
+$('lookOpts').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const k = b.dataset.k, v = b.dataset.v; if (k === 'outfit') lookEq.outfit = v; else if (k === 'ex') lookEq.look.ex = v; else lookEq.look[k] = +v; window.SOUND && SOUND.play('click'); renderLook(); });
+$('lookReset').onclick = () => { lookEq.look = {}; renderLook(); };
+$('lookSave').onclick = async () => {
+  const g = gardenOf(tsInfo.sbd); $('lookSave').disabled = true;
+  const r = await api({ action: 'equip', code: tsCode, equip: lookEq }, true); $('lookSave').disabled = false;
+  if (!r.ok) return toast('Chưa lưu được, thử lại nhé');
+  g.equip = r.equip || lookEq; $('mLook').classList.remove('on'); window.SOUND && SOUND.play('up'); toast('Nhân vật mới xinh quá! ✨'); burst(innerWidth / 2, innerHeight * .4, 50); renderGarden(); react('up', 2200); renderHub._k = '';
+};
 $('mShop').addEventListener('click', e => { if (e.target === $('mShop') || e.target.closest('[data-close]')) { shopPrevEq = null; renderGarden(); } });
 
 /* ---------- phản ứng của nhân vật ---------- */
@@ -940,7 +1119,7 @@ function onRoute() {
   route = m && TS[m[1]] ? m[1] : '';
   $('hub').style.display = route ? 'none' : 'block'; document.body.classList.toggle('hubv', !route);
   $('garden').style.display = route ? 'block' : 'none';
-  if (route) { if (!NOTES[route] || Date.now() - NOTES[route]._at > 8000) loadNotes(route); renderGarden(); window.scrollTo(0, 0); const gd = $('garden'); gd.classList.remove('enter'); void gd.offsetWidth; gd.classList.add('enter'); setTimeout(greet, 550); } else { renderHub(); }
+  if (route) { if (!NOTES[route] || Date.now() - NOTES[route]._at > 8000) loadNotes(route); renderGarden(); window.scrollTo(0, 0); const gd = $('garden'); gd.classList.remove('enter'); void gd.offsetWidth; gd.classList.add('enter'); setTimeout(greet, 550); } else { renderHub(); const hb = $('hub'); hb.classList.remove('enter'); void hb.offsetWidth; hb.classList.add('enter'); }
 }
 $('back').onclick = () => go('');
 
@@ -962,7 +1141,7 @@ async function loadNotes(sbd) {
 const NOTE_BG = ['#fff6b8', '#ffe1ef', '#dff3ff', '#e7ffe4', '#efe4ff'];
 function noteCard(n, i, priv) {
   const rot = ((i * 37) % 7 - 3) * .8, c = n.c != null ? n.c : (i * 3 + (n.text || '').length) % 6, bg = PAPER_C[c] || NOTE_BG[0], k = n.k || 'note';
-  return `<div class="note k-${k}" style="--r:${rot}deg;background:${bg};--e:${PAPER_C2[c]}"><span class="nsh">${paperIcon(k, c, 30)}</span><div class="nt">${esc(n.text)}</div><div class="nw">${priv ? '🔒 Ẩn danh' : '— ' + esc(n.who || 'Khán giả')} · ${ago(n.t)}</div></div>`;
+  return `<div class="note k-${k}${n.pt ? ' pt-' + n.pt : ''}" style="--r:${rot}deg;background-color:${bg};--e:${PAPER_C2[c]}"><span class="nsh">${paperIcon(k, c, 30, n.pt)}</span><div class="nt">${esc(n.text)}</div><div class="nw">${priv ? '🔒 Ẩn danh' : '— ' + esc(n.who || 'Khán giả')} · ${ago(n.t)}</div></div>`;
 }
 function renderNotes() {
   const box = $('gNotes'); if (!box) return;
@@ -978,9 +1157,10 @@ function renderNotes() {
 }
 let noteMode = 'pub', PP = load('vs_paper') || { k: 'heart', c: 1 };
 function renderPaper() {
-  $('nShapes').innerHTML = PAPER_K.map(k => `<button type="button" class="psh${PP.k === k ? ' on' : ''}" data-k="${k}" title="${PAPER_NAME[k]}">${paperIcon(k, PP.c, 34)}</button>`).join('');
+  $('nShapes').innerHTML = PAPER_K.map(k => `<button type="button" class="psh${PP.k === k ? ' on' : ''}" data-k="${k}" title="${PAPER_NAME[k]}">${paperIcon(k, PP.c, 34, PP.p)}</button>`).join('');
+  $('nPats').innerHTML = PAPER_PAT.map(p => `<button type="button" class="ppt${(PP.p || '') === p ? ' on' : ''}" data-p="${p}">${paperIcon(PP.k, PP.c, 26, p)}<span>${PAT_NAME[p]}</span></button>`).join('');
   $('nColors').innerHTML = PAPER_C.map((c, i) => `<button type="button" class="pco${PP.c === i ? ' on' : ''}" data-c="${i}" style="background:${c};border-color:${PAPER_C2[i]}" aria-label="Màu ${i + 1}"></button>`).join('');
-  $('nText').style.background = PAPER_C[PP.c]; $('nPaperName').textContent = PAPER_NAME[PP.k];
+  $('nText').style.backgroundColor = PAPER_C[PP.c]; $('nText').className = PP.p ? 'pt-' + PP.p : ''; $('nPaperName').textContent = PAPER_NAME[PP.k] + (PP.p ? ' · ' + PAT_NAME[PP.p] : '');
 }
 function openNote() {
   if (!S || S.status !== 'MO') { toast('Vườn đang tạm đóng 🌙'); return; }
@@ -996,6 +1176,7 @@ function updCount() { $('nCount').textContent = `${$('nText').value.length}/${NO
 $('noteBtn').onclick = () => { window.SOUND && SOUND.play('click'); openNote(); };
 document.querySelectorAll('.nmode').forEach(b => b.onclick = () => setMode(b.dataset.m));
 $('nShapes').onclick = e => { const b = e.target.closest('.psh'); if (!b) return; PP.k = b.dataset.k; save('vs_paper', paper); renderPaper(); window.SOUND && SOUND.play('click'); };
+$('nPats').onclick = e => { const b = e.target.closest('.ppt'); if (!b) return; PP.p = b.dataset.p; save('vs_paper', PP); renderPaper(); window.SOUND && SOUND.play('click'); };
 $('nColors').onclick = e => { const b = e.target.closest('.pco'); if (!b) return; PP.c = +b.dataset.c; save('vs_paper', paper); renderPaper(); window.SOUND && SOUND.play('click'); };
 $('nText').addEventListener('input', () => { updCount(); $('nErr').textContent = ''; });
 $('nSend').onclick = async () => {
@@ -1004,7 +1185,7 @@ $('nSend').onclick = async () => {
   if (badWord(text)) { $('nErr').textContent = 'Lời chúc có từ chưa phù hợp, bạn sửa lại giúp Mi nhé 🙏'; return; }
   const g = gardenOf(route); if (!g) return;
   $('nSend').disabled = true; $('nSend').textContent = 'Đang gửi…';
-  const r = await api({ action: 'note', sbd: g.sbd, text, mode: noteMode, k: PP.k, c: PP.c, id: me.id, name: me.name, device: DEVICE }, true);
+  const r = await api({ action: 'note', sbd: g.sbd, text, mode: noteMode, k: PP.k, c: PP.c, pt: PP.p || '', id: me.id, name: me.name, device: DEVICE }, true);
   $('nSend').disabled = false; $('nSend').textContent = 'Gửi lời chúc 💌';
   if (!r.ok) {
     const m = { SHORT: 'Viết thêm vài chữ nữa nha ✍️', BAD_WORD: 'Lời chúc có từ chưa phù hợp, bạn sửa lại giúp Mi nhé 🙏', CLOSED: 'Vườn đang tạm đóng 🌙' }[r.code];
@@ -1017,9 +1198,9 @@ $('nSend').onclick = async () => {
   left = r.left; limit = r.limit; if (r.slot) slotSrv = { name: r.slot, next: r.next };
   const prevSt = stageOf(g.total).st;
   Object.assign(g, r.garden); S.totalAll++;
-  g.hang = [[PP.k, PP.c, r.mode === 'priv' ? 1 : 0]].concat(g.hang || []).slice(0, 36); g._newNote = 1; setTimeout(() => { g._newNote = 0; }, 1500);
+  g.hang = [[PP.k, PP.c, r.mode === 'priv' ? 1 : 0, PP.p || '']].concat(g.hang || []).slice(0, 36); g._newNote = 1; setTimeout(() => { g._newNote = 0; }, 1500);
   const N = NOTES[g.sbd];
-  if (N) { if (r.mode === 'priv') N.privCount++; else { N.pubCount++; N.pub.unshift({ t: r.now || Date.now(), who: me.name, text: r.text, k: PP.k, c: PP.c }); } N._total = g.total; }
+  if (N) { if (r.mode === 'priv') N.privCount++; else { N.pubCount++; N.pub.unshift({ t: r.now || Date.now(), who: me.name, text: r.text, k: PP.k, c: PP.c, pt: PP.p || '' }); } N._total = g.total; }
   const newSt = stageOf(g.total).st;
   lastAct = 'fert'; renderGarden(); animCare('fert');
   window.SOUND && SOUND.play('sparkle'); setTimeout(() => window.SOUND && SOUND.play('coin'), 650);
@@ -1079,10 +1260,11 @@ $('jOk').onclick = async () => {
   const r = await api({ action: 'me', id }, false);
   if (r.ok) { left = r.left; limit = r.limit; }
   meBar(); if (route) renderGarden(true);
-  toast(`Chào ${name.split(' ').pop()}! Gửi lời chúc nào 💌`);
+  toast(`Chào mừng cư dân ${name.split(' ').pop()} tới MIRAE! 🏡`);
   if (pendingKind && route) { pendingKind = null; openNote(); }
 };
-$('tsLink').onclick = () => { $('tCode').value = ''; $('tErr').textContent = ''; $('mTS').classList.add('on'); setTimeout(() => $('tCode').focus(), 60); };
+function openTS() { $('tCode').value = ''; $('tErr').textContent = ''; $('mTS').classList.add('on'); setTimeout(() => $('tCode').focus(), 60); }
+$('tsLink').onclick = () => { if (tsInfo) { logoutTS(); toast('Đã đăng xuất thí sinh'); } else openTS(); };
 $('tOk').onclick = async () => {
   const code = $('tCode').value.trim().toUpperCase();
   if (code.length < 4) { $('tErr').textContent = 'Nhập mã khu vườn BTC gửi bạn.'; return; }
@@ -1098,7 +1280,7 @@ $('tOk').onclick = async () => {
   NOTES[r.sbd] = null; loadNotes(r.sbd);
   meBar();
 };
-function logoutTS() { tsCode = ''; tsInfo = null; save('vs_code', null); }
+function logoutTS() { const sb = tsInfo && tsInfo.sbd; tsCode = ''; tsInfo = null; save('vs_code', null); if (sb && NOTES[sb]) { delete NOTES[sb].priv; } meBar(); if (route) renderGarden(true); }
 $('tsSave').onclick = async () => {
   $('tsSave').disabled = true;
   const msg = $('tsMsg').value.trim();
@@ -1142,7 +1324,8 @@ $('miChips').innerHTML = FAQ.slice(0, 8).map((f, i) => `<button type="button" da
 $('miChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = FAQ[+b.dataset.i]; miSay(f.q, 'me'); setTimeout(() => { window.SOUND && SOUND.play('sparkle'); miSay(f.a()); }, 350); };
 $('miBtn').onclick = () => {
   const p = $('miPanel'), on = !p.classList.contains('on'); p.classList.toggle('on', on); $('miTip').classList.remove('on');
-  if (on && !$('miLog').children.length) miSay('Chào bạn! Mình là Mi – ngôi sao nhỏ của Vườn Sao MIRAE ✨ Bạn cần Mi giúp gì nè?');
+  if (on && window.SOUND) SOUND.say('audio/mi-hello.mp3?v=1');
+  if (on && !$('miLog').children.length) miSay('Xin chào! Mình là Mi – trợ lý ảo của Vườn Sao MIRAE 2026 ✨ Mình có thể giúp gì cho bạn nè?');
   if (on) setTimeout(() => $('miIn').focus(), 100);
 };
 $('miClose').onclick = () => $('miPanel').classList.remove('on');
@@ -1221,7 +1404,7 @@ function keyBlack(url, el, show) {
   im.onerror = () => { el.src = url; show(); };
   im.src = url;
 }
-if (VC.LOGO_KHOA) keyBlack(VC.LOGO_KHOA, $('logoKhoa'), () => { $('logoKhoa').style.display = 'block'; $('logoKhoa2').src = $('logoKhoa').src; $('logoKhoa2').style.display = 'block'; });
+if (VC.LOGO_KHOA && $('logoKhoa')) keyBlack(VC.LOGO_KHOA, $('logoKhoa'), () => { $('logoKhoa').style.display = 'block'; });
 if (VC.LOGO) keyBlack(VC.LOGO, $('logo'), () => $('logo').style.visibility = 'visible');
 
 /* ---------- cực quang + lấp lánh nền ---------- */

@@ -16,7 +16,7 @@ const THI_SINH = [
   ['01', 'Bùi Thị Diệu Hương', 'TAKT15B'],
   ['02', 'Nguyễn Thùy Dương', 'TAKT15B'],
   ['05', 'Vũ Quỳnh Chi', 'TAKT15B'],
-  ['06', 'Cao Thị Duyên', 'TAKT15B'],
+  ['06', 'Cao Thị Duyến', 'TAKT15B'],
   ['07', 'Lò Lan Anh', 'TAKT16A'],
   ['09', 'Tiêu Kim Ngân', 'TAKT16B'],
   ['10', 'Lê Phương Nhi', 'TAKT16B'],
@@ -24,7 +24,7 @@ const THI_SINH = [
 ];
 const DECOR = ['lantern', 'bench', 'pond', 'lights', 'swing', 'arch', 'guoc', 'moon'];
 /** Danh mục cửa hàng (khớp vuon/catalog.js): mã → [vị trí, giá, giai đoạn tối thiểu, 1=trang trí/0=trang phục] */
-const CATALOG = {"moon":["skyA",60,0,1],"comet":["skyA",150,3,1],"planet":["skyA",120,2,1],"balloon":["skyB",90,1,1],"kite":["skyB",40,0,1],"whale":["skyB",180,3,1],"rainbow":["skyC",120,2,1],"lights":["garland",30,0,1],"bunting":["garland",30,0,1],"lanterns":["garland",60,1,1],"swing":["backL",70,1,1],"windmill":["backL",110,2,1],"tent":["backL",70,1,1],"telescope":["backL",80,1,1],"bench":["backR",30,0,1],"fountain":["backR",130,2,1],"well":["backR",100,2,1],"fairyhouse":["backR",150,3,1],"gazebo":["backR",160,3,1],"pond":["pond",60,1,1],"lotus":["pond",90,2,1],"arch":["arch",70,1,1],"heartarch":["arch",110,2,1],"lantern":["post",0,0,1],"starlamp":["post",50,1,1],"signpost":["post",40,0,1],"table":["frontL",50,1,1],"picnic":["frontL",40,0,1],"piano":["frontL",170,3,1],"bike":["frontL",80,1,1],"guoc":["frontR",120,2,1],"mailbox":["frontR",30,0,1],"cake":["frontR",60,1,1],"crystal":["frontR",140,3,1],"gift":["frontR",35,0,1],"xmastree":["frontR",90,1,1],"stones":["path",0,0,1],"planks":["path",40,1,1],"petals":["path",45,1,1],"pots":["base",0,0,1],"mushroom":["base",30,0,1],"tulips":["base",30,0,1],"jars":["base",45,1,1],"cat":["pet",80,1,1],"bunny":["pet",80,1,1],"dog":["pet",80,1,1],"chick":["pet",50,0,1],"fox":["pet",120,2,1],"uniform":["outfit",0,0,0],"cardigan":["outfit",60,0,0],"hoodie":["outfit",60,0,0],"sundress":["outfit",70,0,0],"overall":["outfit",70,0,0],"aodai":["outfit",90,1,0],"sailor":["outfit",90,1,0],"hanbok":["outfit",120,1,0],"coat":["outfit",90,1,0],"kimono":["outfit",120,2,0],"gown":["outfit",160,2,0],"stargown":["outfit",220,3,0],"bow":["head",25,0,0],"flowerclip":["head",25,0,0],"starclip":["head",30,0,0],"catears":["head",40,0,0],"bunnyears":["head",40,0,0],"beret":["head",45,0,0],"strawhat":["head",45,0,0],"santa":["head",40,0,0],"headphones":["head",60,1,0],"witch":["head",70,1,0],"tiara":["head",140,2,0],"halo":["head",120,2,0],"crown":["head",200,3,0],"balloonh":["hand",30,0,0],"book":["hand",25,0,0],"bouquet":["hand",40,0,0],"lightstick":["hand",40,0,0],"umbrella":["hand",50,1,0],"wand":["hand",60,1,0],"backpack":["back",40,0,0],"fairywings":["back",110,1,0],"cape":["back",130,2,0],"wings":["back",150,2,0]};
+const CATALOG = {"moon":["skyA",60,0,1],"comet":["skyA",150,3,1],"planet":["skyA",120,2,1],"balloon":["skyB",90,1,1],"kite":["skyB",40,0,1],"whale":["skyB",180,3,1],"rainbow":["skyC",120,2,1],"lights":["garland",30,0,1],"bunting":["garland",30,0,1],"lanterns":["garland",60,1,1],"swing":["backL",70,1,1],"windmill":["backL",110,2,1],"tent":["backL",70,1,1],"telescope":["backL",80,1,1],"bench":["backR",30,0,1],"fountain":["backR",130,2,1],"well":["backR",100,2,1],"fairyhouse":["backR",150,3,1],"gazebo":["backR",160,3,1],"pond":["pond",60,1,1],"lotus":["pond",90,2,1],"arch":["arch",70,1,1],"heartarch":["arch",110,2,1],"lantern":["post",0,0,1],"starlamp":["post",50,1,1],"signpost":["post",40,0,1],"table":["frontL",50,1,1],"picnic":["frontL",40,0,1],"piano":["frontL",170,3,1],"bike":["frontL",80,1,1],"guoc":["frontR",120,2,1],"mailbox":["frontR",30,0,1],"cake":["frontR",60,1,1],"crystal":["frontR",140,3,1],"gift":["frontR",35,0,1],"xmastree":["frontR",90,1,1],"stones":["path",0,0,1],"planks":["path",40,1,1],"petals":["path",45,1,1],"pots":["base",0,0,1],"mushroom":["base",30,0,1],"tulips":["base",30,0,1],"jars":["base",45,1,1],"cat":["pet",80,1,1],"bunny":["pet",80,1,1],"dog":["pet",80,1,1],"chick":["pet",50,0,1],"fox":["pet",120,2,1],"uniform":["outfit",0,0,0],"cardigan":["outfit",0,0,0],"hoodie":["outfit",0,0,0],"sundress":["outfit",0,0,0],"overall":["outfit",0,0,0],"aodai":["outfit",90,1,0],"sailor":["outfit",90,1,0],"hanbok":["outfit",120,1,0],"coat":["outfit",90,1,0],"kimono":["outfit",120,2,0],"gown":["outfit",160,2,0],"stargown":["outfit",220,3,0],"bow":["head",0,0,0],"flowerclip":["head",0,0,0],"starclip":["head",30,0,0],"catears":["head",40,0,0],"bunnyears":["head",40,0,0],"beret":["head",45,0,0],"strawhat":["head",45,0,0],"santa":["head",40,0,0],"headphones":["head",60,1,0],"witch":["head",70,1,0],"tiara":["head",140,2,0],"halo":["head",120,2,0],"crown":["head",200,3,0],"balloonh":["hand",30,0,0],"book":["hand",25,0,0],"bouquet":["hand",40,0,0],"lightstick":["hand",40,0,0],"umbrella":["hand",50,1,0],"wand":["hand",60,1,0],"backpack":["back",40,0,0],"fairywings":["back",110,1,0],"cape":["back",130,2,0],"wings":["back",150,2,0],"birds":["skyD",40,0,1],"ufo":["skyD",120,0,1],"constell":["skyD",60,0,1],"paperstars":["garland",45,0,1],"bookshelf":["backL",70,0,1],"ferris":["backL",180,0,1],"cafe":["backR",120,0,1],"icecream":["backR",100,0,1],"pool":["pond",100,0,1],"candles":["base",35,0,1],"sofa":["frontL",90,0,1],"easel":["frontL",60,0,1],"teddy":["frontR",50,0,1],"radio":["frontR",70,0,1],"aquarium":["frontR",110,0,1],"hamster":["pet",60,0,1],"penguin":["pet",90,0,1]};
 const FREE_EQUIP = { decor: { post: 'lantern', path: 'stones', base: 'pots' }, outfit: 'uniform' };
 const STAGE_BONUS = [0, 30, 50, 80, 120];
 const START_COINS = 50;
@@ -85,7 +85,7 @@ function state_() {
   if (hit) return JSON.parse(hit);
   const cfg = config_();
   let notes = []; try { notes = allNotes_(); } catch (e) { notes = []; }
-  const gs = gardens_(false).map(g => { delete g.row; g.hang = notes.filter(x => x.s === g.sbd).slice(-36).reverse().map(x => [x.k, x.c, x.p]); return g; });
+  const gs = gardens_(false).map(g => { delete g.row; g.hang = notes.filter(x => x.s === g.sbd).slice(-36).reverse().map(x => [x.k, x.c, x.p, x.pt]); return g; });
   const sl = slot_();
   let feed = [];
   try {
@@ -171,14 +171,15 @@ function cleanNote_(t) { return String(t || '').replace(/[<>]/g, '').replace(/\s
 function hidden_(v) { v = String(v || '').trim().toUpperCase(); return v === 'XOA' || v === 'XÓA' || v === 'AN' || v === 'ẨN'; }
 
 const PAPER_K = ['note', 'heart', 'star', 'cloud', 'flower', 'circle', 'tag', 'mail', 'moon', 'leaf'];
-function paper_(k, c) { k = PAPER_K.indexOf(String(k)) >= 0 ? String(k) : 'note'; c = Math.max(0, Math.min(5, Math.floor(+c || 0))); return k + ':' + c; }
+const PAPER_PAT = ['dots', 'stripe', 'grid', 'heart', 'star', 'wave'];
+function paper_(k, c, pt) { k = PAPER_K.indexOf(String(k)) >= 0 ? String(k) : 'note'; c = Math.max(0, Math.min(5, Math.floor(+c || 0))); pt = PAPER_PAT.indexOf(String(pt)) >= 0 ? String(pt) : ''; return k + ':' + c + (pt ? ':' + pt : ''); }
 /** Toàn bộ lời chúc đang hiện (bỏ dòng BTC đánh XOA), cache 10 s. */
 function allNotes_() {
   const c = CacheService.getScriptCache(), hit = c.get('notes');
   if (hit) return JSON.parse(hit);
   const sh = sh_('LoiChuc'), n = sh ? sh.getLastRow() - 1 : 0;
   const v = n > 0 ? sh.getRange(2, 1, n, 9).getValues() : [];
-  const all = v.filter(r => r[5] !== '' && !hidden_(r[6])).map(r => { const pk = String(r[8] || 'note:0').split(':'); return { t: new Date(r[0]).getTime(), s: sbd_(r[1]), w: String(r[3] || '').trim(), p: String(r[4]) === 'RIENG_TU' ? 1 : 0, x: String(r[5]), k: pk[0] || 'note', c: +pk[1] || 0 }; });
+  const all = v.filter(r => r[5] !== '' && !hidden_(r[6])).map(r => { const pk = String(r[8] || 'note:0').split(':'); return { t: new Date(r[0]).getTime(), s: sbd_(r[1]), w: String(r[3] || '').trim(), p: String(r[4]) === 'RIENG_TU' ? 1 : 0, x: String(r[5]), k: pk[0] || 'note', c: +pk[1] || 0, pt: pk[2] || '' }; });
   try { c.put('notes', JSON.stringify(all), 10); } catch (e) {}
   return all;
 }
@@ -186,11 +187,11 @@ function allNotes_() {
 function notes_(sbdIn, code) {
   const sbd = sbd_(sbdIn), all = allNotes_();
   const mine = all.filter(x => x.s === sbd);
-  const pub = mine.filter(x => !x.p).reverse().slice(0, 80).map(x => ({ t: x.t, who: x.w, text: x.x, k: x.k, c: x.c }));
+  const pub = mine.filter(x => !x.p).reverse().slice(0, 80).map(x => ({ t: x.t, who: x.w, text: x.x, k: x.k, c: x.c, pt: x.pt }));
   const out = { ok: true, sbd: sbd, pub: pub, pubCount: mine.length - mine.filter(x => x.p).length, privCount: mine.filter(x => x.p).length };
   if (code) {
     const g = gardens_(true).find(x => x.code && x.code === key_(code));
-    if (g && g.sbd === sbd) out.priv = mine.filter(x => x.p).reverse().slice(0, 200).map(x => ({ t: x.t, text: x.x, k: x.k, c: x.c }));
+    if (g && g.sbd === sbd) out.priv = mine.filter(x => x.p).reverse().slice(0, 200).map(x => ({ t: x.t, text: x.x, k: x.k, c: x.c, pt: x.pt }));
   }
   return out;
 }
@@ -232,13 +233,20 @@ function note_(b) {
     const prow = ["'" + id, name, "'" + day, used + 1, totalP + 1, "'" + device];
     if (r) ps.getRange(r, 1, 1, 6).setValues([prow]);
     else { ps.appendRow(prow); c.put('p:' + id, String(ps.getLastRow()), 21600); }
-    sh_('LoiChuc').appendRow([new Date(), "'" + sbd, "'" + id, name, priv ? 'RIENG_TU' : 'CONG_KHAI', text, '', "'" + device, paper_(b.k, b.c)]);
+    sh_('LoiChuc').appendRow([new Date(), "'" + sbd, "'" + id, name, priv ? 'RIENG_TU' : 'CONG_KHAI', text, '', "'" + device, paper_(b.k, b.c, b.pt)]);
     sh_('NhatKy').appendRow([new Date(), "'" + id, name, "'" + sbd, priv ? 'priv' : 'pub', 1, "'" + device]);
     if (device) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + 1), 21600); }
     c.removeAll(['state', 'notes']);
     return { ok: true, left: lim - used - 1, limit: lim, slot: sl.name, next: sl.next, bonus: bonus, text: text, mode: priv ? 'priv' : 'pub',
       garden: { sbd: sbd, water: +row[4], fert: +row[5], total: row[7], lastW: now, coins: coins }, now: now };
   } finally { lock.releaseLock(); }
+}
+
+/** Chạy 1 lần (13/12 tối): sửa tên thí sinh 06 thành Cao Thị Duyến. */
+function capNhatTenDuyen() {
+  const vs = sh_('Vuon'), v = vs.getRange(2, 1, vs.getLastRow() - 1, 2).getValues();
+  v.forEach((r, i) => { if (sbd_(r[0]) === '06') vs.getRange(i + 2, 2).setValue('Cao Thị Duyến'); });
+  CacheService.getScriptCache().removeAll(['cfg', 'state', 'notes']);
 }
 
 /** Chạy 1 lần: chuyển sang 10 lời chúc / ngày, thêm cột Kiểu giấy trong LoiChuc. */
@@ -294,6 +302,14 @@ function cleanEquip_(e, owned) {
   const ok = id => CATALOG[id] && (CATALOG[id][1] === 0 || owned.indexOf(id) >= 0);
   Object.keys(e.decor || {}).forEach(sl => { const id = e.decor[sl]; if (id === '') out.decor[sl] = ''; else if (ok(id) && CATALOG[id][0] === sl && CATALOG[id][3] === 1) out.decor[sl] = id; });
   ['outfit', 'head', 'hand', 'back'].forEach(sl => { const id = e[sl]; if (id && ok(id) && CATALOG[id][0] === sl) out[sl] = id; });
+  // vị trí đồ trang trí (lệch so với chỗ mặc định)
+  const pos = {}; Object.keys(e.pos || {}).forEach(sl => { const p = e.pos[sl]; if (/^[a-zA-Z]{2,10}$/.test(sl) && Array.isArray(p)) { const x = Math.max(-140, Math.min(140, Math.round(+p[0] || 0))), y = Math.max(-90, Math.min(90, Math.round(+p[1] || 0))); if (x || y) pos[sl] = [x, y]; } });
+  if (Object.keys(pos).length) out.pos = pos;
+  // tạo dáng nhân vật
+  const L = e.look || {}, lk = {}, num = (v, n) => { v = Math.floor(+v); return v >= 0 && v < n ? v : null; };
+  [['skin', 5], ['hair', 7], ['bang', 4], ['hc', 8]].forEach(([k, n]) => { if (L[k] != null) { const v = num(L[k], n); if (v != null) lk[k] = v; } });
+  if (['happy', 'normal', 'wink', 'star', 'shy', 'determined', 'sleepy'].indexOf(L.ex) >= 0) lk.ex = L.ex;
+  if (Object.keys(lk).length) out.look = lk;
   return out;
 }
 function buy_(b) {

@@ -50,7 +50,7 @@ function setup() {
       ['03', 'Đoàn Thị Trang', 'Lớp TAKT15B', 'https://drive.google.com/file/d/1D-IU6PtG1ZWbZ2gMXhuCUwYgSFILVjiW/view'],
       ['04', 'Nguyễn Thị Trang', 'Lớp TAKT17A', 'https://drive.google.com/file/d/1HaEIdL3QsDNg73_meLbqw2K0vaWApmk9/view'],
       ['05', 'Vũ Quỳnh Chi', 'Lớp TAKT15B', 'https://drive.google.com/file/d/1z7lBrhDjGks63ePB0lr-OCxIcUJVhDBu/view'],
-      ['06', 'Cao Thị Duyên', 'Lớp TAKT15B', 'https://drive.google.com/file/d/17yf0wn_OajD_WcjZ88ouFNyKEEd25u_k/view'],
+      ['06', 'Cao Thị Duyến', 'Lớp TAKT15B', 'https://drive.google.com/file/d/17yf0wn_OajD_WcjZ88ouFNyKEEd25u_k/view'],
       ['07', 'Lò Lan Anh', 'Lớp TAKT16A', 'https://drive.google.com/file/d/1QwN39CRYUO0snAZRjBQoz-pGTuinCigd/view'],
       ['08', 'Ngô Thị Thủy Hằng', 'Lớp TAKT15B', 'https://drive.google.com/file/d/1gvGDtGgVflzlcCvWvX0zMmgqY9qLBaYA/view'],
       ['09', 'Tiêu Kim Ngân', 'Lớp TAKT16B', 'https://drive.google.com/file/d/18VJUpy6dwDc9I8xI5YH92d6OKiKYw3av/view'],

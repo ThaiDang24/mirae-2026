@@ -344,6 +344,60 @@ body.hubv .topbar{display:none}
 .notes{padding-top:16px}
 #scene .scn g.hnew{animation:hdrop 1s cubic-bezier(.3,1.6,.5,1) both!important;transform-box:fill-box;transform-origin:50% 0}
 @keyframes hdrop{0%{transform:translateY(-40px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+
+.blogo#logo{height:46px}
+@media(max-width:600px){#logo{display:block!important;height:30px!important}}
+.who{display:flex;align-items:center;gap:10px}
+.who .wav{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd6ec,#f3d48a);display:grid;place-items:center;font-size:20px;flex:none;box-shadow:0 3px 0 rgba(18,5,46,.2)}
+.who .wtx{flex:1;min-width:0}.who .wl{font-size:11px;font-weight:800;color:#c23b86;text-transform:uppercase;letter-spacing:.06em}.who .wn{font-weight:900;color:#2b1450;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .btnlink{font-size:12px;flex:none}
+.btn.sm{padding:9px 12px;font-size:14px}
+
+#popcard .row2 .wv{background:#fff3fa;color:#b0287a;border:2px solid #ffd0e6}
+.wkb.jump{animation:wjump .7s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes wjump{0%,100%{transform:none}35%{transform:translateY(-22%) scale(1.05,.95)}60%{transform:translateY(0) scale(.95,1.05)}}
+
+/* hoa văn note */
+.ppats{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ppt{display:flex;align-items:center;gap:4px;border:2px solid #eadff7;background:#fff;border-radius:10px;padding:3px 8px 3px 4px;font:inherit;font-size:12px;font-weight:800;color:#4a3a6a;cursor:pointer}
+.ppt.on{border-color:#f3d48a;background:#fff8e2;box-shadow:0 0 0 3px rgba(243,212,138,.45)}
+.pt-dots{background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px)!important;background-size:11px 11px!important}
+.pt-stripe{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.7) 0 3px,transparent 3px 9px)!important}
+.pt-grid{background-image:linear-gradient(rgba(255,255,255,.75) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.75) 1px,transparent 1px)!important;background-size:12px 12px!important}
+.pt-heart{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M8 12.5C3 9.5 3.4 5 6 5.2C7.3 5.3 8 6.4 8 6.4S8.7 5.3 10 5.2C12.6 5 13 9.5 8 12.5Z' fill='%23fff' fill-opacity='.85'/%3E%3C/svg%3E")!important}
+.pt-star{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M8 3l1.3 3.9h4.1l-3.3 2.4 1.2 3.9L8 10.8l-3.3 2.4 1.2-3.9-3.3-2.4h4.1z' fill='%23fff' fill-opacity='.85'/%3E%3C/svg%3E")!important}
+.pt-wave{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5Q5 0 10 5T20 5' stroke='%23fff' stroke-opacity='.8' stroke-width='1.6' fill='none'/%3E%3C/svg%3E")!important}
+/* cửa hàng: sắp xếp */
+.shopprev.arr{max-height:46vh}
+.shopprev.arr svg [data-slot]{cursor:grab}
+.shopprev.arr svg [data-slot]:hover{opacity:.9}
+.shopprev svg .dragging{cursor:grabbing;opacity:.85}
+.arrhint{font-size:13px;color:#4a3a6a;line-height:1.5;padding:4px 2px}
+.arrlist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.arrchip{background:#f4ecff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;color:#4a3a6a}
+/* tạo dáng nhân vật */
+.lookbox{width:min(640px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+.lookwrap{display:grid;grid-template-columns:180px 1fr;gap:12px;overflow:auto;min-height:0;margin-top:6px}
+.lookprev{background:radial-gradient(circle at 50% 60%,#ffe6f4,#e8dcff);border-radius:16px;display:grid;place-items:end center;padding:8px;min-height:220px}
+.lookprev svg{width:100%;max-width:160px}
+.lrow{margin-bottom:10px}.lrow b{display:block;font-size:12.5px;color:#5a4a7a;margin-bottom:4px}
+.lops{display:flex;flex-wrap:wrap;gap:6px}
+.lbt{border:2px solid #eadff7;background:#fff;border-radius:10px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:800;color:#3a2a5a;cursor:pointer}
+.lbt.on{border-color:#f3d48a;background:#fff8e2;box-shadow:0 0 0 3px rgba(243,212,138,.45)}
+.ldot{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e4d6f6;cursor:pointer;padding:0}
+.ldot.on{box-shadow:0 0 0 3px #2b1450}
+@media(max-width:560px){.lookwrap{grid-template-columns:1fr}.lookprev{min-height:170px}.lookprev svg{max-width:120px}}
+/* chuyển cảnh mượt */
+.modal{display:flex!important;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .22s ease,visibility 0s linear .22s}
+.modal.on{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .22s ease}
+.modal .mbox{transform:translateY(18px) scale(.96);transition:transform .32s cubic-bezier(.2,1.2,.4,1)}
+.modal.on .mbox{transform:none}
+#miPanel{transform-origin:100% 100%}
+#miPanel.on{animation:miIn .32s cubic-bezier(.2,1.3,.4,1)}
+@keyframes miIn{from{opacity:0;transform:scale(.85) translateY(10px)}}
+.btn,.act,.cambtn,.tab,.lbt,.psh,.ppt,.item{transition:transform .12s ease,box-shadow .2s ease,background-color .2s ease}
+.btn:active,.cambtn:active,.tab:active,.lbt:active,.psh:active,.ppt:active,.item:active{transform:scale(.95)}
+#hub.enter{animation:hubIn .45s ease both}@keyframes hubIn{from{opacity:0;transform:translateY(10px)}}
 </style>
 </head>
 <body>
@@ -357,15 +411,16 @@ body.hubv .topbar{display:none}
 
   <section id="hub">
     <div class="appbar">
-      <div class="brand"><img class="blogo" id="logoKhoa2" alt="" style="display:none;height:34px"><img class="blogo" id="logo" alt="MIRAE" style="visibility:hidden"><div><div class="ttl" id="title">Vườn Sao MIRAE</div><div class="subt">8 khu vườn quanh Tháp Sao · cả trường cùng gửi lời chúc · <span id="totalTxt"></span></div></div></div>
+      <div class="brand"><img class="blogo" id="logo" alt="MIRAE" style="visibility:hidden"><div><div class="ttl" id="title">Vườn Sao MIRAE</div><div class="subt">8 khu vườn quanh Tháp Sao · cả trường cùng gửi lời chúc · <span id="totalTxt"></span></div></div></div>
       <div class="seg" id="seg"><button class="cambtn on" data-m="full">Toàn cảnh</button><button class="cambtn" data-m="tour">Bay vòng quanh</button><button class="cambtn" id="dnBtn">Tự động</button><button class="cambtn" id="pauseBtn">Tạm dừng</button></div>
     </div>
     <div class="dash">
       <aside class="card side"><div class="cardhd">Các khu vườn <small>chạm để xem</small></div><div id="members"></div></aside>
       <div class="stagewrap"><div class="island" id="island"><div class="isl-svg"></div><div class="popcard" id="popcard"></div></div></div>
       <aside class="right">
-        <div class="card"><div class="cardhd">Lời chúc của bạn</div><div id="meBox"></div></div>
-        <div class="card"><div class="cardhd">Tiến độ Cây Sao</div><div id="progress"></div></div>
+        <div class="card"><div class="cardhd">Cư dân MIRAE</div><div id="meBox"></div></div>
+        <div class="card"><div class="cardhd">Thí sinh</div><div id="tsCard"></div></div>
+        
         <div class="card"><div class="cardhd">Hoạt động mới</div><div id="feed"></div></div>
         <div class="card how"><div class="cardhd">Cách chơi</div><p>🌱 Chọn một khu vườn · ✍️ Mỗi ngày bạn gửi được 10 lời chúc, công khai hoặc riêng tư · 💌 Mỗi lời chúc là một mẩu note treo lên Cây Sao và 1 xu để thí sinh mua đồ trang trí &amp; trang phục.</p></div>
       </aside>
@@ -391,6 +446,7 @@ body.hubv .topbar{display:none}
         <div class="tsbox" id="tsBox" style="display:none">
           <h3>🌟 Khu vườn của bạn</h3>
           <button class="btn shopbtn" id="shopOpen" style="width:100%">🛍️ Cửa hàng &amp; tủ đồ</button>
+          <button class="btn ghost" id="lookOpen" style="width:100%;margin-top:8px">🎨 Tạo dáng nhân vật</button>
           <label style="font-size:13px;font-weight:800;display:block;margin-top:12px">Lời nhắn gửi khán giả</label>
           <textarea id="tsMsg" rows="3" maxlength="140" placeholder="Cảm ơn mọi người đã ghé thăm vườn của mình…"></textarea>
           <button class="btn ghost" id="tsSave" style="width:100%;margin-top:8px">Lưu lời nhắn</button>
@@ -408,6 +464,8 @@ body.hubv .topbar{display:none}
   <div class="plbl">Kiểu giấy: <b id="nPaperName"></b></div>
   <div class="pshapes" id="nShapes"></div>
   <div class="pcolors" id="nColors"></div>
+  <div class="plbl">Hoa văn</div>
+  <div class="ppats" id="nPats"></div>
   <div class="nmodes">
     <button type="button" class="nmode on" data-m="pub"><b>🌍 Công khai</b><small>Ai vào vườn cũng đọc được · ký tên <span id="nWho"></span></small></button>
     <button type="button" class="nmode" data-m="priv"><b>🔒 Riêng tư</b><small>Ẩn danh · chỉ thí sinh đọc được</small></button>
@@ -418,14 +476,14 @@ body.hubv .topbar{display:none}
 </div></div>
 
 <div class="modal" id="mJoin"><div class="mbox paper">
-  <h3>Chào bạn ghé Vườn Sao! 🌙</h3>
-  <p>Nhập thông tin một lần để gửi lời chúc mỗi ngày. Khách mời nhập số điện thoại nhé.</p>
+  <h3>Trở thành cư dân MIRAE 🏡</h3>
+  <p>Đăng ký một lần là bạn thành cư dân của Vườn Sao, mỗi ngày gửi được 10 lời chúc. Khách mời nhập số điện thoại nhé.</p>
   <label for="jId">Mã sinh viên / Số điện thoại</label>
   <input id="jId" inputmode="numeric" autocomplete="off" placeholder="VD: 7152201087">
   <label for="jName">Họ và tên</label>
   <input id="jName" autocomplete="name" placeholder="Nguyễn Văn A">
   <div class="err" id="jErr"></div>
-  <div class="row"><button class="btn ghost" data-close>Để sau</button><button class="btn" id="jOk">Vào vườn</button></div>
+  <div class="row"><button class="btn ghost" data-close>Để sau</button><button class="btn" id="jOk">Vào ở MIRAE 🏡</button></div>
 </div></div>
 
 <div class="modal" id="mTS"><div class="mbox paper">
@@ -437,13 +495,26 @@ body.hubv .topbar{display:none}
   <div class="row"><button class="btn ghost" data-close>Huỷ</button><button class="btn" id="tOk">Đăng nhập</button></div>
 </div></div>
 
+<div class="modal" id="mLook"><div class="mbox paper lookbox">
+  <div class="shophd"><h3>🎨 Tạo dáng nhân vật</h3><button class="x" data-close aria-label="Đóng">×</button></div>
+  <div class="lookwrap"><div class="lookprev" id="lookPrev"></div><div class="lookopts" id="lookOpts"></div></div>
+  <div class="row"><button class="btn ghost" id="lookReset">Về như ban đầu</button><button class="btn" id="lookSave">💾 Lưu nhân vật</button></div>
+</div></div>
 <div class="modal" id="mShop"><div class="mbox paper shopbox">
   <div class="shophd"><h3>🛍️ Cửa hàng Vườn Sao</h3><span class="wallet" id="shopCoins"></span><button class="x" data-close aria-label="Đóng">×</button></div>
   <div class="shopprev" id="shopPrev"></div>
-  <div class="tabs"><button class="tab on" data-t="decor">🏡 Trang trí vườn</button><button class="tab" data-t="wear">👗 Trang phục</button></div>
+  <div class="tabs"><button class="tab on" data-t="decor">🏡 Trang trí vườn</button><button class="tab" data-t="wear">👗 Trang phục</button><button class="tab" data-t="arrange">🖐️ Sắp xếp</button></div>
   <div class="shoplist" id="shopList"></div>
-  <p class="shopnote">Mỗi lời chúc tặng vườn 1 ⭐. Cây lên giai đoạn mới được thưởng thêm ⭐. Chạm món đồ để xem thử, mua xong là tự mặc/bày luôn.</p>
+  <p class="shopnote">Mỗi lời chúc tặng vườn 1 ⭐. Chạm món đồ để xem thử, mua xong là tự mặc/bày luôn. Vào tab Sắp xếp để kéo đồ tới chỗ bạn thích.</p>
 </div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="pt-dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.05" fill="#fff" opacity=".8"/></pattern>
+  <pattern id="pt-stripe" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="4" fill="#fff" opacity=".7"/></pattern>
+  <pattern id="pt-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 .4H5M.4 0V5" stroke="#fff" stroke-width=".8" opacity=".75"/></pattern>
+  <pattern id="pt-heart" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M3.5 5.4C1.2 4 1.4 2 2.6 2.1C3.2 2.1 3.5 2.6 3.5 2.6C3.5 2.6 3.8 2.1 4.4 2.1C5.6 2 5.8 4 3.5 5.4Z" fill="#fff" opacity=".85"/></pattern>
+  <pattern id="pt-star" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M3.5 1.2L4.1 3L5.9 3L4.5 4.1L5 5.9L3.5 4.8L2 5.9L2.5 4.1L1.1 3L2.9 3Z" fill="#fff" opacity=".85"/></pattern>
+  <pattern id="pt-wave" width="8" height="4" patternUnits="userSpaceOnUse"><path d="M0 2Q2 0 4 2T8 2" stroke="#fff" stroke-width=".9" fill="none" opacity=".8"/></pattern>
+</defs></svg>
 <button id="sndBtn" aria-label="Bật/tắt âm thanh">🎵</button>
 <div class="toast" id="toast"></div>
 <button id="miBtn" aria-label="Hỏi trợ lý Mi"><svg viewBox="-58 -54 116 116" id="miSvg"></svg><span class="nm">Mi</span></button>
@@ -458,9 +529,9 @@ body.hubv .topbar{display:none}
 
 <script src="../config.js?v=24"></script>
 <script src="config.js?v=2"></script>
-<script src="audio.js?v=1"></script>
-<script src="catalog.js?v=1"></script>
-<script src="chibi.js?v=5"></script>
-<script src="game.js?v=18"></script>
+<script src="audio.js?v=2"></script>
+<script src="catalog.js?v=2"></script>
+<script src="chibi.js?v=6"></script>
+<script src="game.js?v=19"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@
   function init() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
     // hồi âm nhẹ
@@ -45,6 +46,7 @@
   }
   function schedule() {
     if (!ctx) return;
+    if (nextT < ctx.currentTime - .2) nextT = ctx.currentTime + .05; // vừa quay lại từ nền: không dồn nốt
     while (nextT < ctx.currentTime + .4) {
       const bar = Math.floor(step / 8) % 4, beat = step % 8;
       if (beat === 0) CH[bar].forEach(m => pad(m - 12, nextT, SPB * 8));
@@ -103,6 +105,29 @@
   // nhạc chỉ được phép chạy sau lần chạm đầu tiên của người dùng
   const kick = () => { if (on) startMusic(); window.removeEventListener('pointerdown', kick); window.removeEventListener('keydown', kick); };
   window.addEventListener('pointerdown', kick); window.addEventListener('keydown', kick);
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
-  window.SOUND = { play, setOn, isOn: () => on };
+  // Safari iOS: thoát app rồi quay lại thì AudioContext bị 'suspended'/'interrupted' → bật lại, nếu trình duyệt chặn thì chờ lần chạm kế tiếp
+  let waitTap = false;
+  function revive() {
+    if (!ctx || !on || document.hidden) return;
+    if (ctx.state !== 'running') ctx.resume().then(() => { if (ctx.state !== 'running') armTap(); }).catch(armTap);
+    if (!timer) startMusic();
+  }
+  function armTap() { if (waitTap) return; waitTap = true; const f = () => { waitTap = false; window.removeEventListener('pointerdown', f, true); window.removeEventListener('touchend', f, true); if (ctx && on) ctx.resume(); }; window.addEventListener('pointerdown', f, true); window.addEventListener('touchend', f, true); }
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else setTimeout(revive, 60); });
+  window.addEventListener('pageshow', () => setTimeout(revive, 60));
+  window.addEventListener('focus', () => setTimeout(revive, 60));
+  setInterval(() => { if (ctx && on && !document.hidden && ctx.state !== 'running') revive(); }, 3000);
+  // giọng nói (file mp3): phát qua Web Audio, nhạc nền nhỏ lại trong lúc nói
+  const VO = {};
+  async function say(url) {
+    if (!on || !init()) return;
+    if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+    try {
+      if (!VO[url]) VO[url] = fetch(url).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+      const buf = await VO[url]; if (say.src) { try { say.src.stop(); } catch (e) {} }
+      const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.1; s.buffer = buf; s.connect(g); g.connect(master); s.start(); say.src = s;
+      const t = ctx.currentTime; musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(.04, t, .15); musicBus.gain.setTargetAtTime(.16, t + buf.duration, .4);
+    } catch (e) {}
+  }
+  window.SOUND = { play, setOn, say, isOn: () => on };
 })();

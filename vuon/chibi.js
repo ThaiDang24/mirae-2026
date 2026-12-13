@@ -1,7 +1,11 @@
 /* Nhân vật chibi tự vẽ (SVG) + trợ lý ngôi sao Mi */
 (function () {
 'use strict';
-const SKIN = '#ffe3d4', SKIN2 = '#f7c9b6';
+let SKIN = '#ffe3d4', SKIN2 = '#f7c9b6';
+const SKINS = [['#ffe3d4', '#f7c9b6'], ['#ffd9c0', '#f2c2a4'], ['#f3c4a2', '#e4ac88'], ['#e0a982', '#cf926a'], ['#c98c66', '#b37752']];
+const HAIRC = ['#18161c', '#3a2420', '#6e4128', '#a0663a', '#d9b26a', '#8a5a8a', '#c76b8f', '#5a6a9a'];
+const HAIRS = ['long', 'wavy', 'bun', 'tied', 'short', 'twin', 'pony'];
+const BANGS = ['see', 'mid', 'side', 'full'];
 
 // Đặc điểm từng thí sinh (theo ảnh poster): màu tóc, kiểu tóc, mái, phụ kiện, trang phục
 const LOOK = {
@@ -28,6 +32,9 @@ function backHair(L, U) {
     case 'long': return `<path d="M-50 -122 C-56 -160 -30 -176 0 -176 C30 -176 56 -160 50 -122 L54 -52 C54 -40 40 -38 30 -42 L-30 -42 C-40 -38 -54 -40 -54 -52Z" fill="${fill}"/>`;
     case 'wavy': return `<path d="M-50 -122 C-56 -160 -30 -176 0 -176 C30 -176 56 -160 50 -122 C56 -104 48 -94 56 -80 C64 -66 52 -58 58 -46 C60 -36 46 -32 38 -38 L-38 -38 C-46 -32 -60 -36 -58 -46 C-52 -58 -64 -66 -56 -80 C-48 -94 -56 -104 -50 -122Z" fill="${fill}"/>`;
     case 'bun': return `<circle cx="0" cy="-172" r="17" fill="${c}"/><path d="M-6 -186 q6 -6 12 0" stroke="${shade(c, 1.35)}" stroke-width="2" fill="none"/><path d="M-47 -122 C-52 -158 -28 -172 0 -172 C28 -172 52 -158 47 -122 L46 -100 L-46 -100Z" fill="${c}"/>`;
+    case 'short': return `<path d="M-48 -122 C-54 -160 -28 -174 0 -174 C28 -174 54 -160 48 -122 L50 -86 C50 -78 40 -76 34 -80 L-34 -80 C-40 -76 -50 -78 -50 -86Z" fill="${fill}"/>`;
+    case 'twin': return `<path d="M-47 -122 C-52 -158 -28 -172 0 -172 C28 -172 52 -158 47 -122 L46 -100 L-46 -100Z" fill="${c}"/><path d="M-44 -132 C-74 -128 -70 -84 -62 -56 C-58 -48 -50 -50 -50 -60 C-54 -86 -50 -110 -40 -120Z" fill="${c}"/><path d="M44 -132 C74 -128 70 -84 62 -56 C58 -48 50 -50 50 -60 C54 -86 50 -110 40 -120Z" fill="${c}"/><circle cx="-46" cy="-128" r="5" fill="#ff8fc0"/><circle cx="46" cy="-128" r="5" fill="#ff8fc0"/>`;
+    case 'pony': return `<path d="M-47 -122 C-52 -158 -28 -172 0 -172 C28 -172 52 -158 47 -122 L46 -100 L-46 -100Z" fill="${c}"/><path d="M14 -170 C46 -184 66 -150 56 -110 C52 -92 56 -76 48 -66 C44 -90 40 -120 22 -150Z" fill="${shade(c, .9)}"/><circle cx="20" cy="-168" r="5" fill="#ff8fc0"/>`;
     case 'tied': return `<path d="M-47 -122 C-52 -158 -28 -172 0 -172 C28 -172 52 -158 47 -122 L46 -96 L-46 -96Z" fill="${c}"/><path d="M30 -150 C58 -150 62 -112 50 -88 C46 -100 44 -120 30 -132Z" fill="${shade(c, .85)}"/>`;
   }
   return '';
@@ -133,7 +140,7 @@ const SLEEVE = { uniform: '#f7f4fc', cardigan: '#e9d3b4', hoodie: '#c9b2f2', sun
 function legs(c, c2) { return `<path d="M-21 -42 h42 l-2 38 h-16 l-3 -26 l-3 26 h-16z" fill="${c}"/><path d="M0 -38 v10" stroke="${c2}" stroke-width="1.8"/>`; }
 function skinLegs(y) { return `<rect x="-14" y="${y}" width="10" height="${-4 - y}" rx="5" fill="${SKIN}"/><rect x="4" y="${y}" width="10" height="${-4 - y}" rx="5" fill="${SKIN}"/>`; }
 function shoes(c) { c = c || '#fff'; return `<ellipse cx="-10" cy="-3" rx="10" ry="5.5" fill="${c}" stroke="#d9d2e6" stroke-width="1.2"/><ellipse cx="10" cy="-3" rx="10" ry="5.5" fill="${c}" stroke="#d9d2e6" stroke-width="1.2"/>`; }
-const NECK = `<rect x="-6" y="-84" width="12" height="10" fill="${SKIN2}"/>`;
+const NECKf = () => `<rect x="-6" y="-84" width="12" height="10" fill="${SKIN2}"/>`;
 function shirt(c) { return `<path d="M-24 -76 Q0 -82 24 -76 L27 -40 Q0 -36 -27 -40Z" fill="${c || '#f7f4fc'}"/>`; }
 function collar() { return `<path d="M-12 -80 L0 -70 L-3 -82Z M12 -80 L0 -70 L3 -82Z" fill="#fff" stroke="#d7cfe6" stroke-width="1.3" stroke-linejoin="round"/>`; }
 function bottomOf(L) {
@@ -143,19 +150,19 @@ function bottomOf(L) {
 function outfitSVG(L, id) {
   const tw = (x, y, r, c) => `<path class="tw" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${c || '#fff'}"/>`;
   switch (id) {
-    case 'cardigan': return bottomOf(L) + shoes() + NECK + shirt() + `<path d="M-24 -76 Q-12 -79 -6 -78 L-8 -38 Q-18 -38 -27 -40Z M24 -76 Q12 -79 6 -78 L8 -38 Q18 -38 27 -40Z" fill="#e9d3b4"/><circle cx="-8" cy="-60" r="1.6" fill="#a8845a"/><circle cx="-8" cy="-50" r="1.6" fill="#a8845a"/>` + collar();
-    case 'hoodie': return bottomOf(L) + shoes() + NECK + `<path d="M-20 -82 q20 -10 40 0 l-4 6 q-16 -6 -32 0z" fill="#b39ae6"/><path d="M-25 -76 Q0 -82 25 -76 L28 -38 Q0 -34 -28 -38Z" fill="#c9b2f2"/><path d="M-12 -56 h24 v10 h-24z" fill="#b39ae6"/><path d="M-4 -76 v12 M4 -76 v12" stroke="#fff" stroke-width="1.6"/>`;
-    case 'sundress': return skinLegs(-20) + shoes('#ffd6e6') + NECK + `<path d="M-20 -80 Q0 -84 20 -80 L22 -58 L34 -18 Q0 -12 -34 -18 L-22 -58Z" fill="#ffe9a8"/>` + [[-14, -36], [10, -30], [-4, -48], [18, -44], [-22, -26], [2, -22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#ff9fc4"/><circle cx="${x}" cy="${y}" r="1.2" fill="#fff"/>`).join('') + `<path d="M-14 -80 v-6 M14 -80 v-6" stroke="#ffd36b" stroke-width="3"/>`;
-    case 'overall': return legs('#7d9fd6', '#5f80b8') + shoes() + NECK + shirt() + collar() + `<path d="M-14 -66 h28 v26 h-28z" fill="#7d9fd6"/><path d="M-14 -66 L-20 -78 M14 -66 L20 -78" stroke="#7d9fd6" stroke-width="5"/><circle cx="-11" cy="-63" r="2" fill="#ffd36b"/><circle cx="11" cy="-63" r="2" fill="#ffd36b"/><rect x="-6" y="-58" width="12" height="8" rx="2" fill="#6a8bc4"/>`;
-    case 'aodai': return legs('#ffffff', '#e6e0ef') + shoes('#fff3c4') + NECK + `<path d="M-22 -78 Q0 -84 22 -78 L26 -46 L20 -14 L6 -14 L4 -44 L-4 -44 L-6 -14 L-20 -14 L-26 -46Z" fill="#f6a9cc"/><path d="M-7 -84 h14 v6 h-14z" fill="#f6a9cc"/><path d="M0 -78 l12 10" stroke="#e37fae" stroke-width="2"/>` + [[-14, -30], [14, -34], [-12, -56], [12, -60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff3c4"/>`).join('');
-    case 'sailor': return skinLegs(-26) + shoes('#2b2d5c') + NECK + `<path d="M-24 -76 Q0 -82 24 -76 L26 -46 Q0 -42 -26 -46Z" fill="#fff"/><path d="M-22 -80 L0 -60 L22 -80 L26 -72 L0 -54 L-26 -72Z" fill="#2b3a7a"/><path d="M-6 -60 l6 6 l6 -6 l-6 12z" fill="#e2555e"/><path d="M-26 -46 h52 l6 20 h-64z" fill="#2b3a7a"/><path d="M-14 -46 l-3 20 M0 -46 v20 M14 -46 l3 20" stroke="#1f2b5e" stroke-width="1.4"/>`;
-    case 'hanbok': return shoes('#fff') + NECK + `<path d="M-36 -2 Q-30 -40 -18 -62 h36 Q30 -40 36 -2Z" fill="#8ee8f5"/><path d="M-30 -10 Q0 -6 30 -10" stroke="#6fcfe0" stroke-width="2" fill="none"/><path d="M-22 -80 Q0 -84 22 -80 L20 -62 h-40z" fill="#ffc2d9"/><path d="M-10 -80 L4 -64" stroke="#fff" stroke-width="3"/><path d="M2 -66 q-6 18 -2 26 M2 -66 q8 16 6 26" stroke="#e2555e" stroke-width="3" fill="none"/>`;
-    case 'coat': return legs('#3a3448', '#2a2436') + `<ellipse cx="-10" cy="-4" rx="10" ry="7" fill="#7a4a2a"/><ellipse cx="10" cy="-4" rx="10" ry="7" fill="#7a4a2a"/>` + NECK + `<path d="M-26 -78 Q0 -84 26 -78 L30 -22 Q0 -18 -30 -22Z" fill="#e2555e"/><path d="M-24 -82 q24 -8 48 0 q-4 8 -24 10 q-20 -2 -24 -10z" fill="#fff"/><path d="M0 -72 v50" stroke="#c43d47" stroke-width="2"/><circle cx="-5" cy="-58" r="2" fill="#fff3c4"/><circle cx="-5" cy="-44" r="2" fill="#fff3c4"/><path d="M-30 -24 h60" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
-    case 'kimono': return shoes('#fff') + NECK + `<path d="M-26 -78 Q0 -84 26 -78 L28 -4 Q0 0 -28 -4Z" fill="#e2555e"/><path d="M-10 -82 L10 -50 M10 -82 L-6 -58" stroke="#fff" stroke-width="4"/><rect x="-27" y="-56" width="54" height="12" fill="#ffd36b"/><path d="M-6 -56 l6 6 l6 -6 v12 l-6 -6 l-6 6z" fill="#e8a21e"/>` + [[-16, -30], [14, -22], [-10, -14], [18, -38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#ffd6e6"/>`).join('');
-    case 'gown': return `<ellipse cx="-8" cy="-3" rx="9" ry="5" fill="#fff3c4"/><ellipse cx="10" cy="-3" rx="9" ry="5" fill="#fff3c4"/>` + NECK + `<path d="M-46 -4 Q-40 -40 -16 -60 h32 Q40 -40 46 -4 Q0 4 -46 -4Z" fill="#d9c2ff"/><path d="M-40 -14 Q-10 -24 0 -8 Q10 -24 40 -14" stroke="#c4a6f5" stroke-width="3" fill="none"/><path d="M-20 -80 Q0 -84 20 -80 L16 -58 h-32z" fill="#e8d9ff"/><path d="M-6 -60 h12 l-6 8z" fill="#ff9fc4"/>` + tw(-24, -24, 4) + tw(22, -30, 3.5) + tw(4, -16, 3);
-    case 'stargown': return `<ellipse cx="-8" cy="-3" rx="9" ry="5" fill="#cfe8ff"/><ellipse cx="10" cy="-3" rx="9" ry="5" fill="#cfe8ff"/>` + NECK + `<path d="M-48 -4 Q-40 -42 -16 -62 h32 Q40 -42 48 -4 Q0 4 -48 -4Z" fill="#2e2470"/><path d="M-48 -4 Q0 4 48 -4 Q0 -10 -48 -4Z" fill="#4a3aa0"/><path d="M-20 -80 Q0 -84 20 -80 L16 -60 h-32z" fill="#3a2e88"/>` + [[-30, -16, 4, '#ffe7a3'], [26, -22, 3.6, '#fff'], [-8, -30, 3, '#cfe8ff'], [12, -40, 3, '#ffe7a3'], [-18, -46, 2.6, '#fff'], [34, -10, 3, '#cfe8ff'], [0, -12, 3.4, '#fff']].map(a => tw(...a)).join('');
+    case 'cardigan': return bottomOf(L) + shoes() + NECKf() + shirt() + `<path d="M-24 -76 Q-12 -79 -6 -78 L-8 -38 Q-18 -38 -27 -40Z M24 -76 Q12 -79 6 -78 L8 -38 Q18 -38 27 -40Z" fill="#e9d3b4"/><circle cx="-8" cy="-60" r="1.6" fill="#a8845a"/><circle cx="-8" cy="-50" r="1.6" fill="#a8845a"/>` + collar();
+    case 'hoodie': return bottomOf(L) + shoes() + NECKf() + `<path d="M-20 -82 q20 -10 40 0 l-4 6 q-16 -6 -32 0z" fill="#b39ae6"/><path d="M-25 -76 Q0 -82 25 -76 L28 -38 Q0 -34 -28 -38Z" fill="#c9b2f2"/><path d="M-12 -56 h24 v10 h-24z" fill="#b39ae6"/><path d="M-4 -76 v12 M4 -76 v12" stroke="#fff" stroke-width="1.6"/>`;
+    case 'sundress': return skinLegs(-20) + shoes('#ffd6e6') + NECKf() + `<path d="M-20 -80 Q0 -84 20 -80 L22 -58 L34 -18 Q0 -12 -34 -18 L-22 -58Z" fill="#ffe9a8"/>` + [[-14, -36], [10, -30], [-4, -48], [18, -44], [-22, -26], [2, -22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#ff9fc4"/><circle cx="${x}" cy="${y}" r="1.2" fill="#fff"/>`).join('') + `<path d="M-14 -80 v-6 M14 -80 v-6" stroke="#ffd36b" stroke-width="3"/>`;
+    case 'overall': return legs('#7d9fd6', '#5f80b8') + shoes() + NECKf() + shirt() + collar() + `<path d="M-14 -66 h28 v26 h-28z" fill="#7d9fd6"/><path d="M-14 -66 L-20 -78 M14 -66 L20 -78" stroke="#7d9fd6" stroke-width="5"/><circle cx="-11" cy="-63" r="2" fill="#ffd36b"/><circle cx="11" cy="-63" r="2" fill="#ffd36b"/><rect x="-6" y="-58" width="12" height="8" rx="2" fill="#6a8bc4"/>`;
+    case 'aodai': return legs('#ffffff', '#e6e0ef') + shoes('#fff3c4') + NECKf() + `<path d="M-22 -78 Q0 -84 22 -78 L26 -46 L20 -14 L6 -14 L4 -44 L-4 -44 L-6 -14 L-20 -14 L-26 -46Z" fill="#f6a9cc"/><path d="M-7 -84 h14 v6 h-14z" fill="#f6a9cc"/><path d="M0 -78 l12 10" stroke="#e37fae" stroke-width="2"/>` + [[-14, -30], [14, -34], [-12, -56], [12, -60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff3c4"/>`).join('');
+    case 'sailor': return skinLegs(-26) + shoes('#2b2d5c') + NECKf() + `<path d="M-24 -76 Q0 -82 24 -76 L26 -46 Q0 -42 -26 -46Z" fill="#fff"/><path d="M-22 -80 L0 -60 L22 -80 L26 -72 L0 -54 L-26 -72Z" fill="#2b3a7a"/><path d="M-6 -60 l6 6 l6 -6 l-6 12z" fill="#e2555e"/><path d="M-26 -46 h52 l6 20 h-64z" fill="#2b3a7a"/><path d="M-14 -46 l-3 20 M0 -46 v20 M14 -46 l3 20" stroke="#1f2b5e" stroke-width="1.4"/>`;
+    case 'hanbok': return shoes('#fff') + NECKf() + `<path d="M-36 -2 Q-30 -40 -18 -62 h36 Q30 -40 36 -2Z" fill="#8ee8f5"/><path d="M-30 -10 Q0 -6 30 -10" stroke="#6fcfe0" stroke-width="2" fill="none"/><path d="M-22 -80 Q0 -84 22 -80 L20 -62 h-40z" fill="#ffc2d9"/><path d="M-10 -80 L4 -64" stroke="#fff" stroke-width="3"/><path d="M2 -66 q-6 18 -2 26 M2 -66 q8 16 6 26" stroke="#e2555e" stroke-width="3" fill="none"/>`;
+    case 'coat': return legs('#3a3448', '#2a2436') + `<ellipse cx="-10" cy="-4" rx="10" ry="7" fill="#7a4a2a"/><ellipse cx="10" cy="-4" rx="10" ry="7" fill="#7a4a2a"/>` + NECKf() + `<path d="M-26 -78 Q0 -84 26 -78 L30 -22 Q0 -18 -30 -22Z" fill="#e2555e"/><path d="M-24 -82 q24 -8 48 0 q-4 8 -24 10 q-20 -2 -24 -10z" fill="#fff"/><path d="M0 -72 v50" stroke="#c43d47" stroke-width="2"/><circle cx="-5" cy="-58" r="2" fill="#fff3c4"/><circle cx="-5" cy="-44" r="2" fill="#fff3c4"/><path d="M-30 -24 h60" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+    case 'kimono': return shoes('#fff') + NECKf() + `<path d="M-26 -78 Q0 -84 26 -78 L28 -4 Q0 0 -28 -4Z" fill="#e2555e"/><path d="M-10 -82 L10 -50 M10 -82 L-6 -58" stroke="#fff" stroke-width="4"/><rect x="-27" y="-56" width="54" height="12" fill="#ffd36b"/><path d="M-6 -56 l6 6 l6 -6 v12 l-6 -6 l-6 6z" fill="#e8a21e"/>` + [[-16, -30], [14, -22], [-10, -14], [18, -38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#ffd6e6"/>`).join('');
+    case 'gown': return `<ellipse cx="-8" cy="-3" rx="9" ry="5" fill="#fff3c4"/><ellipse cx="10" cy="-3" rx="9" ry="5" fill="#fff3c4"/>` + NECKf() + `<path d="M-46 -4 Q-40 -40 -16 -60 h32 Q40 -40 46 -4 Q0 4 -46 -4Z" fill="#d9c2ff"/><path d="M-40 -14 Q-10 -24 0 -8 Q10 -24 40 -14" stroke="#c4a6f5" stroke-width="3" fill="none"/><path d="M-20 -80 Q0 -84 20 -80 L16 -58 h-32z" fill="#e8d9ff"/><path d="M-6 -60 h12 l-6 8z" fill="#ff9fc4"/>` + tw(-24, -24, 4) + tw(22, -30, 3.5) + tw(4, -16, 3);
+    case 'stargown': return `<ellipse cx="-8" cy="-3" rx="9" ry="5" fill="#cfe8ff"/><ellipse cx="10" cy="-3" rx="9" ry="5" fill="#cfe8ff"/>` + NECKf() + `<path d="M-48 -4 Q-40 -42 -16 -62 h32 Q40 -42 48 -4 Q0 4 -48 -4Z" fill="#2e2470"/><path d="M-48 -4 Q0 4 48 -4 Q0 -10 -48 -4Z" fill="#4a3aa0"/><path d="M-20 -80 Q0 -84 20 -80 L16 -60 h-32z" fill="#3a2e88"/>` + [[-30, -16, 4, '#ffe7a3'], [26, -22, 3.6, '#fff'], [-8, -30, 3, '#cfe8ff'], [12, -40, 3, '#ffe7a3'], [-18, -46, 2.6, '#fff'], [34, -10, 3, '#cfe8ff'], [0, -12, 3.4, '#fff']].map(a => tw(...a)).join('');
   }
-  return bottomOf(L) + shoes() + NECK + shirt() + `<path d="M0 -76 v36" stroke="#ddd6ea" stroke-width="1.6"/><circle cx="0" cy="-62" r="1.5" fill="#cfc6e0"/><circle cx="0" cy="-52" r="1.5" fill="#cfc6e0"/>` + collar();
+  return bottomOf(L) + shoes() + NECKf() + shirt() + `<path d="M0 -76 v36" stroke="#ddd6ea" stroke-width="1.6"/><circle cx="0" cy="-62" r="1.5" fill="#cfc6e0"/><circle cx="0" cy="-52" r="1.5" fill="#cfc6e0"/>` + collar();
 }
 function headSVG(id) {
   switch (id) {
@@ -198,7 +205,19 @@ function backSVG(id) {
 
 /** Vẽ nhân vật: chân tại (0,0), cao ~190. */
 function chibi(sbd, ex, pose, U, wear) {
-  const L = LOOK[sbd] || LOOK['05']; wear = wear || {};
+  wear = wear || {};
+  let L = LOOK[sbd] || LOOK['05'];
+  const lk = wear.look || {};
+  if (lk && (lk.hair != null || lk.hc != null || lk.bang != null || lk.skin != null)) {
+    L = Object.assign({}, L);
+    if (lk.hair != null && HAIRS[lk.hair]) L.back = HAIRS[lk.hair];
+    if (lk.bang != null && BANGS[lk.bang]) L.bang = BANGS[lk.bang];
+    if (lk.hc != null && HAIRC[lk.hc]) { L.hair = HAIRC[lk.hc]; delete L.tip; }
+  }
+  const sk = SKINS[lk.skin] || SKINS[0]; SKIN = sk[0]; SKIN2 = sk[1];
+  try { return chibiDraw(L, ex, pose, U, wear); } finally { SKIN = SKINS[0][0]; SKIN2 = SKINS[0][1]; }
+}
+function chibiDraw(L, ex, pose, U, wear) {
   const of = wear.outfit || 'uniform', sc = SLEEVE[of] || '#f7f4fc';
   ex = ex || 'normal'; pose = pose || 'idle';
   let s = '';
@@ -243,5 +262,5 @@ function mi(ex, uid) {
   return s;
 }
 
-window.CHIBI = { chibi, mi, LOOK };
+window.CHIBI = { chibi, mi, LOOK, SKINS, HAIRC, HAIRS, BANGS };
 })();
