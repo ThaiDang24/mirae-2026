@@ -162,6 +162,12 @@
 
   /* giữ trọn dấu tiếng Việt (Ằ, Ả, Ấ…) khi chữ dùng background-clip:text */
   h1,.top h2,.lname,.title{padding-top:.16em!important;padding-bottom:.06em!important;line-height:1.28!important;overflow:visible}
+  #miGame{position:fixed;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:15;width:66px;height:66px;display:block;text-decoration:none;animation:miBob 2.8s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(255,200,90,.45))}
+  #miGame svg{width:100%;height:100%}
+  #miGame span{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;background:#2b1450;color:#ffe7a3;font-weight:900;font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid #f3d48a;font-family:inherit}
+  #miGame em{position:absolute;right:72px;top:8px;white-space:nowrap;background:#fff;color:#2b1450;font-style:normal;font-weight:800;font-size:12.5px;padding:7px 10px;border-radius:14px 14px 4px 14px;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:miTip 7s ease-in-out 1.2s 2 both}
+  @keyframes miBob{50%{transform:translateY(-6px) rotate(4deg)}}
+  @keyframes miTip{0%,100%{opacity:0;transform:translateY(6px)}10%,80%{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -214,6 +220,7 @@
 
 <script src="config.js?v=14"></script>
 <script src="sparkle.js?v=14"></script>
+<a id="miGame" href="vuon/" target="_blank" rel="noopener" aria-label="Mở mini game Vườn Sao MIRAE"><svg viewBox="-58 -54 116 116"><defs><linearGradient id="miGv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".55" stop-color="#ffd15c"/><stop offset="1" stop-color="#ff9ccf"/></linearGradient></defs><circle cx="0" cy="4" r="52" fill="#ffe7a3" opacity=".25"/><path d="M0.0 -42.0L13.5 -14.6L43.7 -10.2L21.9 11.1L27.0 41.2L0.0 27.0L-27.0 41.2L-21.9 11.1L-43.7 -10.2L-13.5 -14.6Z" fill="url(#miGv)" stroke="url(#miGv)" stroke-width="14" stroke-linejoin="round"/><path d="M0.0 -42.0L13.5 -14.6L43.7 -10.2L21.9 11.1L27.0 41.2L0.0 27.0L-27.0 41.2L-21.9 11.1L-43.7 -10.2L-13.5 -14.6Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" opacity=".7"/><path d="M-18 -16 q6 -10 16 -12" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".8"/><ellipse cx="-11" cy="4" rx="4.2" ry="5.4" fill="#2a1420"/><ellipse cx="11" cy="4" rx="4.2" ry="5.4" fill="#2a1420"/><circle cx="-12.4" cy="2" r="1.5" fill="#fff"/><circle cx="9.6" cy="2" r="1.5" fill="#fff"/><ellipse cx="-19" cy="14" rx="6" ry="3.5" fill="#ff7fa8" opacity=".55"/><ellipse cx="19" cy="14" rx="6" ry="3.5" fill="#ff7fa8" opacity=".55"/><path d="M-6 13 q6 8 12 0z" fill="#d2556a"/></svg><span>Vườn Sao</span><em>Ghé Vườn Sao của các thí sinh nha ✨</em></a>
 <script>
 (function(){
   const CFG = window.VOTE_CONFIG || {};

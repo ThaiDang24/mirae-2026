@@ -45,6 +45,21 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function toast(t, ms) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), ms || 2600); }
 
+
+/* ---------- buổi trong ngày ---------- */
+function slotInfo(now) {
+  const d = new Date(now), h = (d.getUTCHours() + 7) % 24;
+  let code = 'T', name = 'tối', next = 'sáng mai (từ 5:00)', base = now;
+  if (h >= 5 && h < 12) { code = 'S'; name = 'sáng'; next = 'chiều (từ 12:00)'; }
+  else if (h >= 12 && h < 18) { code = 'C'; name = 'chiều'; next = 'tối (từ 18:00)'; }
+  else if (h < 5) base = now - 6 * 3600000;
+  const v = new Date(base + 7 * 3600000);
+  return { key: v.getUTCFullYear() + '' + (v.getUTCMonth() + 1) + '' + v.getUTCDate() + code, name, next };
+}
+let slotSrv = null;
+function slotName() { return (slotSrv && slotSrv.name) || (S && S.slot) || slotInfo(Date.now()).name; }
+function nextName() { return (slotSrv && slotSrv.next) || (S && S.next) || slotInfo(Date.now()).next; }
+
 /* ---------- API (thật hoặc chế độ thử) ---------- */
 function mockDB() {
   let db = load('vs_mock');
@@ -56,11 +71,11 @@ function mockDB() {
   return db;
 }
 function mockCall(p) {
-  const db = mockDB(), now = Date.now(), day = new Date().toDateString();
-  const thresholds = [20, 60, 140, 260];
-  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 10, contestant: 25 }, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), now });
+  const db = mockDB(), now = Date.now(), sl = slotInfo(now), day = sl.key;
+  const thresholds = [15, 40, 90, 160];
+  const stateOut = () => ({ ok: true, status: db.status, title: 'Vườn Sao MIRAE', limits: { audience: 1, contestant: 3 }, slot: sl.name, next: sl.next, thresholds, gardens: ORDER.map(s => { const g = Object.assign({}, db.gardens[s]); delete g.code; return g; }), totalAll: ORDER.reduce((a, s) => a + db.gardens[s].total, 0), now });
   if (p.action === 'state') return stateOut();
-  if (p.action === 'me') { const pl = db.players[p.id]; const lim = p.id.indexOf('TS') === 0 ? 25 : 10; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim }; }
+  if (p.action === 'me') { const pl = db.players[p.id]; const lim = p.id.indexOf('TS') === 0 ? 3 : 1; const used = pl && pl.day === day ? pl.used : 0; return { ok: true, used, left: lim - used, limit: lim, slot: sl.name, next: sl.next }; }
   if (p.action === 'login' || p.action === 'decor' || (p.action === 'care' && p.code)) {
     const g = ORDER.map(s => db.gardens[s]).find(x => x.code === String(p.code || '').toUpperCase());
     if (!g) return { ok: false, code: 'BAD_CODE' };
@@ -70,13 +85,13 @@ function mockCall(p) {
   }
   if (p.action === 'care') {
     if (db.status !== 'MO') return { ok: false, code: 'CLOSED' };
-    const lim = p.id.indexOf('TS') === 0 ? 25 : 10;
+    const lim = p.id.indexOf('TS') === 0 ? 3 : 1;
     const pl = db.players[p.id] || { day, used: 0 }; if (pl.day !== day) { pl.day = day; pl.used = 0; }
-    const n = Math.min(p.acts.length, lim - pl.used); if (n <= 0) return { ok: false, code: 'NO_TURNS', left: 0 };
+    const n = Math.min(p.acts.length, lim - pl.used); if (n <= 0) return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next };
     const g = db.gardens[p.sbd];
     p.acts.slice(0, n).forEach(a => { g[a] += 1; g.total += 1; if (a === 'water') g.lastW = now; if (a === 'fert') g.lastF = now; if (a === 'bug') g.lastB = now; });
     pl.used += n; db.players[p.id] = pl; save('vs_mock', db);
-    return { ok: true, done: n, left: lim - pl.used, limit: lim, garden: Object.assign({}, g), now };
+    return { ok: true, done: n, left: lim - pl.used, limit: lim, slot: sl.name, next: sl.next, garden: Object.assign({}, g), now };
   }
   return { ok: false, code: 'BAD_REQ' };
 }
@@ -100,7 +115,7 @@ async function api(p, post) {
 
 /* ---------- tính giai đoạn ---------- */
 function stageOf(total) {
-  const t = (S && S.thresholds && S.thresholds.length) ? S.thresholds : [20, 60, 140, 260];
+  const t = (S && S.thresholds && S.thresholds.length) ? S.thresholds : [15, 40, 90, 160];
   let st = 0; while (st < t.length && total >= t[st]) st++;
   const lo = st === 0 ? 0 : t[st - 1], hi = st < t.length ? t[st] : null;
   const p = hi ? (total - lo) / (hi - lo) : Math.min(1, (total - lo) / Math.max(40, lo * .5));
@@ -370,6 +385,73 @@ function sceneSVG(g, opts) {
   return s;
 }
 
+
+/* ---------- hòn đảo Vườn Sao (trang chính) ---------- */
+const ISLE_G = { night: ['#24686a', '#2f857c', '#45a58f'], dawn: ['#3f8f84', '#56aa94', '#77c3a8'], day: ['#4fa886', '#6cc29e', '#92d8b6'], dusk: ['#3a7e7c', '#4f9a8c', '#6cb39e'] };
+function shortName(n) { return n.length <= 15 ? n : n.split(' ').slice(-2).join(' '); }
+function islandSVG() {
+  const now = S.now + (Date.now() - S._recv), pd = period(now), P = SKY[pd] || SKY.night, G = ISLE_G[pd] || ISLE_G.night;
+  const R = rnd(2026), cx = 400, cy = 480;
+  let s = `<svg viewBox="0 0 800 860" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hòn đảo Vườn Sao MIRAE">`;
+  s += `<defs><filter id="ipp" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="1.6" flood-color="#12052e" flood-opacity=".5"/></filter>
+    <filter id="iol" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/><feDropShadow in="o" dx="0" dy="2" stdDeviation="1.5" flood-color="#12052e" flood-opacity=".55" result="sh"/><feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="iglow"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd95a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="iunder"><stop offset="0" stop-color="#c79bff" stop-opacity=".55"/><stop offset="1" stop-color="#c79bff" stop-opacity="0"/></radialGradient></defs>`;
+  s += `<g transform="scale(2 1.955)">${skySVG(pd, R, 'I', 300)}</g>`;
+  s += `<g class="isle">`;
+  // ánh sáng dưới đảo + mây
+  s += `<ellipse cx="${cx}" cy="760" rx="300" ry="90" fill="url(#iunder)" class="glow"/>`;
+  // vách đá giấy nhiều lớp
+  const cliff = (k, col, dy) => { let d = `M${cx - 372 * k} ${cy}`; const n = 14; for (let i = 0; i <= n; i++) { const t = i / n, x = cx - 372 * k + 744 * k * t, depth = Math.sin(t * Math.PI) * (300 * k) + (i % 2 ? 26 : 0) * k; d += ` L${x.toFixed(1)} ${(cy + 40 + depth).toFixed(1)}`; } d += ` L${cx + 372 * k} ${cy}Z`; return paperLayer(d, col, dy); };
+  s += cliff(1, '#4a3480', 5) + cliff(.86, '#5c4296', 4) + cliff(.66, '#6f52aa', 4) + cliff(.42, '#8264bd', 3);
+  // pha lê và rễ treo
+  [[-210, 610, '#8ee8f5'], [-80, 700, '#e3a6ff'], [60, 720, '#ffd6f0'], [200, 630, '#8ee8f5'], [130, 670, '#fff3c4']].forEach(([dx, y, c], i) => {
+    s += `<g class="tw" style="animation-delay:-${i * .5}s"><circle cx="${cx + dx}" cy="${y}" r="16" fill="${c}" opacity=".25"/><path d="M${cx + dx} ${y - 18} l9 14 l-9 18 l-9 -18z" fill="${c}" stroke="#fff" stroke-width="1.5"/></g>`;
+  });
+  s += `<g opacity=".95">${cloud(150, 760, 1.4, P.cloud[0])}${cloud(640, 740, 1.2, P.cloud[1])}${cloud(420, 820, 1.6, P.cloud[0])}</g>`;
+  // mặt đảo
+  s += paperLayer(`M${cx - 384} ${cy} a384 268 0 1 0 768 0 a384 268 0 1 0 -768 0z`, G[0], 6);
+  s += paperLayer(`M${cx - 368} ${cy - 6} a368 252 0 1 0 736 0 a368 252 0 1 0 -736 0z`, G[1], 3);
+  s += `<path d="M${cx - 300} ${cy - 20} a300 190 0 1 0 600 0 a300 190 0 1 0 -600 0z" fill="${G[2]}" opacity=".55"/>`;
+  for (let i = 0; i < 60; i++) { const a = R() * 6.283, r = Math.sqrt(R()), x = cx + Math.cos(a) * 330 * r, y = cy + Math.sin(a) * 215 * r; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q2 -7 4 0 M${(x + 5).toFixed(0)} ${y.toFixed(0)} q2 -5 4 0" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" fill="none"/>`; }
+  // vị trí 8 khu vườn
+  const gs = S.gardens.filter(g => TS[g.sbd]);
+  const pos = gs.map((g, i) => { const a = -Math.PI / 2 + (i + .5) * Math.PI * 2 / gs.length; return { g, x: cx + Math.cos(a) * 282, y: cy + 4 + Math.sin(a) * 176 }; });
+  // lối đi
+  pos.forEach(p => s += `<path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="#12052e" stroke-opacity=".3" stroke-width="20" stroke-linecap="round" transform="translate(0 3)"/><path d="M${cx} ${cy} L${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="${P.path}" stroke-width="18" stroke-linecap="round"/>`);
+  // quảng trường + tháp sao ở giữa
+  const center = `<g id="isMi" style="cursor:pointer">${paperLayer(`M${cx - 84} ${cy} a84 46 0 1 0 168 0 a84 46 0 1 0 -168 0z`, '#efe6ff', 4)}
+    <path d="M${cx - 60} ${cy} a60 30 0 1 0 120 0 a60 30 0 1 0 -120 0z" fill="#d9ccf5"/>
+    <g filter="url(#ipp)"><path d="M${cx - 20} ${cy + 2} l6 -56 h28 l6 56z" fill="#cbb8f0"/><path d="M${cx - 9} ${cy - 22} h18 v16 h-18z" fill="#8f73cc"/><rect x="${cx - 27}" y="${cy - 62}" width="54" height="11" rx="4" fill="#efe6ff"/></g>
+    <ellipse cx="${cx}" cy="${cy - 96}" rx="72" ry="72" fill="url(#iglow)" class="glow"/>
+    <g class="bob2">${star5(cx, cy - 96, 34, '#ffd95a', '#fff6c8', 0)}<path d="M${cx - 13} ${cy - 109} q6 -8 13 -9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/></g>
+    <g transform="translate(${cx - 74} ${cy - 70}) scale(.36)"><g class="bob">${window.CHIBI.mi('happy')}</g></g>
+    <g filter="url(#ipp)"><rect x="${cx - 70}" y="${cy + 18}" width="140" height="30" rx="6" fill="#fff8fd"/><text x="${cx}" y="${cy + 39}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="17" fill="#2b1450">Tháp Sao MIRAE</text></g></g>`;
+  // vẽ theo chiều sâu
+  const items = pos.map(p => ({ y: p.y, html: plotSVG(p, now) })).concat([{ y: cy, html: center }]).sort((a, b) => a.y - b.y);
+  s += items.map(i => i.html).join('');
+  for (let i = 0; i < 14; i++) { const x = cx - 330 + R() * 660, y = cy - 200 + R() * 380; s += `<g class="fly" style="animation-delay:-${(R() * 6).toFixed(1)}s"><g class="tw" style="animation-delay:-${(R() * 2).toFixed(1)}s"><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="#fff3b0" opacity=".3"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2.6" fill="#fff8d0"/></g></g>`; }
+  s += `</g></svg>`;
+  return s;
+}
+function plotSVG(p, now) {
+  const g = p.g, t = TS[g.sbd], hue = t.hue, cond = condition(g, now), { st } = stageOf(g.total);
+  const x = p.x, y = p.y, k = .38;
+  let s = `<g class="plot" data-s="${g.sbd}" tabindex="0" role="button" aria-label="Vào vườn của ${esc(t.name)}">`;
+  s += `<ellipse class="hl" cx="${x}" cy="${y}" rx="90" ry="54" fill="none" stroke="#f3d48a" stroke-width="4"/>`;
+  s += paperLayer(`M${x - 78} ${y} a78 44 0 1 0 156 0 a78 44 0 1 0 -156 0z`, hsl(hue, 55, 80), 4);
+  s += `<path d="M${x - 66} ${y} a66 35 0 1 0 132 0 a66 35 0 1 0 -132 0z" fill="${hsl(hue, 60, 88)}"/>`;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; s += `<rect x="${(x + Math.cos(a) * 78 - 2.5).toFixed(1)}" y="${(y + Math.sin(a) * 44 - 12).toFixed(1)}" width="5" height="13" rx="2" fill="#fff8fd" stroke="#12052e" stroke-opacity=".25"/>`; }
+  s += `<ellipse cx="${x + 22}" cy="${y - 40}" rx="${26 + st * 7}" ry="${24 + st * 7}" fill="${hsl(hue, 95, 75)}" opacity=".3" class="glow"/>`;
+  s += `<g filter="url(#iol)" transform="translate(${(x + 22 - 262 * k).toFixed(1)} ${(y + 4 - 384 * k).toFixed(1)}) scale(${k})">${plantSVG(g, hue, cond)}</g>`;
+  const [ex] = moodOf(g, now);
+  s += `<g filter="url(#ipp)" transform="translate(${x - 38} ${y + 12}) scale(.32)"><g class="bob">${window.CHIBI.chibi(g.sbd, ex === 'surprised' ? 'normal' : ex, 'idle', 'P' + g.sbd)}</g></g>`;
+  s += `<g filter="url(#ipp)"><rect x="${x - 82}" y="${y + 24}" width="164" height="42" rx="8" fill="#fff8fd"/><text x="${x}" y="${y + 42}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="16.5" fill="#2b1450">${esc(shortName(t.name))}</text><text x="${x}" y="${y + 59}" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="800" font-size="12.5" fill="#c23b86">SBD ${g.sbd} · ${STAGE_IC[st]} ${STAGES[st]}</text></g>`;
+  s += `<ellipse cx="${x}" cy="${y - 10}" rx="96" ry="84" fill="transparent"/>`;
+  s += `</g>`;
+  return s;
+}
+
 /* ---------- giao diện ---------- */
 function setStatus() {
   const el = $('status'), tx = $('statusText');
@@ -383,7 +465,7 @@ function meBar() {
   let h = '';
   if (tsInfo) h += `<span class="pill">🌟 Thí sinh <b>${esc(tsInfo.name)}</b></span>`;
   else if (me) h += `<span class="pill">👋 <b>${esc(me.name)}</b></span>`;
-  if (left != null) h += `<span class="pill">💧 Còn <b>${left}</b>/${limit} lượt hôm nay</span>`;
+  if (left != null) h += `<span class="pill">💧 Còn <b>${left}</b>/${limit} lượt buổi ${slotName()}</span>`;
   if (S) h += `<span class="pill">🌍 Tổng <b>${S.totalAll.toLocaleString('vi-VN')}</b> lượt chăm</span>`;
   if (me && !tsInfo) h += `<button class="btnlink" id="chgMe">Đổi người chơi</button>`;
   b.innerHTML = h;
@@ -391,12 +473,14 @@ function meBar() {
 }
 function renderHub() {
   const grid = $('grid'); if (!S) return;
+  const isl = $('island'); if (isl) { isl.innerHTML = islandSVG(); }
   grid.innerHTML = S.gardens.filter(g => TS[g.sbd]).map(g => {
     const { st } = stageOf(g.total);
     const rot = ((+g.sbd * 37) % 5 - 2) * .45;
     return `<div class="gcard" tabindex="0" data-s="${g.sbd}" style="--r:${rot.toFixed(2)}deg"><div class="sv">${sceneSVG(g)}</div><div class="cap paper torn" data-a="4"><div class="nm">${esc(TS[g.sbd].name)}</div><div class="meta"><span class="sbd">SBD ${g.sbd}</span><span class="stage">${STAGE_IC[st]} ${STAGES[st]}</span></div></div></div>`;
   }).join('');
   tornAll(grid);
+  if (isl && !isl._b) { isl._b = 1; isl.addEventListener('click', e => { const p = e.target.closest && e.target.closest('.plot'); if (p) return go(p.dataset.s); if (e.target.closest && e.target.closest('#isMi')) $('miBtn').click(); }); isl.addEventListener('keydown', e => { const p = e.target.closest && e.target.closest('.plot'); if (p && e.key === 'Enter') go(p.dataset.s); }); }
   grid.querySelectorAll('.gcard').forEach(c => { c.onclick = () => go(c.dataset.s); c.onkeydown = e => { if (e.key === 'Enter') go(c.dataset.s); }; });
   meBar();
 }
@@ -416,7 +500,7 @@ function renderGarden(keepScene) {
   else if (!cond.wet && st > 0) needs.push('💧 Đất hơi khô rồi');
   if (!needs.length) needs.push(st === 0 ? '🌰 Hạt giống đang chờ được chăm sóc' : '😊 Cây đang rất vui!');
   $('gNeed').textContent = needs.join(' · ');
-  $('turns').innerHTML = left == null ? '' : left > 0 ? `<span>Còn <b style="color:var(--gold)">${left}</b> lượt chăm hôm nay</span>` : '<span>Hết lượt hôm nay – mai quay lại nhé! 🌙</span>';
+  $('turns').innerHTML = left == null ? `<span>Mỗi buổi sáng · chiều · tối bạn có ${(S && S.limits && S.limits.audience) || 1} lượt chăm</span>` : left > 0 ? `<span>Còn <b style="color:var(--gold)">${left}</b> lượt chăm buổi ${slotName()}</span>` : `<span>Bạn đã chăm buổi ${slotName()} rồi – hẹn bạn buổi ${nextName()} nhé! 🌙</span>`;
   const closed = S.status !== 'MO';
   document.querySelectorAll('.act').forEach(b => b.disabled = closed || left === 0);
   $('gMsg').innerHTML = g.msg ? `<div class="msg">${esc(g.msg)}</div>` : '';
@@ -452,7 +536,7 @@ const LINES = {
   tap: ['Hihi, nhột quá! 🙈', 'Bạn thích mình hả? 💕', 'Ghé thăm vườn mình thường xuyên nha!', 'Hôm nay trời đẹp ghê!'],
   up: ['Yeahh! Cây lớn rồi!! 🌟', 'Bạn giỏi quá đi mất! 🎉', 'Nhìn kìa, cây đổi dáng rồi!'],
   dry: ['Cây khát nước quá… tưới giúp mình nhé 🥺'], bugs: ['Ơ có sâu kìa! Bắt giúp mình với 😳'],
-  sleepy: ['Oáp… lâu rồi chưa ai ghé… 😴'], none: ['Hết lượt rồi, mai ghé mình tiếp nha 🌙'], own: ['Vườn của mình đó, đẹp hông? 😊'],
+  sleepy: ['Oáp… lâu rồi chưa ai ghé… 😴'], none: ['Hết lượt buổi này rồi, buổi sau ghé mình tiếp nha 🌙'], own: ['Vườn của mình đó, đẹp hông? 😊'],
 };
 const EX = { water: ['happy', 'water'], fert: ['star', 'fert'], bug: ['determined', 'bug'], tap: ['shy', 'wave'], up: ['star', 'cheer'], hi: ['happy', 'wave'], none: ['wink', 'idle'] };
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -504,7 +588,7 @@ document.querySelectorAll('.act').forEach(b => b.addEventListener('click', () =>
 function doCare(kind, btn) {
   if (!S || S.status !== 'MO') { toast('Vườn đang tạm đóng 🌙'); return; }
   if (!tsInfo && !me) { openJoin(kind); return; }
-  if (left != null && left <= 0) { react('none', 1800); toast('Bạn đã hết lượt hôm nay – mai quay lại nhé! 🌙'); return; }
+  if (left != null && left <= 0) { react('none', 1800); toast(`Hết lượt buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); return; }
   const g = gardenOf(route); if (!g) return;
   // cập nhật tạm thời
   if (left != null) left--;
@@ -533,14 +617,14 @@ async function flush() {
   const r = await api(body, true);
   sending = false;
   if (r.ok) {
-    left = r.left; limit = r.limit;
+    left = r.left; limit = r.limit; if (r.slot) slotSrv = { name: r.slot, next: r.next };
     const g = gardenOf(sbd);
     if (g && r.garden) Object.assign(g, r.garden);
-    if (r.done < batch.length) toast('Bạn đã dùng hết lượt hôm nay 🌙');
+    if (r.done < batch.length) toast(`Bạn đã dùng hết lượt buổi ${slotName()} 🌙`);
   } else {
     const g = gardenOf(sbd);
     if (g) { g.total -= batch.length; S.totalAll -= batch.length; batch.forEach(k => g[k]--); }
-    if (r.code === 'NO_TURNS' || r.code === 'DEVICE_LIMIT') { left = 0; toast('Hết lượt hôm nay rồi – mai quay lại nhé! 🌙'); }
+    if (r.code === 'NO_TURNS' || r.code === 'DEVICE_LIMIT') { left = 0; if (r.slot) { slotSrv = { name: r.slot, next: r.next }; } toast(`Hết lượt buổi ${slotName()} rồi – quay lại buổi ${nextName()} nhé! 🌙`, 3200); }
     else if (r.code === 'CLOSED') { S.status = 'DONG'; toast('Vườn đang tạm đóng 🌙'); }
     else if (r.code === 'BAD_ID' || r.code === 'BAD_NAME') { me = null; save('vs_me', null); openJoin(); }
     else if (r.code === 'BAD_CODE') { logoutTS(); toast('Mã thí sinh không đúng'); }
@@ -637,11 +721,11 @@ $('tCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('tOk').cl
 
 /* ---------- trợ lý Mi ---------- */
 const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-function thr() { return (S && S.thresholds) || [20, 60, 140, 260]; }
+function thr() { return (S && S.thresholds) || [15, 40, 90, 160]; }
 function lim() { return (S && S.limits) || { audience: 10, contestant: 25 }; }
 const FAQ = [
   { q: 'Chơi thế nào?', k: ['choi', 'cach', 'huong dan', 'lam sao', 'bat dau'], a: () => 'Bạn chọn một khu vườn ở trang chính, rồi bấm 💧 Tưới nước, ✨ Bón phân hoặc 🐞 Bắt sâu. Mỗi lần bấm là 1 lượt chăm, giúp Cây Sao của vườn đó lớn lên. Lần đầu chăm, Mi sẽ hỏi mã sinh viên (khách mời nhập số điện thoại) và họ tên của bạn nha!' },
-  { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han'], a: () => `Mỗi ngày bạn có ${lim().audience} lượt chăm, chia cho vườn nào tuỳ thích. Thí sinh có ${lim().contestant} lượt. Đúng 0 giờ mỗi ngày lượt sẽ được làm mới 🌙` },
+  { q: 'Mỗi ngày được mấy lượt?', k: ['luot', 'bao nhieu', 'may lan', 'gioi han', 'buoi'], a: () => `Mỗi buổi bạn có ${lim().audience} lượt chăm: buổi sáng (5:00–11:59), buổi chiều (12:00–17:59) và buổi tối (18:00–4:59) – tức ${lim().audience * 3} lượt mỗi ngày. Lượt buổi nào dùng trong buổi đó nha. Thí sinh có ${lim().contestant} lượt mỗi buổi. Bây giờ đang là buổi ${slotName()} 🌙` },
   { q: 'Cây lớn như thế nào?', k: ['lon', 'giai doan', 'qua', 'no', 'cay sao', 'ket qua', 'hat'], a: () => { const t = thr(); return `Cây Sao lớn qua 5 giai đoạn theo tổng lượt chăm của cả vườn: 🌰 Hạt sao → 🌱 Nảy mầm (${t[0]} lượt) → 🌿 Cây non (${t[1]}) → ✨ Ra nụ sao (${t[2]}) → ⭐ Kết quả sao (${t[3]}). Sau đó chăm thêm thì cây càng sai quả!`; } },
   { q: 'Mở khoá nội thất?', k: ['trang tri', 'noi that', 'mo khoa', 'den', 'guoc', 'ban tra', 'kinh thien van', 'ho', 'xich du'], a: () => 'Nội thất mở theo giai đoạn cây: 🌱 Nảy mầm có đèn lồng, chậu hoa, lối đá · 🌿 Cây non có ghế đá, hồ sao, dây đèn, nấm phát sáng · ✨ Ra nụ có bàn trà, xích đu, cổng hoa, kính thiên văn · ⭐ Kết quả có guốc pha lê và trăng. Thí sinh có thể chọn bày món nào trong vườn mình.' },
   { q: 'Sao cây bị rũ, có sâu?', k: ['ru', 'heo', 'khat', 'sau', 'bo', 'buon', 'kho'], a: () => 'Cây cần được chăm đều tay: quá 3 tiếng không ai tưới thì cây khát và rũ xuống, cứ khoảng 45 phút không ai bắt sâu là bọ rùa bò lên lá. Bón phân xong cây sẽ lấp lánh một lúc. Ghé vườn và chăm giúp nha!' },
@@ -694,7 +778,9 @@ async function refresh(first) {
   const r = await api({ action: 'state' }, false);
   if (!r || !r.ok) { if (first) $('grid').innerHTML = '<p class="sub" style="grid-column:1/-1;text-align:center">📶 Không tải được khu vườn. Kiểm tra mạng rồi tải lại trang nhé.</p>'; return; }
   r._recv = Date.now();
+  const oldSlot = S && S.slot;
   S = r;
+  if (oldSlot && r.slot && oldSlot !== r.slot) { slotSrv = null; const id = tsInfo ? 'TS' + tsInfo.sbd : me && me.id; if (id) api({ action: 'me', id }, false).then(m => { if (m.ok) { left = m.left; limit = m.limit; meBar(); if (route) renderGarden(true); } }); }
   if (r.title && r.title !== 'Vườn Sao MIRAE') $('title').textContent = r.title;
   setStatus();
   if (route) renderGarden(true); else renderHub();

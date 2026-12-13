@@ -3,7 +3,7 @@
  * Bản sao code Apps Script. Sửa ở editor Apps Script rồi triển khai "Phiên bản mới".
  *
  * Sheet do setup() tự tạo, ID lưu trong Script Properties: SHEET_ID
- *   CauHinh  : TRANG_THAI (MO/DONG) | LUOT_KHAN_GIA | LUOT_THI_SINH | LUOT_THIET_BI | NGUONG
+ *   CauHinh  : TRANG_THAI (MO/DONG) | LUOT_MOI_BUOI | LUOT_TS_MOI_BUOI | LUOT_THIET_BI_MOI_BUOI | NGUONG
  *   Vuon     : SBD | Họ tên | Lớp | Mã thí sinh | Tưới | Bón | Bắt sâu | Tổng | Tưới cuối | Bón cuối | Bắt sâu cuối | Lời nhắn | Trang trí
  *   NguoiChoi: Mã | Họ tên | Ngày | Đã dùng hôm nay | Tổng lượt | Thiết bị
  *   NhatKy   : Thời gian | Mã | Họ tên | SBD | Hành động | Số lượt | Thiết bị
@@ -28,7 +28,16 @@ const LAST = { water: 8, fert: 9, bug: 10 };
 function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
 function sh_(n) { return ss_().getSheetByName(n); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'); }
+/** Buổi hiện tại: Sáng 5:00–11:59, Chiều 12:00–17:59, Tối 18:00–4:59 (sau 0h vẫn tính tối hôm trước). */
+function slot_() {
+  const d = new Date(), h = +Utilities.formatDate(d, TZ, 'H');
+  let day = d, code = 'T', name = 'tối', next = 'sáng mai (từ 5:00)';
+  if (h >= 5 && h < 12) { code = 'S'; name = 'sáng'; next = 'chiều (từ 12:00)'; }
+  else if (h >= 12 && h < 18) { code = 'C'; name = 'chiều'; next = 'tối (từ 18:00)'; }
+  else if (h < 5) day = new Date(d.getTime() - 6 * 3600000);
+  return { key: Utilities.formatDate(day, TZ, 'yyyyMMdd') + code, name: name, next: next };
+}
+function today_() { return slot_().key; }
 function key_(s) { return String(s || '').replace(/^'/, '').trim(); }
 function sbd_(s) { s = key_(s).replace(/\D/g, ''); return s.length === 1 ? '0' + s : s; }
 
@@ -39,10 +48,10 @@ function config_() {
   v.forEach(r => { if (r[0]) o[String(r[0]).trim()] = String(r[1]).trim(); });
   const cfg = {
     status: (o.TRANG_THAI || 'MO').toUpperCase(),
-    audience: +o.LUOT_KHAN_GIA || 10,
-    contestant: +o.LUOT_THI_SINH || 25,
-    device: +o.LUOT_THIET_BI || 30,
-    thresholds: String(o.NGUONG || '20,60,140,260').split(',').map(x => +x.trim()).filter(x => x > 0),
+    audience: +o.LUOT_MOI_BUOI || 1,
+    contestant: +o.LUOT_TS_MOI_BUOI || 3,
+    device: +o.LUOT_THIET_BI_MOI_BUOI || 3,
+    thresholds: String(o.NGUONG || '15,40,90,160').split(',').map(x => +x.trim()).filter(x => x > 0),
     title: o.TIEU_DE || 'Vườn Sao MIRAE',
   };
   c.put('cfg', JSON.stringify(cfg), 20);
@@ -70,7 +79,8 @@ function state_() {
   if (hit) return JSON.parse(hit);
   const cfg = config_();
   const gs = gardens_(false).map(g => { delete g.row; return g; });
-  const o = { ok: true, status: cfg.status, title: cfg.title, limits: { audience: cfg.audience, contestant: cfg.contestant },
+  const sl = slot_();
+  const o = { ok: true, status: cfg.status, title: cfg.title, limits: { audience: cfg.audience, contestant: cfg.contestant }, slot: sl.name, next: sl.next,
     thresholds: cfg.thresholds, gardens: gs, totalAll: gs.reduce((a, g) => a + g.total, 0), now: Date.now() };
   c.put('state', JSON.stringify(o), 5);
   return o;
@@ -92,10 +102,11 @@ function findPlayer_(sheet, id) {
 function playerInfo_(id, isTS) {
   const cfg = config_(), lim = isTS ? cfg.contestant : cfg.audience;
   const sh = sh_('NguoiChoi'), r = findPlayer_(sh, id);
-  if (!r) return { used: 0, left: lim, limit: lim };
+  const sl = slot_();
+  if (!r) return { used: 0, left: lim, limit: lim, slot: sl.name, next: sl.next };
   const v = sh.getRange(r, 1, 1, 6).getValues()[0];
-  const used = key_(v[2]) === today_() ? (+v[3] || 0) : 0;
-  return { used: used, left: Math.max(0, lim - used), limit: lim };
+  const used = key_(v[2]) === sl.key ? (+v[3] || 0) : 0;
+  return { used: used, left: Math.max(0, lim - used), limit: lim, slot: sl.name, next: sl.next };
 }
 
 function checkId_(id) {
@@ -138,7 +149,7 @@ function care_(b) {
   const cfg = config_();
   if (cfg.status !== 'MO') return { ok: false, code: 'CLOSED' };
   const sbd = sbd_(b.sbd);
-  const acts = (b.acts || []).filter(a => KIND[a] !== undefined).slice(0, 10);
+  const acts = (b.acts || []).filter(a => KIND[a] !== undefined).slice(0, 5);
   if (!acts.length) return { ok: false, code: 'BAD_REQ' };
   let id = checkId_(b.id), isTS = false, name = String(b.name || '').trim().slice(0, 60);
 
@@ -160,7 +171,7 @@ function care_(b) {
     // giới hạn theo thiết bị (mềm)
     if (device && !isTS) {
       const dk = 'd:' + day + ':' + device, du = +(c.get(dk) || 0);
-      if (du >= cfg.device) return { ok: false, code: 'DEVICE_LIMIT', left: 0 };
+      if (du >= cfg.device) { const sl = slot_(); return { ok: false, code: 'DEVICE_LIMIT', left: 0, slot: sl.name, next: sl.next }; }
     }
     const lim = isTS ? cfg.contestant : cfg.audience;
     const ps = sh_('NguoiChoi'); let r = findPlayer_(ps, id), used = 0, totalP = 0;
@@ -169,7 +180,7 @@ function care_(b) {
       used = key_(v[2]) === day ? (+v[3] || 0) : 0; totalP = +v[4] || 0;
     }
     const n = Math.min(acts.length, lim - used);
-    if (n <= 0) return { ok: false, code: 'NO_TURNS', left: 0 };
+    if (n <= 0) { const sl = slot_(); return { ok: false, code: 'NO_TURNS', left: 0, slot: sl.name, next: sl.next }; }
     const done = acts.slice(0, n);
 
     const vs = sh_('Vuon'), gs = gardens_(false), g = gs.find(x => x.sbd === sbd);
@@ -185,7 +196,8 @@ function care_(b) {
     sh_('NhatKy').appendRow([new Date(), "'" + id, name, "'" + sbd, done.join(','), n, "'" + device]);
     if (device && !isTS) { const dk = 'd:' + day + ':' + device; c.put(dk, String((+(c.get(dk) || 0)) + n), 21600); }
     c.remove('state');
-    return { ok: true, done: n, left: lim - used - n, limit: lim,
+    const sl = slot_();
+    return { ok: true, done: n, left: lim - used - n, limit: lim, slot: sl.name, next: sl.next,
       garden: { sbd: sbd, water: +row[4], fert: +row[5], bug: +row[6], total: row[7], lastW: +row[8] || 0, lastF: +row[9] || 0, lastB: +row[10] || 0 }, now: now };
   } finally { lock.releaseLock(); }
 }
@@ -220,6 +232,19 @@ function setCfg_(k, val) {
   CacheService.getScriptCache().removeAll(['cfg', 'state']);
 }
 
+/** Chạy 1 lần: chuyển cấu hình sang lượt theo buổi. */
+function capNhatCauHinh() {
+  const s = sh_('CauHinh');
+  s.getRange(4, 1, 4, 3).setValues([
+    ['LUOT_MOI_BUOI', 1, 'Số lượt chăm của 1 khán giả trong mỗi buổi (sáng 5–12h, chiều 12–18h, tối 18–5h)'],
+    ['LUOT_TS_MOI_BUOI', 3, 'Số lượt chăm của thí sinh trong mỗi buổi'],
+    ['LUOT_THIET_BI_MOI_BUOI', 3, 'Tối đa lượt mỗi buổi trên 1 điện thoại (chống dùng nhiều MSV)'],
+    ['NGUONG', "'15,40,90,160", 'Tổng lượt chăm để lên giai đoạn: Nảy mầm, Cây non, Ra nụ sao, Kết quả sao'],
+  ]);
+  sh_('NguoiChoi').getRange('C1:D1').setValues([['Buổi', 'Đã dùng buổi này']]);
+  CacheService.getScriptCache().removeAll(['cfg', 'state']);
+}
+
 /** Xoá toàn bộ lượt chăm, đưa 8 vườn về hạt giống (giữ mã thí sinh, lời nhắn, trang trí). */
 function xoaHetLuotCham() {
   const vs = sh_('Vuon'), n = vs.getLastRow() - 1;
@@ -239,10 +264,10 @@ function setup() {
     ['Khoá', 'Giá trị', 'Ghi chú'],
     ['TIEU_DE', 'Vườn Sao MIRAE', 'Tên game hiện trên trang'],
     ['TRANG_THAI', 'MO', 'MO = đang chơi, DONG = tạm dừng'],
-    ['LUOT_KHAN_GIA', 10, 'Số lượt chăm mỗi ngày của 1 khán giả'],
-    ['LUOT_THI_SINH', 25, 'Số lượt chăm mỗi ngày của thí sinh'],
-    ['LUOT_THIET_BI', 30, 'Tối đa lượt/ngày trên 1 điện thoại (chống dùng nhiều MSV)'],
-    ["NGUONG", "'20,60,140,260", 'Tổng lượt chăm để lên giai đoạn: Nảy mầm, Cây non, Ra nụ sao, Kết quả sao'],
+    ['LUOT_MOI_BUOI', 1, 'Số lượt chăm của 1 khán giả trong mỗi buổi (sáng 5–12h, chiều 12–18h, tối 18–5h)'],
+    ['LUOT_TS_MOI_BUOI', 3, 'Số lượt chăm của thí sinh trong mỗi buổi'],
+    ['LUOT_THIET_BI_MOI_BUOI', 3, 'Tối đa lượt mỗi buổi trên 1 điện thoại (chống dùng nhiều MSV)'],
+    ["NGUONG", "'15,40,90,160", 'Tổng lượt chăm để lên giai đoạn: Nảy mầm, Cây non, Ra nụ sao, Kết quả sao'],
   ]);
   cfg.setColumnWidths(1, 3, 220);
   const v = ss.insertSheet('Vuon');
