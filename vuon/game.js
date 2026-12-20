@@ -1572,7 +1572,7 @@ async function init() {
   if (me) { const r = await api({ action: 'me', id: me.id }, false); if (r.ok) { left = r.left; limit = r.limit; } }
   if (KIOSK && location.hash) location.hash = '';
   onRoute(); meBar(); tornAll();
-  if (KIOSK) setTimeout(() => camMode('tour'), 2500);
+  if (KIOSK) { tourT = 0; camVB = CAM_FULL.slice(); camDirty = true; } // màn chiếu: luôn hiện toàn cảnh cả hòn đảo
   const poll = () => setTimeout(async () => { if (!document.hidden) await refresh(); poll(); }, ((CFG.POLL_SECONDS || 12) * (0.75 + Math.random() * .5)) * 1000);
   poll();
 }

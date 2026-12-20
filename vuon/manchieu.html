@@ -58,7 +58,7 @@ body:hover .fs{opacity:.85}
     <div class="feed" id="feed"></div>
   </section>
   <section class="right">
-    <div class="frame"><div class="cap"><i></i>Đảo Vườn Sao · trực tiếp</div><iframe id="isl" src="index.html?kiosk=1" title="Đảo Vườn Sao MIRAE"></iframe></div>
+    <div class="frame"><div class="cap"><i></i>Đảo Vườn Sao · trực tiếp</div><iframe id="isl" src="index.html?kiosk=1&v=2" title="Đảo Vườn Sao MIRAE"></iframe></div>
   </section>
 </div>
 <button class="fs" id="fs">⛶ Toàn màn hình</button>
@@ -88,7 +88,7 @@ window.addEventListener('message', e => {
 })();
 $('fs').onclick = () => { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
 // tải lại iframe mỗi 30 phút cho chắc (máy chiếu để cả buổi)
-setInterval(() => { $('isl').src = 'index.html?kiosk=1&r=' + Date.now(); }, 30 * 60 * 1000);
+setInterval(() => { $('isl').src = 'index.html?kiosk=1&v=2&r=' + Date.now(); }, 30 * 60 * 1000);
 </script>
 </body>
 </html>
