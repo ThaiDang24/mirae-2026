@@ -50,6 +50,7 @@ Khi sửa `config.js`/`sparkle.js`, **tăng số `?v=` trong thẻ `<script src=
 - `moCong()` – mở cổng · `dongCong()` – đóng cổng
 - `xoaHetPhieu()` – xoá toàn bộ phiếu + đổi vòng + đưa cổng về `CHUA_MO`
 - `setup()` – chỉ dùng lần đầu (tạo Sheet + 3 trang + 15 thí sinh)
+- `taoTabTongHop()` – tạo/làm mới tab `TongHop` trong Sheet (số phiếu, xếp hạng, tỷ lệ từng thí sinh – công thức tự cập nhật, dấu `;` theo locale VN). Đã chạy 20/12.
 
 ## ⚠️ Sửa backend
 

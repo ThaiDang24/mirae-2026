@@ -294,3 +294,34 @@ function votedFast_(device) {
   return v ? { ok: true, voted: true, sbd: v } : { ok: true, voted: false };
 }
 function xoaCache_() { CacheService.getScriptCache().removeAll(['info', 'res', 'round']); }
+
+/** Tạo/làm mới tab TongHop: số phiếu từng thí sinh (tự cập nhật bằng công thức) */
+function taoTabTongHop() {
+  const ss = ss_();
+  ss.getSheets().forEach(function (s) {
+    if (/^(Trang tính|Sheet)\s*\d*$/.test(s.getName()) && s.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s);
+  });
+  const t = ss.getSheetByName('TongHop') || ss.insertSheet('TongHop');
+  t.clear();
+  t.getRange('A1:E1').setValues([['SBD', 'Họ tên', 'Số phiếu', 'Xếp hạng', 'Tỷ lệ']])
+    .setFontWeight('bold').setBackground('#f3d48a').setHorizontalAlignment('center');
+  t.getRange('A2').setFormula('=FILTER(ThiSinh!A2:B;ThiSinh!A2:A<>"")');
+  const f = [];
+  for (let r = 2; r <= 21; r++) {
+    f.push([
+      '=IF(A' + r + '="";"";SUMPRODUCT(TO_TEXT(PhieuBau!$D$2:$D)=TO_TEXT(A' + r + ')))',
+      '=IF(A' + r + '="";"";RANK(C' + r + ';$C$2:$C$21))',
+      '=IF(OR(A' + r + '="";$C$23=0);"";C' + r + '/$C$23)'
+    ]);
+  }
+  t.getRange('C2:E21').setFormulas(f);
+  t.getRange('E2:E21').setNumberFormat('0.0%');
+  t.getRange('A23:C23').setValues([['TỔNG', '', '']]).setFontWeight('bold');
+  t.getRange('C23').setFormula('=SUM(C2:C21)');
+  t.getRange('A25').setValue('Tab này tự cập nhật theo trang PhieuBau. Không sửa tay các ô công thức.').setFontStyle('italic').setFontColor('#777777');
+  t.getRange('A2:A21').setNumberFormat('@').setHorizontalAlignment('center');
+  t.getRange('C2:E23').setHorizontalAlignment('center');
+  t.setFrozenRows(1);
+  t.setColumnWidth(1, 60); t.setColumnWidth(2, 200); t.setColumnWidths(3, 3, 100);
+  ss.setActiveSheet(t); ss.moveActiveSheet(1);
+}
