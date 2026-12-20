@@ -403,6 +403,13 @@ body.hubv .topbar{display:none}
 .modal .mbox:not(.shopbox):not(.lookbox){max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
 
 @media(min-width:900px){#island{width:min(100%,calc((100vh - 120px) * 0.8254));margin:0 auto}}
+/* chế độ màn chiếu (?kiosk=1, dùng trong vuon/manchieu.html) */
+body.kiosk{overflow:hidden}
+body.kiosk .wrap{max-width:none;padding:0;height:100vh;display:flex;align-items:center;justify-content:center}
+body.kiosk .appbar,body.kiosk .side,body.kiosk .right,body.kiosk footer,body.kiosk .topbar,body.kiosk #garden,body.kiosk .popcard,body.kiosk #sndBtn,body.kiosk #miBtn,body.kiosk #miTip,body.kiosk #miPanel,body.kiosk .modal,body.kiosk .toast{display:none!important}
+body.kiosk #hub{width:100%}
+body.kiosk .dash{display:block}
+body.kiosk #island{width:min(100vw,calc(100vh * 0.8254))!important;margin:0 auto;border-radius:22px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -537,6 +544,6 @@ body.hubv .topbar{display:none}
 <script src="audio.js?v=2"></script>
 <script src="catalog.js?v=3"></script>
 <script src="chibi.js?v=6"></script>
-<script src="game.js?v=22"></script>
+<script src="game.js?v=23"></script>
 </body>
 </html>

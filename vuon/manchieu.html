@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vườn Sao MIRAE 2026 – Màn chiếu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--gold:#f3d48a;--cyan:#8ee8f5;--pink:#f4a6e6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#120830;color:#fff;font-family:'Be Vietnam Pro',system-ui,sans-serif;overflow:hidden}
+body:before{content:'';position:fixed;inset:0;background:url(img/aurora.jpg) center/cover;z-index:-2}
+body:after{content:'';position:fixed;inset:0;background:linear-gradient(90deg,rgba(14,6,40,.82),rgba(14,6,40,.45) 55%,rgba(14,6,40,.6));z-index:-1}
+.stage{height:100vh;display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:2.2vw;padding:3vh 2.6vw}
+.left{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0;gap:1.3vh}
+#logo{height:8vh;max-width:70%;object-fit:contain;visibility:hidden;filter:drop-shadow(0 0 18px rgba(244,166,230,.45))}
+.kicker{font-family:Montserrat;font-weight:800;letter-spacing:.42em;color:var(--cyan);font-size:1.5vh;text-transform:uppercase;text-shadow:0 0 12px rgba(142,232,245,.6)}
+h1{font-family:Montserrat;font-weight:900;font-size:5.6vh;line-height:1.02;letter-spacing:.02em;background:linear-gradient(90deg,#ffd1f3,#f4a6e6 40%,#b9a3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(185,120,255,.35))}
+.sub{font-size:2vh;font-weight:600;color:#e9dcff;max-width:40vw;margin-bottom:1.4vh}
+.qrcard{background:#fff;border-radius:3vh;padding:2.2vh;box-shadow:0 0 0 .5vh var(--gold),0 0 50px rgba(243,212,138,.45),0 20px 50px rgba(5,0,20,.5);position:relative}
+#qr{width:29vh;height:29vh}#qr img,#qr canvas{width:100%!important;height:100%!important;display:block}
+.qrcard .tag{position:absolute;left:50%;top:-1.8vh;transform:translateX(-50%);background:linear-gradient(90deg,#f4a6e6,#b9a3ff);color:#1c0b3d;font-weight:900;font-size:1.6vh;padding:.6vh 1.6vh;border-radius:99px;white-space:nowrap;letter-spacing:.06em}
+.url{font-family:Montserrat;font-weight:800;font-size:1.7vh;color:var(--gold);letter-spacing:.02em}
+.steps{display:flex;gap:1vw;justify-content:center}
+.step{background:rgba(28,14,70,.62);border:1px solid rgba(231,200,255,.22);border-radius:1.6vh;padding:1.1vh 1.2vw;font-size:1.65vh;font-weight:700;display:flex;align-items:center;gap:.6vw}
+.step b{display:inline-grid;place-items:center;width:2.6vh;height:2.6vh;border-radius:50%;background:var(--gold);color:#1c0b3d;font-size:1.5vh}
+.stats{display:flex;align-items:baseline;gap:.8vw;justify-content:center}
+.stats .n{font-family:Montserrat;font-weight:900;font-size:4vh;color:var(--gold);text-shadow:0 0 20px rgba(243,212,138,.5)}
+.stats .l{font-weight:700;font-size:2vh;color:#e9dcff}
+.feed{width:100%;max-width:38vw;display:flex;flex-direction:column;gap:.6vh;min-height:12vh}
+.fi{display:flex;align-items:center;gap:.7vw;background:rgba(255,255,255,.08);border:1px solid rgba(231,200,255,.16);border-radius:1.2vh;padding:.8vh 1vw;font-size:1.6vh;text-align:left;animation:in .6s ease both}
+.fi .ic{font-size:2vh}.fi .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fi .tm{color:#b6a9d6;font-size:1.35vh;white-space:nowrap}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.right{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+.frame{position:relative;height:100%;aspect-ratio:.8254;max-width:100%;border-radius:2.6vh;overflow:hidden;box-shadow:0 0 0 2px rgba(243,212,138,.55),0 0 60px rgba(185,120,255,.35),0 24px 60px rgba(5,0,20,.55)}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
+.frame .cap{position:absolute;left:1.6vh;top:1.6vh;z-index:2;background:rgba(20,10,52,.72);border:1px solid rgba(231,200,255,.25);border-radius:99px;padding:.7vh 1.4vh;font-weight:800;font-size:1.5vh;display:flex;align-items:center;gap:.6vh}
+.frame .cap i{width:1vh;height:1vh;border-radius:50%;background:#ff5f8f;box-shadow:0 0 10px #ff5f8f;animation:bl 1.4s infinite}
+@keyframes bl{50%{opacity:.3}}
+.fs{position:fixed;right:12px;bottom:10px;z-index:9;background:rgba(20,10,52,.6);color:#fff;border:1px solid rgba(231,200,255,.25);border-radius:99px;padding:6px 12px;font:700 12px 'Be Vietnam Pro';cursor:pointer;opacity:.0;transition:opacity .3s}
+body:hover .fs{opacity:.85}
+@media (max-aspect-ratio:1/1){.stage{grid-template-columns:1fr;grid-template-rows:auto 1fr}.sub,.feed{max-width:none}#qr{width:24vh;height:24vh}h1{font-size:5vh}.feed{display:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <section class="left">
+    <img id="logo" alt="MIRAE">
+    <div class="kicker">Mini game · Đêm Chung kết</div>
+    <h1>VƯỜN SAO MIRAE</h1>
+    <div class="sub">Quét mã để ghé thăm 8 khu vườn và gửi lời chúc tới Top 8 MIRAE 2026</div>
+    <div class="qrcard"><span class="tag">QUÉT ĐỂ VÀO VƯỜN</span><div id="qr"></div></div>
+    <div class="url" id="url"></div>
+    <div class="steps"><div class="step"><b>1</b>Quét mã QR</div><div class="step"><b>2</b>Chọn khu vườn</div><div class="step"><b>3</b>Gửi lời chúc 💌</div></div>
+    <div class="stats"><span class="n" id="total">–</span><span class="l">lời chúc đã treo lên Cây Sao</span></div>
+    <div class="feed" id="feed"></div>
+  </section>
+  <section class="right">
+    <div class="frame"><div class="cap"><i></i>Đảo Vườn Sao · trực tiếp</div><iframe id="isl" src="index.html?kiosk=1" title="Đảo Vườn Sao MIRAE"></iframe></div>
+  </section>
+</div>
+<button class="fs" id="fs">⛶ Toàn màn hình</button>
+<script src="../config.js?v=24"></script>
+<script>
+const $ = id => document.getElementById(id);
+const gameUrl = new URL('./', location.href).href;
+$('url').textContent = gameUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+function drawQR() { try { $('qr').innerHTML = ''; new QRCode($('qr'), { text: gameUrl, width: 600, height: 600, colorDark: '#120a24', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); return true; } catch (e) { return false; } }
+if (!drawQR()) { const t = setInterval(() => { if (drawQR()) clearInterval(t); }, 2000); }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let lastKey = '';
+window.addEventListener('message', e => {
+  const d = e.data; if (!d || d.vs !== 'state') return;
+  $('total').textContent = (d.totalAll || 0).toLocaleString('vi-VN');
+  const key = JSON.stringify(d.feed.map(x => [x.who, x.to, x.ic]));
+  if (key === lastKey) { [...$('feed').querySelectorAll('.tm')].forEach((el, i) => d.feed[i] && (el.textContent = d.feed[i].ago)); return; }
+  lastKey = key;
+  $('feed').innerHTML = d.feed.slice(0, 3).map(x => `<div class="fi"><span class="ic">${x.ic}</span><span class="tx"><b>${esc(x.who)}</b> gửi lời chúc cho <b>${esc(x.to)}</b></span><span class="tm">${esc(x.ago)}</span></div>`).join('') || '<div class="fi"><span class="ic">✨</span><span class="tx">Hãy là người đầu tiên gửi lời chúc tối nay!</span></div>';
+});
+// logo: xoá nền đen như các trang khác
+(function () {
+  const C = window.VOTE_CONFIG || {}; const url = C.LOGO; if (!url) return;
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const m = Math.max(p[i], p[i + 1], p[i + 2]); if (m < 22) p[i + 3] = 0; else if (m < 60) p[i + 3] = Math.round(p[i + 3] * (m - 22) / 38); } x.putImageData(d, 0, 0); $('logo').src = cv.toDataURL('image/png'); } catch (e) { $('logo').src = url; } $('logo').style.visibility = 'visible'; };
+  im.onerror = () => {}; im.src = url;
+})();
+$('fs').onclick = () => { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
+// tải lại iframe mỗi 30 phút cho chắc (máy chiếu để cả buổi)
+setInterval(() => { $('isl').src = 'index.html?kiosk=1&r=' + Date.now(); }, 30 * 60 * 1000);
+</script>
+</body>
+</html>

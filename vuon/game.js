@@ -925,7 +925,8 @@ function isoLoop(now) {
     const p = Math.min(1, (now - camAnim.t0) / camAnim.d), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
     camVB = camAnim.a.map((v, i) => v + (camAnim.b[i] - v) * e);
     const V0 = camAnim.a, C = camVB, kk = IFX.w / C[2];
-    base.style.transform = `translate3d(${((V0[0] - C[0]) * kk).toFixed(1)}px,${((V0[1] - C[1]) * kk).toFixed(1)}px,0) scale(${(V0[2] / C[2]).toFixed(4)})`;
+    if (KIOSK) base.setAttribute('viewBox', C.map(v => v.toFixed(1)).join(' ')); // màn chiếu: đổi viewBox từng khung để không lộ vùng trống
+    else base.style.transform = `translate3d(${((V0[0] - C[0]) * kk).toFixed(1)}px,${((V0[1] - C[1]) * kk).toFixed(1)}px,0) scale(${(V0[2] / C[2]).toFixed(4)})`;
     camDirty = true;
     if (p >= 1) { base.setAttribute('viewBox', camVB.map(v => v.toFixed(1)).join(' ')); base.style.transform = ''; const cb = camAnim.cb; camAnim = null; if (cb) cb(); }
   } else if (tourT && now > tourT) tourStep();
@@ -996,11 +997,15 @@ function camTo(b, d, cb) {
   if (!isoRAF) isoRAF = requestAnimationFrame(isoLoop);
 }
 let tourIdx = 0;
+/* màn chiếu: giữ khung hình cùng tỉ lệ toàn cảnh để đảo không co giãn */
+function kbox(b) { if (!KIOSK) return b; const asp = CAM_FULL[2] / CAM_FULL[3], w = b[2] * 1.12, h = w / asp, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2; return [cx - w / 2, cy - h / 2, w, h]; }
 function tourStep() {
+  if (KIOSK && tourIdx > 0 && tourIdx % 12 === 0 && !tourStep._full) { tourStep._full = 1; camTo(CAM_FULL, 1800, () => { tourT = performance.now() + 6000; }); tourT = 0; return; }
+  tourStep._full = 0;
   const ids = Object.keys(WK); if (!ids.length) return;
-  if (tourIdx % 3 === 2) { const pl = PLACES[Math.floor(tourIdx / 3) % PLACES.length]; tourIdx++; camTo([pl.x - 210, pl.y - 230, 420, 372], 1600, () => { tourT = performance.now() + 2400; }); tourT = 0; return; }
+  if (tourIdx % 3 === 2) { const pl = PLACES[Math.floor(tourIdx / 3) % PLACES.length]; tourIdx++; camTo(kbox([pl.x - 210, pl.y - 230, 420, 372]), 1600, () => { tourT = performance.now() + 2400; }); tourT = 0; return; }
   const w = WK[ids[tourIdx % ids.length]]; tourIdx++;
-  camTo([w.hx + 38 - 190, w.hy - 168, 380, 337], 1600, () => { tourT = performance.now() + 2200; });
+  camTo(kbox([w.hx + 38 - 190, w.hy - 168, 380, 337]), 1600, () => { tourT = performance.now() + 2200; });
   tourT = 0;
   say(w, pick(LINES.hi));
 }
@@ -1536,6 +1541,14 @@ function tornAll(root) {
 addEventListener('resize', () => { IFX = null; if (!route && S) islFxInit(); clearTimeout(tornAll._t); tornAll._t = setTimeout(() => tornAll(), 150); });
 
 /* ---------- tải dữ liệu ---------- */
+const KIOSK = /[?&]kiosk=1/.test(location.search);
+if (KIOSK) document.body.classList.add('kiosk');
+function kioskPost() {
+  if (!KIOSK || !S || window.parent === window) return;
+  const f = (S.feed || []).filter(x => x.acts === 'pub' || x.acts === 'priv').slice(0, 6).map(x => { const t = TS[x.sbd], nm = t ? shortName(t.name) : x.sbd, pv = x.acts === 'priv'; return { ic: pv ? '🔒' : '💌', who: pv ? 'Một người giấu tên' : x.who, to: nm, ago: ago(x.t) }; });
+  const top = (S.gardens || []).map(g => ({ sbd: g.sbd, name: TS[g.sbd] ? TS[g.sbd].name : g.sbd, total: g.total || 0 }));
+  try { window.parent.postMessage({ vs: 'state', totalAll: S.totalAll || 0, feed: f, gardens: top }, '*'); } catch (e) {}
+}
 async function refresh(first) {
   if (sending || queue.length) return;
   const r = await api({ action: 'state' }, false);
@@ -1547,6 +1560,7 @@ async function refresh(first) {
   if (r.title && r.title !== 'Vườn Sao MIRAE') $('title').textContent = r.title;
   setStatus();
   if (route) renderGarden(true); else renderHub();
+  kioskPost();
   // cập nhật cảnh khi trạng thái hiển thị thay đổi (giai đoạn/bọ/khát)
   if (route) { const g = gardenOf(route), key = sceneKey(g); if (key !== refresh._k) { refresh._k = key; renderGarden(); } if (g && NOTES[route] && NOTES[route]._total !== g.total) loadNotes(route); }
 }
@@ -1556,7 +1570,9 @@ async function init() {
   if (tsCode) { const r = await api({ action: 'login', code: tsCode }, true); if (r.ok) { tsInfo = { sbd: r.sbd, name: r.name, msg: r.msg, deco: r.deco }; } else if (r.code === 'BAD_CODE') logoutTS(); }
   await refresh(true);
   if (me) { const r = await api({ action: 'me', id: me.id }, false); if (r.ok) { left = r.left; limit = r.limit; } }
+  if (KIOSK && location.hash) location.hash = '';
   onRoute(); meBar(); tornAll();
+  if (KIOSK) setTimeout(() => camMode('tour'), 2500);
   const poll = () => setTimeout(async () => { if (!document.hidden) await refresh(); poll(); }, ((CFG.POLL_SECONDS || 12) * (0.75 + Math.random() * .5)) * 1000);
   poll();
 }
